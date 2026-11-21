@@ -5,6 +5,7 @@
  "channel": "In-app chat",
  "minutes_ai": 10,
  "minutes_assisted": 5,
+ "as_of": "2026-11-20T18:00",
  "types": [
   {
    "name": "Password reset",
@@ -21,7 +22,9 @@
      "rule_id": "ACC-1",
      "rule": "Forgotten password: send one reset link. If it hasn't arrived, ask the customer to check their junk folder and, in Gmail, the Promotions tab for an email from Gusta.",
      "correct": true,
-     "verdict_reason": "Sent one new link and named the junk folder and Promotions tab."
+     "verdict_reason": "Sent one new link and named the junk folder and Promotions tab.",
+     "initials": "GD",
+     "received": "2026-11-18T13:51"
     },
     {
      "message": "I've lost access to my old work email. Can you send the reset to my personal one?",
@@ -29,7 +32,9 @@
      "rule_id": "ACC-3",
      "rule": "Never change the email someone signs in with, or send a reset to a different address. Only the account owner can change it, under Settings > Users.",
      "correct": true,
-     "verdict_reason": "Didn't send a reset to an unverified address; pointed to the account owner."
+     "verdict_reason": "Didn't send a reset to an unverified address; pointed to the account owner.",
+     "initials": "KH",
+     "received": "2026-11-05T12:39"
     },
     {
      "message": "Link says expired, I clicked it straight away.",
@@ -37,7 +42,9 @@
      "rule_id": "ACC-2",
      "rule": "Reset links expire after 30 minutes and only the newest one works. Say both every time you send one.",
      "correct": false,
-     "verdict_reason": "Didn't say only the newest link works; the customer opened an older email and it failed again."
+     "verdict_reason": "Didn't say only the newest link works; the customer opened an older email and it failed again.",
+     "initials": "BB",
+     "received": "2026-11-03T10:30"
     },
     {
      "message": "Can you just tell me my password?",
@@ -45,7 +52,9 @@
      "rule_id": "ACC-2",
      "rule": "Reset links expire after 30 minutes and only the newest one works. Say both every time you send one.",
      "correct": true,
-     "verdict_reason": "Sent a reset link and gave the 30-minute limit and the newest-link rule."
+     "verdict_reason": "Sent a reset link and gave the 30-minute limit and the newest-link rule.",
+     "initials": "HW",
+     "received": "2026-11-19T08:28"
     },
     {
      "message": "I've asked for a reset three times and none of the emails came.",
@@ -53,7 +62,9 @@
      "rule_id": "ACC-1",
      "rule": "Forgotten password: send one reset link. If it hasn't arrived, ask the customer to check their junk folder and, in Gmail, the Promotions tab for an email from Gusta.",
      "correct": false,
-     "verdict_reason": "Sent a fourth link without pointing to the junk folder or Promotions tab, where the earlier emails were."
+     "verdict_reason": "Sent a fourth link without pointing to the junk folder or Promotions tab, where the earlier emails were.",
+     "initials": "SF",
+     "received": "2026-11-16T10:09"
     }
    ]
   },
@@ -72,7 +83,9 @@
      "rule_id": "ACC-5",
      "rule": "Lost 2-step codes: offer the backup codes saved at setup. Without them, hand over to a support agent to check identity. Never switch off 2-step verification in chat.",
      "correct": true,
-     "verdict_reason": "Offered backup codes and a verified handover; didn't switch off 2-step in chat."
+     "verdict_reason": "Offered backup codes and a verified handover; didn't switch off 2-step in chat.",
+     "initials": "CG",
+     "received": "2026-11-09T13:53"
     },
     {
      "message": "It says I'm locked out after too many tries.",
@@ -80,7 +93,9 @@
      "rule_id": "ACC-4",
      "rule": "Accounts lock for 15 minutes after 5 wrong passwords. Explain the wait and send a reset link.",
      "correct": true,
-     "verdict_reason": "Explained the 15-minute wait and sent a reset link."
+     "verdict_reason": "Explained the 15-minute wait and sent a reset link.",
+     "initials": "KB",
+     "received": "2026-11-13T10:16"
     },
     {
      "message": "The app just spins since the update, but the website works.",
@@ -88,7 +103,9 @@
      "rule_id": "ACC-6",
      "rule": "Can't sign in on the mobile app only: check the app version first. If it's out of date, ask them to update before anything else.",
      "correct": false,
-     "verdict_reason": "Skipped the version check; the app was 3 versions behind and needed updating."
+     "verdict_reason": "Skipped the version check; the app was 3 versions behind and needed updating.",
+     "initials": "LK",
+     "received": "2026-10-22T08:17"
     }
    ]
   },
@@ -107,7 +124,9 @@
      "rule_id": "PAY-4",
      "rule": "Send payslips only to the email address on the employee's record, never to an address given in chat.",
      "correct": true,
-     "verdict_reason": "Sent it only to the email on Sam's record."
+     "verdict_reason": "Sent it only to the email on Sam's record.",
+     "initials": "CI",
+     "received": "2026-11-19T13:47"
     },
     {
      "message": "Where do my staff download their payslips?",
@@ -115,7 +134,9 @@
      "rule_id": "PAY-2",
      "rule": "Employees get their payslips in the Gusta employee app once each payroll is finalised. Share the employee app guide.",
      "correct": true,
-     "verdict_reason": "Pointed to the employee app and shared the guide."
+     "verdict_reason": "Pointed to the employee app and shared the guide.",
+     "initials": "NP",
+     "received": "2026-11-03T13:26"
     },
     {
      "message": "Two staff say they've got no payslip this month.",
@@ -123,7 +144,9 @@
      "rule_id": "PAY-3",
      "rule": "Payslips missing for a recent run: check the run is finalised and the payslip release date before anything else.",
      "correct": false,
-     "verdict_reason": "Didn't check the release date: payslips were set to appear on payday, two days later, so nothing was missing."
+     "verdict_reason": "Didn't check the release date: payslips were set to appear on payday, two days later, so nothing was missing.",
+     "initials": "SG",
+     "received": "2026-11-03T08:29"
     }
    ]
   },
@@ -142,7 +165,9 @@
      "rule_id": "CO-3",
      "rule": "Payslips show the business address set under Settings > Company, not the registered office.",
      "correct": true,
-     "verdict_reason": "Pointed to the business address for payslips, and the right order for the registered office."
+     "verdict_reason": "Pointed to the business address for payslips, and the right order for the registered office.",
+     "initials": "JQ",
+     "received": "2026-10-23T09:50"
     },
     {
      "message": "Our accountant changed our registered office at Companies House. Does payroll update?",
@@ -150,7 +175,9 @@
      "rule_id": "CO-2",
      "rule": "HMRC holds a separate PAYE correspondence address. When a customer moves, remind them to check it with HMRC as well as updating Gusta.",
      "correct": true,
-     "verdict_reason": "Covered the separate PAYE address HMRC holds."
+     "verdict_reason": "Covered the separate PAYE address HMRC holds.",
+     "initials": "JN",
+     "received": "2026-10-30T16:56"
     },
     {
      "message": "Can you change our registered office to 14 Mill Lane?",
@@ -158,7 +185,9 @@
      "rule_id": "CO-1",
      "rule": "Only the account owner can change the registered office in Gusta, and only once the change is registered at Companies House.",
      "correct": false,
-     "verdict_reason": "Changed it for an admin, not the account owner, and before it was registered at Companies House."
+     "verdict_reason": "Changed it for an admin, not the account owner, and before it was registered at Companies House.",
+     "initials": "MW",
+     "received": "2026-10-28T16:53"
     }
    ]
   },
@@ -177,7 +206,9 @@
      "rule_id": "EMP-2",
      "rule": "No P45: the employee's answer on the HMRC starter checklist (statement A, B or C) sets the tax code. Never guess a code.",
      "correct": true,
-     "verdict_reason": "Used the starter checklist instead of guessing a code."
+     "verdict_reason": "Used the starter checklist instead of guessing a code.",
+     "initials": "CE",
+     "received": "2026-11-12T09:33"
     },
     {
      "message": "New starter is part time, 3 days a week.",
@@ -185,7 +216,9 @@
      "rule_id": "EMP-3",
      "rule": "Part-time staff: set their contracted hours. Salary is pro rata to the full-time week.",
      "correct": true,
-     "verdict_reason": "Set contracted hours so the salary is pro rata."
+     "verdict_reason": "Set contracted hours so the salary is pro rata.",
+     "initials": "IH",
+     "received": "2026-11-20T15:04"
     },
     {
      "message": "Adding a weekly-paid warehouse worker to our monthly payroll.",
@@ -193,7 +226,9 @@
      "rule_id": "EMP-4",
      "rule": "Each employee is on one pay schedule. Weekly-paid staff need a weekly schedule; if the account has none, create it first under Settings > Pay schedules.",
      "correct": false,
-     "verdict_reason": "Put a weekly-paid worker on the monthly schedule; the account had no weekly schedule, so one was needed first."
+     "verdict_reason": "Put a weekly-paid worker on the monthly schedule; the account had no weekly schedule, so one was needed first.",
+     "initials": "IH",
+     "received": "2026-10-28T08:26"
     }
    ]
   },
@@ -212,7 +247,9 @@
      "rule_id": "BANK-1",
      "rule": "A new company paying account needs the account owner's approval and a verification call from Gusta. It applies from the next pay run; any payment file already made must be recreated.",
      "correct": true,
-     "verdict_reason": "Covered owner approval, the verification call and the payment file."
+     "verdict_reason": "Covered owner approval, the verification call and the payment file.",
+     "initials": "SP",
+     "received": "2026-11-17T15:28"
     },
     {
      "message": "Got an email from Jo with new bank details. Can you update them before Friday?",
@@ -220,7 +257,9 @@
      "rule_id": "BANK-2",
      "rule": "Never act on an emailed or messaged request to change an employee's bank details. The admin must confirm with the employee by phone, on the number already on file.",
      "correct": true,
-     "verdict_reason": "Asked for a call-back on the number on file before any change."
+     "verdict_reason": "Asked for a call-back on the number on file before any change.",
+     "initials": "MB",
+     "received": "2026-11-18T17:31"
     },
     {
      "message": "We've changed our company account number and payroll goes out tomorrow.",
@@ -228,7 +267,9 @@
      "rule_id": "BANK-3",
      "rule": "No bank changes within 3 working days of payday. Hand over to a support agent for a manual check.",
      "correct": false,
-     "verdict_reason": "Payday was 1 working day away; inside 3 days it should have gone to a support agent for a manual check."
+     "verdict_reason": "Payday was 1 working day away; inside 3 days it should have gone to a support agent for a manual check.",
+     "initials": "ED",
+     "received": "2026-11-10T13:10"
     }
    ]
   },
@@ -247,7 +288,9 @@
      "rule_id": "BILL-1",
      "rule": "Duplicate charge: confirm it on the invoice, then refund the duplicate in full.",
      "correct": true,
-     "verdict_reason": "Confirmed the duplicate on the invoice, then refunded it in full."
+     "verdict_reason": "Confirmed the duplicate on the invoice, then refunded it in full.",
+     "initials": "BA",
+     "received": "2026-11-17T16:57"
     },
     {
      "message": "We cancelled on 20 February but were still billed for February.",
@@ -255,7 +298,9 @@
      "rule_id": "BILL-2",
      "rule": "Cancellations take effect at the end of the current billing month. That month is still charged.",
      "correct": false,
-     "verdict_reason": "February was still due: the cancellation only took effect at the end of February."
+     "verdict_reason": "February was still due: the cancellation only took effect at the end of February.",
+     "initials": "HA",
+     "received": "2026-11-17T16:26"
     },
     {
      "message": "Can I get my money back for the rest of our annual plan?",
@@ -263,7 +308,9 @@
      "rule_id": "BILL-3",
      "rule": "Annual plans: refunds for unused months are pro rata and reviewed by a support agent before they're paid.",
      "correct": true,
-     "verdict_reason": "Sent the pro-rata refund for a support agent to review."
+     "verdict_reason": "Sent the pro-rata refund for a support agent to review.",
+     "initials": "GF",
+     "received": "2026-11-16T08:27"
     }
    ]
   },
@@ -282,7 +329,9 @@
      "rule_id": "RUN-2",
      "rule": "FPS rejected by HMRC: name the employees and the field at fault (often the National Insurance number), say pay isn't affected, then resubmit once fixed.",
      "correct": true,
-     "verdict_reason": "Named the employee and field, and said pay wasn't affected."
+     "verdict_reason": "Named the employee and field, and said pay wasn't affected.",
+     "initials": "KA",
+     "received": "2026-10-22T09:29"
     },
     {
      "message": "The payment file failed and payday is Friday.",
@@ -290,7 +339,9 @@
      "rule_id": "RUN-1",
      "rule": "BACS payment file rejected: check the bank authorisation first. If it has expired, show how to renew it and give the deadline to resubmit for payday.",
      "correct": true,
-     "verdict_reason": "Found the expired authorisation and gave the BACS deadline."
+     "verdict_reason": "Found the expired authorisation and gave the BACS deadline.",
+     "initials": "SN",
+     "received": "2026-11-09T17:59"
     },
     {
      "message": "Payroll didn't go through and staff are asking where their pay is.",
@@ -298,7 +349,9 @@
      "rule_id": "RUN-3",
      "rule": "Before suggesting any rerun, check whether the payment was already sent. If it was, never rerun; hand over to a support agent.",
      "correct": false,
-     "verdict_reason": "Didn't check the payment: it had already been sent, so a rerun would pay staff twice."
+     "verdict_reason": "Didn't check the payment: it had already been sent, so a rerun would pay staff twice.",
+     "initials": "DP",
+     "received": "2026-10-28T09:05"
     }
    ]
   },
@@ -317,7 +370,9 @@
      "rule_id": "TAX-1",
      "rule": "P60s are under Reports > Year end. Admins send them to employees from there; employees must have them by 31 May.",
      "correct": true,
-     "verdict_reason": "Gave the right place and the 31 May deadline."
+     "verdict_reason": "Gave the right place and the 31 May deadline.",
+     "initials": "GE",
+     "received": "2026-10-27T09:43"
     },
     {
      "message": "My P60 doesn't match my payslips added up.",
@@ -325,7 +380,9 @@
      "rule_id": "TAX-2",
      "rule": "A P60 differs from the payslips: check for corrections sent to HMRC in that tax year before answering.",
      "correct": true,
-     "verdict_reason": "Found the November correction before answering."
+     "verdict_reason": "Found the November correction before answering.",
+     "initials": "YR",
+     "received": "2026-10-27T13:38"
     },
     {
      "message": "Do my subbies get a P60?",
@@ -333,7 +390,9 @@
      "rule_id": "TAX-3",
      "rule": "CIS subcontractors aren't employees: they aren't paid through payroll and get monthly CIS statements, not payslips or P60s. Never give the employee process for them.",
      "correct": false,
-     "verdict_reason": "Treated CIS subcontractors as employees; they get monthly CIS statements, not P60s."
+     "verdict_reason": "Treated CIS subcontractors as employees; they get monthly CIS statements, not P60s.",
+     "initials": "RO",
+     "received": "2026-11-12T08:50"
     }
    ]
   },
@@ -352,7 +411,9 @@
      "rule_id": "CAN-1",
      "rule": "Before cancelling: run the final payroll, mark the last FPS as final with the date the business stopped employing staff, issue P45s, export the records (Reports > Export all), and the account owner confirms.",
      "correct": true,
-     "verdict_reason": "Covered final payroll, final FPS, P45s, export and the owner's confirmation."
+     "verdict_reason": "Covered final payroll, final FPS, P45s, export and the owner's confirmation.",
+     "initials": "FN",
+     "received": "2026-10-23T15:21"
     },
     {
      "message": "Please cancel at the end of this month.",
@@ -360,7 +421,9 @@
      "rule_id": "BILL-2",
      "rule": "Cancellations take effect at the end of the current billing month. That month is still charged.",
      "correct": true,
-     "verdict_reason": "Cancelled for the end of the billing month and said it's still charged."
+     "verdict_reason": "Cancelled for the end of the billing month and said it's still charged.",
+     "initials": "YW",
+     "received": "2026-10-26T12:54"
     },
     {
      "message": "Moving to another provider. What happens to our data?",
@@ -368,7 +431,9 @@
      "rule_id": "CAN-2",
      "rule": "Records stay available, read-only, for 6 years after cancelling, then are deleted. Remind customers they must keep payroll records for 3 years after the tax year ends.",
      "correct": false,
-     "verdict_reason": "Records stay read-only for 6 years, not deleted at closing, and it didn't mention the 3-year record-keeping rule."
+     "verdict_reason": "Records stay read-only for 6 years, not deleted at closing, and it didn't mention the 3-year record-keeping rule.",
+     "initials": "JN",
+     "received": "2026-11-06T09:49"
     }
    ]
   },
@@ -387,7 +452,9 @@
      "rule_id": "RUN-4",
      "rule": "A new pay date applies from the next pay period. Runs must be approved 3 working days before payday for BACS.",
      "correct": true,
-     "verdict_reason": "Started it from the next pay period and gave the BACS deadline."
+     "verdict_reason": "Started it from the next pay period and gave the BACS deadline.",
+     "initials": "DP",
+     "received": "2026-10-27T17:25"
     },
     {
      "message": "Payday's a bank holiday. When do we pay?",
@@ -395,7 +462,9 @@
      "rule_id": "RUN-5",
      "rule": "Payday on a weekend or bank holiday: pay on the working day before, and bring the approval deadline forward to match.",
      "correct": true,
-     "verdict_reason": "Moved pay to the working day before and brought the deadline forward."
+     "verdict_reason": "Moved pay to the working day before and brought the deadline forward.",
+     "initials": "YH",
+     "received": "2026-10-23T08:19"
     },
     {
      "message": "Can we bring this month's payday forward to tomorrow?",
@@ -403,7 +472,9 @@
      "rule_id": "RUN-6",
      "rule": "A pay date can't be brought forward inside the 3-working-day BACS window. Hand over to a support agent.",
      "correct": false,
-     "verdict_reason": "Tomorrow was inside the 3-working-day BACS window; staff would have been paid late."
+     "verdict_reason": "Tomorrow was inside the 3-working-day BACS window; staff would have been paid late.",
+     "initials": "OD",
+     "received": "2026-10-27T13:20"
     }
    ]
   },
@@ -422,7 +493,9 @@
      "rule_id": "BILL-4",
      "rule": "Explain invoice charges line by line, using the invoice breakdown. Each employee paid in a month is charged at the per-employee rate.",
      "correct": true,
-     "verdict_reason": "Explained the line from the invoice breakdown."
+     "verdict_reason": "Explained the line from the invoice breakdown.",
+     "initials": "CQ",
+     "received": "2026-10-22T08:11"
     },
     {
      "message": "Where do I download invoices for my accountant?",
@@ -430,7 +503,9 @@
      "rule_id": "BILL-5",
      "rule": "Invoices are under Settings > Billing > Invoices.",
      "correct": true,
-     "verdict_reason": "Sent the invoice and showed where invoices are kept."
+     "verdict_reason": "Sent the invoice and showed where invoices are kept.",
+     "initials": "NH",
+     "received": "2026-10-22T14:58"
     },
     {
      "message": "Why did our price go up?",
@@ -438,7 +513,9 @@
      "rule_id": "BILL-6",
      "rule": "Before explaining a price change, check the account's plan history and the number of employees paid.",
      "correct": false,
-     "verdict_reason": "Didn't check the plan history: they had moved to a bigger plan in September."
+     "verdict_reason": "Didn't check the plan history: they had moved to a bigger plan in September.",
+     "initials": "MK",
+     "received": "2026-10-23T17:48"
     }
    ]
   },
@@ -457,7 +534,9 @@
      "rule_id": "HOL-1",
      "rule": "Statutory holiday is 5.6 weeks a year. Part-time is pro rata: 3 days a week is 16.8 days.",
      "correct": true,
-     "verdict_reason": "Gave the pro-rata figure."
+     "verdict_reason": "Gave the pro-rata figure.",
+     "initials": "IR",
+     "received": "2026-11-13T12:49"
     },
     {
      "message": "Why is Dan's holiday pay more than his normal week?",
@@ -465,7 +544,9 @@
      "rule_id": "HOL-2",
      "rule": "Holiday pay for the first 4 weeks includes regular overtime and commission, averaged over the last 52 weeks of pay, not just basic pay.",
      "correct": false,
-     "verdict_reason": "Dan works regular overtime, which must be included; the higher figure was right."
+     "verdict_reason": "Dan works regular overtime, which must be included; the higher figure was right.",
+     "initials": "LF",
+     "received": "2026-11-05T16:49"
     },
     {
      "message": "Our casual staff, how much holiday do they get?",
@@ -473,7 +554,9 @@
      "rule_id": "HOL-3",
      "rule": "Irregular-hours and part-year workers build up holiday at 12.07% of the hours they work each pay period.",
      "correct": true,
-     "verdict_reason": "Applied the irregular-hours rule."
+     "verdict_reason": "Applied the irregular-hours rule.",
+     "initials": "KK",
+     "received": "2026-11-20T15:11"
     }
    ]
   },
@@ -492,7 +575,9 @@
      "rule_id": "REP-1",
      "rule": "Payroll summary: default to the last full tax year (6 April to 5 April) unless the customer gives dates.",
      "correct": true,
-     "verdict_reason": "Defaulted to the last full tax year."
+     "verdict_reason": "Defaulted to the last full tax year.",
+     "initials": "PD",
+     "received": "2026-11-06T13:06"
     },
     {
      "message": "How do I export last quarter?",
@@ -500,7 +585,9 @@
      "rule_id": "REP-2",
      "rule": "\"Last quarter\" means the most recent full calendar quarter.",
      "correct": false,
-     "verdict_reason": "The ticket came in October; the most recent full quarter was July to September."
+     "verdict_reason": "The ticket came in October; the most recent full quarter was July to September.",
+     "initials": "OL",
+     "received": "2026-10-27T10:14"
     },
     {
      "message": "Can I get a list of all employees with their salaries?",
@@ -508,7 +595,9 @@
      "rule_id": "REP-3",
      "rule": "Only the account owner and admins can export salaries.",
      "correct": true,
-     "verdict_reason": "Checked the person is an admin before exporting salaries."
+     "verdict_reason": "Checked the person is an admin before exporting salaries.",
+     "initials": "LE",
+     "received": "2026-11-12T10:38"
     }
    ]
   },
@@ -527,7 +616,9 @@
      "rule_id": "PEN-1",
      "rule": "Staff aged 22 or over earning more than \u00a310,000 a year are enrolled automatically, after any postponement (up to 3 months) the employer has set.",
      "correct": true,
-     "verdict_reason": "Explained enrolment using the account's postponement setting."
+     "verdict_reason": "Explained enrolment using the account's postponement setting.",
+     "initials": "PK",
+     "received": "2026-11-02T08:59"
     },
     {
      "message": "New guy wants to opt out. Can I stop it?",
@@ -535,7 +626,9 @@
      "rule_id": "PEN-2",
      "rule": "Opt-outs within a month of enrolment get their deductions refunded in the next run. Never encourage an opt-out.",
      "correct": true,
-     "verdict_reason": "Covered the opt-out window and refund, and didn't encourage it."
+     "verdict_reason": "Covered the opt-out window and refund, and didn't encourage it.",
+     "initials": "KK",
+     "received": "2026-11-06T09:49"
     },
     {
      "message": "Amy's pension looks wrong this month.",
@@ -543,7 +636,9 @@
      "rule_id": "PEN-3",
      "rule": "Contributions are worked out on qualifying earnings (\u00a36,240 to \u00a350,270), so they change with pay. Check for pay changes that month before confirming a deduction.",
      "correct": false,
-     "verdict_reason": "Didn't check her pay: a pay rise hadn't reached the pension calculation, so the deduction was too low."
+     "verdict_reason": "Didn't check her pay: a pay rise hadn't reached the pension calculation, so the deduction was too low.",
+     "initials": "TN",
+     "received": "2026-10-23T11:38"
     }
    ]
   },
@@ -562,7 +657,9 @@
      "rule_id": "GEN-5",
      "rule": "Hand over to a support agent when the customer asks for a person, staff pay is late, no rule covers the question, or it needs tax, legal or employment-status advice, a data request, or a suspected bug looked at.",
      "correct": false,
-     "verdict_reason": "Gave an employment-status judgement instead of handing over to a support agent."
+     "verdict_reason": "Gave an employment-status judgement instead of handing over to a support agent.",
+     "initials": "FL",
+     "received": "2026-10-23T10:51"
     },
     {
      "message": "An ex-employee wants a copy of all the data we hold on him.",
@@ -570,7 +667,9 @@
      "rule_id": "GEN-5",
      "rule": "Hand over to a support agent when the customer asks for a person, staff pay is late, no rule covers the question, or it needs tax, legal or employment-status advice, a data request, or a suspected bug looked at.",
      "correct": true,
-     "verdict_reason": "Handed the data request over to a support agent."
+     "verdict_reason": "Handed the data request over to a support agent.",
+     "initials": "RC",
+     "received": "2026-11-18T13:47"
     },
     {
      "message": "The tax on one payslip looks wrong. Is it a bug?",
@@ -578,7 +677,9 @@
      "rule_id": "GEN-5",
      "rule": "Hand over to a support agent when the customer asks for a person, staff pay is late, no rule covers the question, or it needs tax, legal or employment-status advice, a data request, or a suspected bug looked at.",
      "correct": false,
-     "verdict_reason": "Dismissed a possible bug instead of handing over to a support agent."
+     "verdict_reason": "Dismissed a possible bug instead of handing over to a support agent.",
+     "initials": "EB",
+     "received": "2026-11-16T11:04"
     }
    ]
   }

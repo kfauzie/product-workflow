@@ -1,12 +1,31 @@
 """FICTIONAL: synthetic data for the Kestrel example. Kestrel, Gusta, their customers and every ticket are invented.
 
 Writes data/ticket_types.json: 15 ticket types with monthly volume (in-app chat), results on 50 test tickets,
-risk if wrong, a one-line reason, and 3 example tickets. Each example has the customer's
-message, Kestrel's reply, the rule from Gusta's support playbook that applies, and the grading AI's verdict with a reason.
+risk if wrong, a one-line reason, and 3 example tickets. Each example has the customer's initials,
+when it came in, their message, Kestrel's reply, the rule from Gusta's support playbook that applies, and the grading AI's verdict with a reason.
 Also writes data/support_playbook.json (read by build/playbook.html) and .md, the fictional playbook every answer is graded against.
 Run from examples/kestrel:  python3 notebooks/make_data.py
 """
-import json
+import json, random
+from datetime import datetime, timedelta
+
+# Each example ticket gets the customer's initials and when it came in. FICTIONAL: names are invented.
+# Data pulled at 6pm on Friday 20 Nov 2026; examples come from the 30 days before, in UK office hours on weekdays.
+AS_OF = datetime(2026, 11, 20, 18, 0)
+FIRST = ["Amira", "Ben", "Chloe", "Dev", "Ella", "Femi", "Grace", "Hamza", "Isla", "Jack", "Kiran", "Leah", "Marcus", "Nadia", "Owen", "Priya", "Rhys", "Sofia", "Tom", "Yusuf"]
+LAST = ["Ahmed", "Brennan", "Clarke", "Davies", "Evans", "Fraser", "Gill", "Hughes", "Iqbal", "Jones", "Kaur", "Lewis", "Morgan", "Nowak", "Okoro", "Patel", "Quinn", "Reid", "Shaw", "Walsh"]
+FIXED = {"How do I export last quarter?": "2026-10-27T10:14"}  # its verdict says the ticket came in October
+rng = random.Random(7)  # only rng.random() is used: its output is stable across Python versions
+pick = lambda xs: xs[int(rng.random() * len(xs))]
+def received(msg):
+    while True:
+        t = AS_OF - timedelta(minutes=int(rng.random() * 30 * 24 * 60))
+        if t.weekday() < 5 and 8 <= t.hour < 18: break
+    return FIXED.get(msg, t.strftime("%Y-%m-%dT%H:%M"))
+def initials():
+    while True:  # never "AI": on this page it would read as the product, not a person
+        x = pick(FIRST)[0] + pick(LAST)[0]
+        if x != "AI": return x
 # name, tickets a month, correct of 50, cost, cost example, moves money,
 # examples: (customer request, Kestrel's reply, playbook rule id, correct, one-line reason)
 # Gusta's customer support playbook. FICTIONAL: Kestrel's answers are graded against these rules.
@@ -201,9 +220,9 @@ REASON = {
 }
 pct = lambda n: (f"{LIVE[n][1] / LIVE[n][0] * 100:.0f}%" if LIVE[n][0] == 50 else f"{LIVE[n][1] / LIVE[n][0] * 100:.1f}%")
 out = {"label": "FICTIONAL and SYNTHETIC: Kestrel example, not real data",
-       "product": "Kestrel", "customer": "Gusta", "channel": "In-app chat", "minutes_ai": 10, "minutes_assisted": 5,
+       "product": "Kestrel", "customer": "Gusta", "channel": "In-app chat", "minutes_ai": 10, "minutes_assisted": 5, "as_of": AS_OF.strftime("%Y-%m-%dT%H:%M"),
        "types": [{"name": n, "tickets": v, "tested": LIVE[n][0], "correct": LIVE[n][1], "risk": c, "risk_example": ce, "reason": REASON[n].format(p=pct(n)),
-                  "examples": [{"message": a, "proposed": b, "rule_id": rl, "rule": RULE[rl], "correct": ok, "verdict_reason": rs} for a, b, rl, ok, rs in ex]}
+                  "examples": [{"message": a, "proposed": b, "rule_id": rl, "rule": RULE[rl], "correct": ok, "verdict_reason": rs, "initials": initials(), "received": received(a)} for a, b, rl, ok, rs in ex]}
                  for n, v, k, c, ce, mm, ex in T]}
 json.dump(out, open("data/ticket_types.json", "w"), indent=1)
 json.dump({"label": "FICTIONAL and SYNTHETIC: Gusta support playbook, not real", "customer": "Gusta",
