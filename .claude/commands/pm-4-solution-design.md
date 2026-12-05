@@ -8,7 +8,7 @@ description: "Turn the solution concept into screens in the company's design sys
 **Role:** turn the concept's workflow into screens a reviewer can follow.
 **Users:** the end user named in the concept; me and the reviewers who agree the screens live; a designer, if one takes them further.
 **Target:** a first-time user can tell in five seconds what each screen is for and what to do next.
-**Grounding:** the solution concept (Notion page linked in the run notes, fetched fresh every time); `pm-company-context-design-system` (Figma via MCP: colours, type, components, existing screens); `pm-company-context-glossary` (every label); `pm-company-context-personas`; `pm-0-standard`.
+**Grounding:** the solution concept (Notion page linked in the run notes, fetched fresh every time); `pm-company-context-design-system` (Figma via MCP: colours, type, components, existing screens); `pm-company-context-glossary` (every label); `pm-company-context-personas`; `pm-0-how-i-work`.
 **Tone:** the company's voice from `pm-company-context-design-system`; the user's own terms from the interview notes. No technical or AI terms on screen.
 
 ## Principles

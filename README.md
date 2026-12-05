@@ -49,7 +49,7 @@ flowchart LR
 
 ## The workflow, end to end
 
-Skills run in number order. [`pm-0-standard`](.claude/commands/pm-0-standard.md) comes first because every other skill reads it: the principles, the communication guide and how Notion pages are laid out. `pm-1-data-discovery` runs twice: before the interview, and again to test what the customer said.
+Skills run in number order. [`pm-0-how-i-work`](.claude/commands/pm-0-how-i-work.md) comes first because every other skill reads it: the principles, the communication guide and how Notion pages are laid out. `pm-1-data-discovery` runs twice: before the interview, and again to test what the customer said.
 
 | Step | Skill | Grounded in | Output | In the example |
 |---|---|---|---|---|
@@ -82,13 +82,14 @@ Every skill has the same frame:
 The aim is that the next person, or the next skill, knows exactly what they receive and when it's good enough.
 
 ## Principles behind it
-The full set is in [`pm-0-standard`](.claude/commands/pm-0-standard.md); every skill applies them.
-1. **Own the problem end to end:** investigate, then build, hands-on up to a working prototype.
-2. **Find the real problem, with evidence:** the why behind the why, from real examples and representative users; every number from code.
-3. **Choose on user value, commercial benefit and effort,** starting from the metric that matters.
-4. **Start simple, ship early:** one persona first; more complex only when simple isn't enough.
-5. **Fit the solution and its bar to the problem:** code for fixed logic, AI only for judgement, and more checks where a mistake is harder to undo.
-6. **Earn trust by showing the work:** how each answer was produced, and where it came from.
+The full set is in [`pm-0-how-i-work`](.claude/commands/pm-0-how-i-work.md); every skill applies them.
+1. **Find the real problem before solving it:** the why behind the why, from real examples and representative users; every number from code.
+2. **Focus on what matters, and measure it:** start from the metric that matters, set the bar by what a mistake costs, and measure after launch.
+3. **Start small, test systematically, then scale:** one persona first, one change per test; more complex only when simple isn't enough.
+4. **Make sure the work is worth it for the company:** weigh user value, commercial benefit and effort.
+5. **Build it yourself when it makes sense:** hands-on up to a working prototype; code for fixed logic, AI only for judgement, people for the final calls.
+
+Everything a reader sees also shows the work: how each answer was produced, and where it came from (the "Show the work" rule in its communication guide).
 
 ## How I use this at work
 - **Day to day:** Claude Code with custom skills and MCPs for GitHub, Slack, Notion and Figma, for customer research, data analysis, specs, design, prototyping and PRs.

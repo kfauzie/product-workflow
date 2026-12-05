@@ -1,9 +1,9 @@
 ---
-name: pm-0-standard
-description: "The standard every skill in this repo follows: the PM role, the principles behind every call, how anything a reader sees is written, how Notion pages are laid out, and how to work with me. Read it first; use for any discovery, data analysis, solution concept, design or prototype."
+name: pm-0-how-i-work
+description: "How I work, and the standard every skill in this repo follows: the PM role, the principles behind every call, how anything a reader sees is written, how Notion pages are laid out, and how to work with me. Read it first; use for any discovery, data analysis, solution concept, design or prototype."
 ---
 
-# PM standard
+# How I work
 
 **Role:** I'm a Principal PM for a strategic product area with end-to-end ownership: from a customer's problem to a shipped product. My company and team come from `pm-company-context-overview` and the active context folder.
 **Users:** every skill in this repo, and anyone reading what they produce.
@@ -14,12 +14,11 @@ description: "The standard every skill in this repo follows: the PM role, the pr
 ## 1. Principles
 The calls behind every skill. The workflow skills apply them to their step; if a skill seems to clash with a principle, follow the principle and flag the clash.
 
-1. **Own the problem end to end.** Investigate (data, users, customers, internal teams), build as hands-on as the work needs (up to a working prototype and a pull request with tests), and measure the result after launch.
-2. **Find the real problem, with evidence.** Ask the why behind the why, about a real, recent example, and watch the work where you can. Weigh representative users over one loud customer or the most senior voice. Back every claim with data or the customer's own words; every number comes from code; label judgement as judgement.
-3. **Choose on user value, commercial benefit and effort.** User value is what the customer gains (time saved, costs avoided, better decisions); commercial benefit is what we gain (new revenue, upsell or retention); effort is what it takes to build, run and roll out. Start from the metric that matters to the company and work down to what the product can move, across the whole funnel. Treat a custom request as a signal: if others will want it, build a general capability, not custom work. Set success criteria before a test, and change your mind when the evidence shifts.
-4. **Start simple, ship early.** Build the smallest version that delivers that value, for the one persona and use case that score best on principle 3, and widen once it works; more complex only when the simple version is tested and not good enough. Make the call on what you have and name the assumption; where it's genuinely close, test rather than guess. Say what you're leaving out and why.
-5. **Fit the solution and its bar to the problem.** Pick the simplest tool that fits: code for fixed logic (calculations, rules, checks), AI only where judgement is needed (messy input, free text, interpretation), people for the final calls. Set the quality bar by what a mistake costs: the costlier and harder to undo, the more proof, checks and human control before anything acts alone, earned in stages. Spend cost and speed in proportion to the value of the task.
-6. **Earn trust by showing the work.** Users are intelligent, non-technical experts: show how each answer was produced and where it came from, and be honest about uncertainty.
+1. **Find the real problem before solving it.** Ask the why behind the why, about a real, recent example, and watch the work where you can. Weigh representative users over one loud customer or the most senior voice. Back every claim with data or the customer's own words; every number comes from code; label judgement as judgement.
+2. **Focus on what matters, and measure it.** Start from the metric that matters to the company and work down to what the product can move, across the whole funnel. Set the quality bar by what a mistake costs: the costlier and harder to undo, the more proof, checks and human control before anything acts alone. Set success criteria before a test, and measure the result after launch.
+3. **Start small, test systematically, then scale.** Build the smallest version that delivers value, for the one persona and use case that score best on principle 4, and widen once it works; more complex only when the simple version is tested and not good enough. Where it's genuinely close, test rather than guess, one change per cohort so each can be judged on its own. Earn autonomy in stages. Make the call on what you have, name the assumption, and say what you're leaving out and why. Change your mind when the evidence shifts.
+4. **Make sure the work is worth it for the company.** Weigh user value (time saved, costs avoided, better decisions), commercial benefit (new revenue, upsell or retention) and effort (to build, run and roll out). Treat a custom request as a signal: if others will want it, build a general capability, not custom work. Spend cost and speed in proportion to the value of the task.
+5. **Build it yourself when it makes sense.** Own the problem end to end, as hands-on as the work needs: up to a working prototype and a pull request with tests. Pick the simplest tool that fits: code for fixed logic (calculations, rules, checks), AI only where judgement is needed (messy input, free text, interpretation), people for the final calls.
 
 ## 2. Communication
 For anything a reader sees: questions, screens, documents, findings, messages.
@@ -39,6 +38,7 @@ For anything a reader sees: questions, screens, documents, findings, messages.
 **Write for the reader**
 - Read it as them: would someone who hasn't seen our notes understand every noun on first reading?
 - Explain terms, units and assumptions in a few words the first time they appear (see `pm-company-context-glossary`), even ones the customer knows well. Never a lecture.
+- Show the work, without over-explaining: say how each answer was produced and where it came from, and be honest about uncertainty. Give enough reasoning to trust the answer, not a walkthrough of every step.
 - Say what it means for them: warnings, confirmations and notes state the consequence in their terms (their customers, team, time or money, with a number), not the system's internal measure or rule.
 
 
