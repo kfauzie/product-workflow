@@ -3,36 +3,46 @@
 <link rel="icon" href="examples/kestrel/design/kestrel-logo.svg" type="image/svg+xml">
 <title>How I go from customer need to a working prototype | Kevin Fauzie</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600&family=Geist:wght@400;500&display=swap" rel="stylesheet">
 <style>
-body{margin:0;font-family:Inter,Arial,sans-serif;background:#f9f9fa;color:#343a40}
-main{max-width:1200px;margin:56px auto 12px;padding:0 16px}
-.intro{max-width:none}
-h1{font-family:Fraunces,Georgia,serif;font-optical-sizing:auto;font-weight:600;color:#1b2430;margin:0 0 12px;font-size:46px;line-height:1.12;letter-spacing:-.6px}
-h1 .nw{white-space:nowrap}h1 em{font-style:italic;font-weight:500;white-space:nowrap;background:linear-gradient(90deg,#c2410c,#e8590c 55%,#d6336c);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.06em}
-h1 .grad{background:linear-gradient(90deg,#0f766e,#16a34a 60%,#65a30d);-webkit-background-clip:text;background-clip:text;color:transparent;box-shadow:inset 0 -.14em 0 rgba(22,163,74,.14);padding:0 .04em;white-space:nowrap}p{line-height:1.55;font-size:17px;margin:8px 0}
-.links{margin:18px 0 24px}
-.subtitle{font-size:21px;font-weight:500;color:#495057;line-height:1.35;margin:0 0 4px}
-.disclaimer{display:flex;align-items:center;gap:10px;background:#fff4e0;border:1px solid #f2d39b;color:#9a5b00;border-radius:8px;padding:10px 14px;margin:0 0 14px;font-size:15px;line-height:1.45}
-.disclaimer svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-a.btn{display:inline-block;background:#0f766e;color:#fff;text-decoration:none;padding:11px 16px;border-radius:6px;font-weight:600;margin:0 10px 10px 0}
-a.back{display:inline-block;color:#0f766e;text-decoration:none;font-size:15px;font-weight:500;margin:0 0 16px}a.back:hover{text-decoration:underline}
-.cta{margin:28px 0 24px}
-a.sec{background:#fff;color:#343a40;border:1px solid #343a40}
-.demo{border:1px solid #e6e8eb;border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 8px 28px rgba(0,0,0,.06)}
+/* Same look as the product portfolio: Space Grotesk headings, Geist text, near-black on off-white, lavender links */
+:root{--bg:#fafafa;--surface:#f1f1f1;--surface-2:#e8e8e8;--line:rgba(0,0,0,.08);--text:#111;--body-text:#3f3f46;--muted:#5f5f66;--dots:rgba(0,0,0,.13);--link:#6d28d9;
+  --body:"Geist",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--display:"Space Grotesk","Geist",-apple-system,sans-serif}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:var(--body);background:var(--bg);color:var(--body-text);font-size:1rem;line-height:1.65;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+.hero{position:relative;isolation:isolate;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(var(--dots) 1px,transparent 1.4px);background-size:22px 22px;-webkit-mask-image:linear-gradient(to bottom,#000,transparent 85%);mask-image:linear-gradient(to bottom,#000,transparent 85%)}
+.hero::after{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;background:radial-gradient(40rem 26rem at 88% 0%,rgba(109,40,217,.07),transparent 70%),radial-gradient(36rem 24rem at 8% 10%,rgba(4,120,87,.05),transparent 70%)}
+main{max-width:80rem;margin:0 auto;padding:0 clamp(1.25rem,3vw,2.5rem)}
+.intro{padding:3rem 0 2rem}
+a.back{display:inline-flex;align-items:center;gap:.4rem;color:var(--muted);text-decoration:none;font-size:.875rem;margin:0 0 2rem}
+a.back:hover{color:var(--text)}
+h1{font-family:var(--display);font-weight:600;color:var(--text);margin:0;font-size:clamp(2rem,4.6vw,3.25rem);line-height:1.08;letter-spacing:-.02em;max-width:52rem}
+h1 .nw{white-space:nowrap}
+.subtitle{font-size:clamp(1.05rem,1.4vw,1.2rem);line-height:1.55;color:var(--muted);margin:1rem 0 0}
+.links{display:flex;flex-wrap:wrap;gap:.75rem;margin:1.75rem 0 0}
+a.btn{display:inline-flex;align-items:center;height:2.5rem;padding:0 1.15rem;border-radius:999px;font-family:var(--body);font-weight:500;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;text-decoration:none;white-space:nowrap;background:var(--text);color:#fff;transition:transform .15s,background .15s}
+a.btn:hover{background:#000;transform:translateY(-1px)}
+a.btn.sec{background:var(--surface-2);color:var(--text)}
+a.btn.sec:hover{background:#dedede;transform:none}
+:focus-visible{outline:2px solid var(--link);outline-offset:3px;border-radius:6px}
+.disclaimer{display:flex;align-items:center;gap:.6rem;margin:0 0 1rem;color:var(--muted);font-size:.9rem;line-height:1.45}
+.disclaimer svg{width:1rem;height:1rem;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.demo{border:1px solid var(--line);border-radius:24px;overflow:hidden;background:#fff}
 iframe{display:block;width:100%;height:1200px;border:0}
-@media (max-width:900px){h1{font-size:38px}.br-wide{display:none}}
-@media (max-width:700px){h1{font-size:31px;letter-spacing:-.3px}.subtitle{font-size:18px}.disclaimer{font-size:14px}main{margin-top:28px;padding:0 12px}a.btn{display:block;text-align:center;margin:0 0 10px}.demo{border-radius:8px;margin:0 -4px}}
-</style></head><body><main>
+.cta{margin:2.5rem 0 3.5rem}
+@media (max-width:40rem){.intro{padding-top:2rem}a.btn{width:100%;justify-content:center;white-space:normal;text-align:center;height:auto;min-height:2.5rem;padding:.6rem 1.15rem}.demo{border-radius:16px}}
+</style></head><body><div class="hero"><main>
 <div class="intro">
 <a class="back" href="https://kfauzie.github.io/product-portfolio/index.html">← Kevin Fauzie, product portfolio</a>
-<h1>How I go from <em>customer need</em><br class="br-wide"> to a <span class="grad">working prototype</span> <span class="nw">in an hour</span></h1>
+<h1>How I go from customer need to a working prototype <span class="nw">in an hour</span></h1>
 <p class="subtitle">With Claude Code, custom skills, and MCPs.</p>
 <div class="links">
 <a class="btn" href="https://github.com/kfauzie/product-workflow/tree/main/.claude/commands">See the skills on GitHub</a>
 <a class="btn sec" href="https://github.com/kfauzie/product-workflow/tree/main/examples/kestrel">See the data sources, context and code for this prototype</a>
 </div>
 </div>
+</main></div><main>
 <div class="disclaimer" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg><span>Below is the prototype it produced for a fictional use case. All data is synthetic.</span></div>
 <div class="demo"><iframe id="demo" scrolling="no" src="examples/kestrel/build/mvp.html" title="Prototype: Kestrel analytics and configuration page (fictional)"></iframe></div>
 <div class="cta"><a class="btn" href="https://kfauzie.github.io/product-portfolio/index.html">See my product portfolio →</a></div>
