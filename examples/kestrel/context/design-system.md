@@ -10,5 +10,5 @@ Figma isn't connected in this example, so these values stand in for what the Fig
 | Text / headings | Grey #3f3f46 / near-black #111 |
 | Background / panels | Off-white #fafafa / white, light grey #f4f4f5 |
 | Status | Green AI, amber AI-assisted human, red Human; always with the words, never colour alone |
-| Font | Space Grotesk for headings, Geist for everything else |
+| Font | Inter, Arial as fallback |
 | Voice | Plain and specific. No marketing phrasing, no buzzwords |
