@@ -6,9 +6,9 @@ Figma isn't connected in this example, so these values stand in for what the Fig
 
 | Role | Value |
 |---|---|
-| Accent | Teal #0f766e, sparingly |
-| Text / headings | Grey #343a40 / #212529 |
-| Background / panels | Off-white #f9f9fa / white |
+| Accent | Near-black #111 for primary buttons; lavender #6d28d9 for links, sparingly |
+| Text / headings | Grey #3f3f46 / near-black #111 |
+| Background / panels | Off-white #fafafa / white, light grey #f4f4f5 |
 | Status | Green AI, amber AI-assisted human, red Human; always with the words, never colour alone |
-| Font | Inter, Arial as fallback |
+| Font | Space Grotesk for headings, Geist for everything else |
 | Voice | Plain and specific. No marketing phrasing, no buzzwords |
