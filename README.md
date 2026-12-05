@@ -84,10 +84,11 @@ The aim is that the next person, or the next skill, knows exactly what they rece
 ## Principles behind it
 The full set is in [`pm-0-how-i-work`](.claude/commands/pm-0-how-i-work.md); every skill applies them.
 1. **Find the real problem before solving it:** the why behind the why, from real examples and representative users; every number from code.
-2. **Focus on what matters, and measure it:** start from the metric that matters, set the bar by what a mistake costs, and measure after launch.
+2. **Make sure the work is worth it for the company:** weigh user value, commercial benefit and effort.
 3. **Start small, test systematically, then scale:** one persona first, one change per test; more complex only when simple isn't enough.
-4. **Make sure the work is worth it for the company:** weigh user value, commercial benefit and effort.
-5. **Build it yourself when it makes sense:** hands-on up to a working prototype; code for fixed logic, AI only for judgement, people for the final calls.
+4. **Build it yourself when it makes sense:** hands-on up to a working prototype; code for fixed logic, AI only for judgement, people for the final calls.
+5. **Focus on what matters, and measure it:** start from the metric that matters, set the bar by what a mistake costs, and measure after launch.
+6. **Earn trust at every step:** autonomy earned in stages (evals on past data, shadow mode, a guarded launch), with the AI's reasoning shown in the product.
 
 Everything a reader sees also shows the work: how each answer was produced, and where it came from (the "Show the work" rule in its communication guide).
 
