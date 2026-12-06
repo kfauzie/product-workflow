@@ -88,7 +88,7 @@ The full set is in [`pm-0-how-i-work`](.claude/commands/pm-0-how-i-work.md); eve
 3. **Set a high bar, and measure it:** start from the metric that matters, set the bar by what a mistake costs, and measure after launch.
 4. **Make sure the work is worth it for the company:** weigh user value, commercial benefit, and effort.
 5. **Change your mind when the evidence does:** name the assumptions, test the riskiest first, and change course when the evidence says so.
-6. **Sweat every detail a customer touches:** assume sceptical expert users; earn autonomy in stages, from evals on past data to shadow mode to a launch with guardrails, and show the AI's reasoning with its evidence.
+6. **Sweat every detail a customer touches:** assume sceptical expert users; earn autonomy in stages, from evals on past data to shadow mode to a launch with guardrails.
 
 Everything a reader sees also shows the work: how each answer was produced, and where it came from (the "Show the work" rule in its communication guide).
 
