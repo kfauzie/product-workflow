@@ -6,24 +6,24 @@ How I go from a customer's ask to a tested, working prototype with Claude Code: 
 
 **[Open the live prototype ›](https://kfauzie.github.io/product-workflow/)**
 
-[Source: context, data and code](examples/kestrel/) · [decisions I made](examples/kestrel/RUN.md#decisions-i-made-and-what-i-turned-down)
+[Source: context, data and code](examples/ordo/) · [decisions I made](examples/ordo/RUN.md#decisions-i-made-and-what-i-turned-down)
 
-![Kestrel's analytics and configuration page: monthly projection per current settings](examples/kestrel/design/1-overview.png)
+![Ordo's analytics and configuration page: monthly projection per current settings](examples/ordo/design/1-overview.png)
 
-> **The example in [`examples/kestrel/`](examples/kestrel/) is FICTIONAL.** Kestrel, Gusta and all data are synthetic. It shows the workflow end to end on a realistic B2B SaaS case: deciding which support tickets an AI agent can handle on its own.
+> **The example in [`examples/ordo/`](examples/ordo/) is FICTIONAL.** Ordo, Gusta and all data are synthetic. It shows the workflow end to end on a realistic B2B SaaS case: deciding which support tickets an AI agent can handle on its own.
 
 ## What the demo shows
-Kestrel's analytics and configuration page, for Hannah Okafor, Gusta's Head of Customer Support. Kestrel is an AI agent that answers support tickets in Gusta's in-app chat.
+Ordo's analytics and configuration page, for Hannah Okafor, Gusta's Head of Customer Support. Ordo is an AI agent that answers support tickets in Gusta's in-app chat.
 
 | Part | What it shows |
 |---|---|
 | Monthly projection per current settings | **44.4%** of tickets handled solely by AI (1,386 of 3,122) · **364** support hours saved (10 minutes per ticket fully handled by AI, 5 per ticket partially handled by AI) · **0** wrong answers reaching customers that are hard to undo. Recalculates as settings change; each change flashes green or red and shows the difference from the recommended settings |
-| Settings | **AI**: Kestrel replies and resolves (recommended at 98%+ accuracy when a wrong answer is Easy to fix or Fixable) · **AI-assisted human**: Kestrel drafts, a support agent approves or edits (60%+ whatever the impact, since a support agent checks every draft) · **Human**: routed to a human agent (below 60%, where a draft wouldn't save a support agent time and may confuse them instead; today only Other, the tickets that match no type) |
-| The table | 16 ticket types: estimated tickets a month, expected accuracy (live where Kestrel is in use: a dot blinks every second, and every 5 seconds one ticket type updates, rows higher in the table more often, shown in green or red), impact if wrong (Easy to fix, Fixable or Hard to undo), Kestrel's recommendation with its reason, and the setting Gusta controls |
-| Adjustments | Impact and setting are both editable. Changing an impact shows "Impact adjusted" and re-runs the recommendation; changing a setting shows "Overridden" and warns when it gives Kestrel more autonomy than recommended. A confirmation appears after each change. The page opens with one setting override (Update company address moved down from AI to AI-assisted human, so the cost of caution shows: 3.1 points less AI share, 8 fewer hours); "Apply all recommendations" resets it. Each recent ticket's verdict can be overridden in a pop-up (Correct to Wrong or back), with an optional reason you can edit or remove; overrides count in accuracy |
-| Recent tickets | 3 under each ticket type (5 for Password reset), one line per ticket with Wrong ones first: customer request, Kestrel's reply, the rule it was graded against (quoted by ID from Gusta's fictional [support playbook](examples/kestrel/data/support_playbook.md)), and the grading AI's verdict (Correct or Wrong) |
+| Settings | **AI**: Ordo replies and resolves (recommended at 98%+ accuracy when a wrong answer is Easy to fix or Fixable) · **AI-assisted human**: Ordo drafts, a support agent approves or edits (60%+ whatever the impact, since a support agent checks every draft) · **Human**: routed to a human agent (below 60%, where a draft wouldn't save a support agent time and may confuse them instead; today only Other, the tickets that match no type) |
+| The table | 16 ticket types: estimated tickets a month, expected accuracy (live where Ordo is in use: a dot blinks every second, and every 5 seconds one ticket type updates, rows higher in the table more often, shown in green or red), impact if wrong (Easy to fix, Fixable or Hard to undo), Ordo's recommendation with its reason, and the setting Gusta controls |
+| Adjustments | Impact and setting are both editable. Changing an impact shows "Impact adjusted" and re-runs the recommendation; changing a setting shows "Overridden" and warns when it gives Ordo more autonomy than recommended. A confirmation appears after each change. The page opens with one setting override (Update company address moved down from AI to AI-assisted human, so the cost of caution shows: 3.1 points less AI share, 8 fewer hours); "Apply all recommendations" resets it. Each recent ticket's verdict can be overridden in a pop-up (Correct to Wrong or back), with an optional reason you can edit or remove; overrides count in accuracy |
+| Recent tickets | 3 under each ticket type (5 for Password reset), one line per ticket with Wrong ones first: customer request, Ordo's reply, the rule it was graded against (quoted by ID from Gusta's fictional [support playbook](examples/ordo/data/support_playbook.md)), and the grading AI's verdict (Correct or Wrong) |
 
-Where Kestrel is in use, accuracy is live, from all Gusta tickets in the last 30 days. A separate grading AI checks each answer against Gusta's fictional [support playbook](examples/kestrel/data/support_playbook.md), with two overrides: an AI-assisted ticket counts as wrong if the support agent makes a material change to Kestrel's draft, and an AI ticket counts as wrong if the customer asks for a human. Accuracy for ticket types not touched by AI in production is measured on a test run of 50 recent tickets, run daily. Every number on the page is calculated from [the data](examples/kestrel/data/ticket_types.json) and checked by [tests](examples/kestrel/build/test_mvp.js) on every push.
+Where Ordo is in use, accuracy is live, from all Gusta tickets in the last 30 days. A separate grading AI checks each answer against Gusta's fictional [support playbook](examples/ordo/data/support_playbook.md), with two overrides: an AI-assisted ticket counts as wrong if the support agent makes a material change to Ordo's draft, and an AI ticket counts as wrong if the customer asks for a human. Accuracy for ticket types not touched by AI in production is measured on a test run of 50 recent tickets, run daily. Every number on the page is calculated from [the data](examples/ordo/data/ticket_types.json) and checked by [tests](examples/ordo/build/test_mvp.js) on every push.
 
 ## My AI stack
 
@@ -53,13 +53,13 @@ Skills run in number order. [`pm-0-how-i-work`](.claude/commands/pm-0-how-i-work
 
 | Step | Skill | Grounded in | Output | In the example |
 |---|---|---|---|---|
-| Data review | [`pm-1-data-discovery`](.claude/commands/pm-1-data-discovery.md) (Initial review) | The customer's data; glossary for columns and units | 2–5 findings, each an interview question, every number from code | [01-data-review](examples/kestrel/01-data-review.md) |
-| Discovery notes | [`pm-2-discovery-interview`](.claude/commands/pm-2-discovery-interview.md) | Findings from the data review; personas as things to listen for | A 10-minute guide in Notion; notes from the call | [02-guide](examples/kestrel/02-discovery-guide.md), [03-notes](examples/kestrel/03-discovery-notes.md) |
-| Research synthesis | `pm-1-data-discovery` (Answer) | The notes; the data | Each claim tested: supported, not supported or unclear | [04-synthesis](examples/kestrel/04-synthesis.md) |
-| Spec | [`pm-3-problem-to-solution-concept`](.claude/commands/pm-3-problem-to-solution-concept.md) | Notes, tested claims, company context, personas | Problem, 2–3 ideas weighed on user, commercial and effort; the recommendation; workflow; AI / code / people split; success criteria; assumptions | [05-solution-concept](examples/kestrel/05-solution-concept.md) |
-| Design | [`pm-4-solution-design`](.claude/commands/pm-4-solution-design.md) | The spec; design system from Figma; glossary | Per screen: input, output, happy path, edge cases, acceptance criteria, handoff; then the screens | [06-screen-specs](examples/kestrel/06-screen-specs.md), [design/](examples/kestrel/design/) |
-| Prototype | [`pm-5-mvp-build`](.claude/commands/pm-5-mvp-build.md) | Agreed screens; spec's test cases | One HTML file, numbers by code, tests and a headless check | [build/](examples/kestrel/build/) |
-| MVP review | [`pm-6-mvp-review`](.claude/commands/pm-6-mvp-review.md) | The spec's assumptions; the prototype | Questions that could change the solution; the sample needed to test the AI parts | [07-mvp-review](examples/kestrel/07-mvp-review.md) |
+| Data review | [`pm-1-data-discovery`](.claude/commands/pm-1-data-discovery.md) (Initial review) | The customer's data; glossary for columns and units | 2–5 findings, each an interview question, every number from code | [01-data-review](examples/ordo/01-data-review.md) |
+| Discovery notes | [`pm-2-discovery-interview`](.claude/commands/pm-2-discovery-interview.md) | Findings from the data review; personas as things to listen for | A 10-minute guide in Notion; notes from the call | [02-guide](examples/ordo/02-discovery-guide.md), [03-notes](examples/ordo/03-discovery-notes.md) |
+| Research synthesis | `pm-1-data-discovery` (Answer) | The notes; the data | Each claim tested: supported, not supported or unclear | [04-synthesis](examples/ordo/04-synthesis.md) |
+| Spec | [`pm-3-problem-to-solution-concept`](.claude/commands/pm-3-problem-to-solution-concept.md) | Notes, tested claims, company context, personas | Problem, 2–3 ideas weighed on user, commercial and effort; the recommendation; workflow; AI / code / people split; success criteria; assumptions | [05-solution-concept](examples/ordo/05-solution-concept.md) |
+| Design | [`pm-4-solution-design`](.claude/commands/pm-4-solution-design.md) | The spec; design system from Figma; glossary | Per screen: input, output, happy path, edge cases, acceptance criteria, handoff; then the screens | [06-screen-specs](examples/ordo/06-screen-specs.md), [design/](examples/ordo/design/) |
+| Prototype | [`pm-5-mvp-build`](.claude/commands/pm-5-mvp-build.md) | Agreed screens; spec's test cases | One HTML file, numbers by code, tests and a headless check | [build/](examples/ordo/build/) |
+| MVP review | [`pm-6-mvp-review`](.claude/commands/pm-6-mvp-review.md) | The spec's assumptions; the prototype | Questions that could change the solution; the sample needed to test the AI parts | [07-mvp-review](examples/ordo/07-mvp-review.md) |
 | Hand-off | `pm-5-mvp-build` ("later, if asked") | The prototype and its tests | One PR per screen behind a feature flag, engineer review, staging, release | Not shown in the example |
 
 ## How MCPs ground it
@@ -108,7 +108,7 @@ tools/open_run.sh
 ```bash
 npm test
 ```
-`npm test` runs the known-answer tests and a headless click-through; the same checks run on every push. Regenerate the synthetic data with `python3 notebooks/make_data.py` from `examples/kestrel/`.
+`npm test` runs the known-answer tests and a headless click-through; the same checks run on every push. Regenerate the synthetic data with `python3 notebooks/make_data.py` from `examples/ordo/`.
 
 ## About
 Built by Kevin Fauzie, an AI product manager in London: a decade as a PM, a co-founded AI agent startup, a Stanford MBA. [LinkedIn](https://www.linkedin.com/in/kevinardian/)
