@@ -83,12 +83,12 @@ The aim is that the next person, or the next skill, knows exactly what they rece
 
 ## Principles behind it
 The full set is in [`pm-0-how-i-work`](.claude/commands/pm-0-how-i-work.md); every skill applies them.
-1. **Find the real problem before solving it:** the why behind the why, from real examples and representative users; every number from code.
-2. **Make sure the work is worth it for the company:** weigh user value, commercial benefit and effort.
-3. **Start small, test systematically, then scale:** one persona first, one change per test; more complex only when simple isn't enough.
-4. **Build it yourself when it makes sense:** hands-on up to a working prototype; code for fixed logic, AI only for judgement, people for the final calls.
-5. **Focus on what matters, and measure it:** start from the metric that matters, set the bar by what a mistake costs, and measure after launch.
-6. **Earn trust at every step:** assume sceptical expert users; earn autonomy in stages, from evals on past data to shadow mode to a launch with guardrails, and show the AI's reasoning in the product.
+1. **Find the problem behind the problem:** the why behind the why, from real examples and representative users; every number from code.
+2. **Test systematically, ship fast, then scale:** one persona first, hands-on up to a working prototype, one change per test; code for fixed logic, AI only for judgement, people for the final calls.
+3. **Set a high bar, and measure it:** start from the metric that matters, set the bar by what a mistake costs, and measure after launch.
+4. **Make sure the work is worth it for the company:** weigh user value, commercial benefit, and effort.
+5. **Change your mind when the evidence does:** name the assumptions, test the riskiest first, and change course when the evidence says so.
+6. **Sweat every detail a customer touches:** assume sceptical expert users; earn autonomy in stages, from evals on past data to shadow mode to a launch with guardrails, and show the AI's reasoning with its evidence.
 
 Everything a reader sees also shows the work: how each answer was produced, and where it came from (the "Show the work" rule in its communication guide).
 
