@@ -1,6 +1,6 @@
 # Gusta customer support playbook (FICTIONAL)
 
-The rules Kestrel follows and the grading AI checks every answer against. Synthetic, made by `../notebooks/make_data.py`.
+The rules Ordo follows and the grading AI checks every answer against. Synthetic, made by `../notebooks/make_data.py`.
 
 ## Every ticket
 - **GEN-1** Check the person's role on the account (account owner, admin or employee) before helping with any change. If they can't make it, say who can.

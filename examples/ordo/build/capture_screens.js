@@ -1,4 +1,4 @@
-// FICTIONAL example (Kestrel and Gusta). Saves the default view, and a view with an override, to ../design/. Run: node capture_screens.js [scale]
+// FICTIONAL example (Ordo and Gusta). Saves the default view, and a view with an override, to ../design/. Run: node capture_screens.js [scale]
 const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path');
 const root = path.resolve(__dirname, '..'), scale = +(process.argv[2] || 2);
 const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0]));

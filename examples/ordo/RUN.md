@@ -1,10 +1,10 @@
 # Run: Gusta, AI support agent rollout
 
-> **FICTIONAL EXAMPLE.** Kestrel, Gusta, the use case and all data are synthetic. Any resemblance to a real company is unintended. In a real run these pages live in Notion; here they are Markdown so the workflow can be read end to end.
+> **FICTIONAL EXAMPLE.** Ordo, Gusta, the use case and all data are synthetic. Any resemblance to a real company is unintended. In a real run these pages live in Notion; here they are Markdown so the workflow can be read end to end.
 
 **The question:** which ticket types can the AI support agent resolve on its own?
 **Scope:** support tickets only, in in-app chat.
-**Data:** `data/ticket_types.json`: 16 ticket types (including Other, for tickets that match no type), monthly volume, accuracy (every ticket in the last 30 days where Kestrel is used, a daily 50-ticket test where it isn't), cost of a wrong call, and 3 example tickets per type (message, Kestrel's proposal, the customer support rule and the grading AI's verdict). Made by `notebooks/make_data.py`.
+**Data:** `data/ticket_types.json`: 16 ticket types (including Other, for tickets that match no type), monthly volume, accuracy (every ticket in the last 30 days where Ordo is used, a daily 50-ticket test where it isn't), cost of a wrong call, and 3 example tickets per type (message, Ordo's proposal, the customer support rule and the grading AI's verdict). Made by `notebooks/make_data.py`.
 
 | Step | Skill | Output |
 |---|---|---|
@@ -26,5 +26,5 @@
 | AI-assisted human from 60% whatever the impact; Human only below that | A support agent checks every draft, so impact decides only what can go out unchecked; below 60% a draft costs more time to fix than it saves, and can mislead the support agent | Sending Hard to undo types to a human by default, which wastes the drafts that are right 9 times in 10 |
 | Count wrong answers that reach customers, not just accuracy | Leadership asks "what could go wrong"; 9 a month, all on low or medium-cost tickets, is an answer they can sign | Showing accuracy alone |
 | Recommend, but let her decide: a setting per row, with a warning above the recommendation | She owns the call; the dashboard shows what an override costs in wrong answers | Locking the recommendation |
-| One page: rules, a table, three numbers, examples | The decision is the table; each example shows the customer support rule and the grading AI's verdict, so anyone can check Kestrel | A dashboard with filters and charts |
+| One page: rules, a table, three numbers, examples | The decision is the table; each example shows the customer support rule and the grading AI's verdict, so anyone can check Ordo | A dashboard with filters and charts |
 | Recent tickets as lines, colour only on the verdict | Lines make it easy to compare the Correct and Wrong tickets for a type; support AI and evaluation tools (Intercom Fin, Zendesk QA, Ada, Braintrust, LangSmith) list graded conversations as rows with a small verdict label, not side-by-side cards. Wrong tickets go first, with a count | Three cards side by side with coloured borders, tinted footers, chat bubbles and a red Override button (too colourful; the least-used action was the loudest) |

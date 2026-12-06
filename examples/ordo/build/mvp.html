@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="../design/kestrel-logo.svg?v=2" type="image/svg+xml"><link rel="icon" href="../design/kestrel-icon-32.png?v=2" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="../design/kestrel-apple-touch-icon.png?v=2">
-<title>Kestrel Configuration</title>
-<!-- FICTIONAL example: Kestrel, Gusta and all data are synthetic. -->
+<link rel="icon" href="../design/ordo-logo.svg?v=2" type="image/svg+xml"><link rel="icon" href="../design/ordo-icon-32.png?v=2" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="../design/ordo-apple-touch-icon.png?v=2">
+<title>Ordo Configuration</title>
+<!-- FICTIONAL example: Ordo, Gusta and all data are synthetic. -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -145,7 +145,7 @@ footer{margin-top:20px;margin-bottom:0;color:var(--mute);font-size:12px;border-t
 <main>
 <div class="intro" id="intro"></div>
 <dl class="header" id="header"></dl>
-<h1 id="title">Kestrel Configuration</h1>
+<h1 id="title">Ordo Configuration</h1>
 <div class="dash-head"><h2 id="headline"></h2><span id="dashHead"></span></div>
 <div class="summary" id="summary"></div>
 <div class="panel rules" id="rules"></div>
@@ -203,7 +203,7 @@ const ICON = {
   page: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 16v-4M12 16V9M17 16v-6"/>',
   check: '<path d="M5 12l5 5 9-10"/>', cross: '<path d="M6 6l12 12M18 6L6 18"/>'};
 const ic = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
-// Kestrel's mark (FICTIONAL): three stacked bars, shortest in lavender, for tickets sorted into AI, AI-assisted and human. Source: ../design/kestrel-logo.svg
+// Ordo's mark (FICTIONAL): three stacked bars, shortest in lavender, for tickets sorted into AI, AI-assisted and human. Source: ../design/ordo-logo.svg
 const LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#111"/><rect x="15" y="18" width="34" height="8" rx="4" fill="#fff"/><rect x="15" y="30" width="24" height="8" rx="4" fill="#fff" fill-opacity=".7"/><rect x="15" y="42" width="14" height="8" rx="4" fill="#a78bfa"/></svg>';
 function staticParts(){
   const K = D.product, G = D.customer, n = 0;
@@ -218,7 +218,7 @@ function staticParts(){
     <tr class="r-resolve"><td><span class="chip c-resolve">AI</span></td><td>${K} replies and resolves the ticket.</td><td data-label="Recommended when">98% accurate or more, and a wrong answer is Easy to fix or Fixable.</td></tr>
     <tr class="r-draft"><td><span class="chip c-draft">AI-assisted human</span></td><td>${K} drafts a reply; a support agent edits or approves it.</td><td data-label="Recommended when">60% accurate or more, at any impact, if not recommended for AI.</td></tr>
     <tr class="r-human"><td><span class="chip c-human">Human</span></td><td>A support agent replies, with no draft.</td><td data-label="Recommended when">Below 60% accurate, where a draft would slow a support agent down or mislead them.</td></tr></table>`;
-  document.getElementById('measure').innerHTML = `* Where Kestrel is in use, accuracy is live: every ${G} ticket from the last 30 days, checked by a separate grading AI against <a href="playbook.html" target="_blank" rel="noopener">${G}'s support playbook</a>. Two cases always count as wrong: an AI-assisted ticket where the support agent makes a material change to ${K}'s draft, and an AI ticket where the customer asks for a human. Ticket types with no AI in production are measured on a daily test run of 50 recent tickets. Verdicts you override replace the grading AI's.`;
+  document.getElementById('measure').innerHTML = `* Where Ordo is in use, accuracy is live: every ${G} ticket from the last 30 days, checked by a separate grading AI against <a href="playbook.html" target="_blank" rel="noopener">${G}'s support playbook</a>. Two cases always count as wrong: an AI-assisted ticket where the support agent makes a material change to ${K}'s draft, and an AI ticket where the customer asks for a human. Ticket types with no AI in production are measured on a daily test run of 50 recent tickets. Verdicts you override replace the grading AI's.`;
   document.getElementById('footer').textContent = `Fictional example: ${K}, ${G} and all data are synthetic.`;
 }
 function render(){
@@ -340,7 +340,7 @@ function tick(){
   return true; }
 window.tick = tick;
 // when embedded (e.g. on the landing page), report this page's height to the parent whenever it changes
-if (window.parent !== window) { const sendHeight = () => parent.postMessage({kestrelHeight: Math.ceil(document.body.getBoundingClientRect().height)}, '*');
+if (window.parent !== window) { const sendHeight = () => parent.postMessage({ordoHeight: Math.ceil(document.body.getBoundingClientRect().height)}, '*');
   new ResizeObserver(sendHeight).observe(document.body); window.addEventListener('load', sendHeight); }
 fetch('../data/ticket_types.json').then(r => r.json()).then(d => { D = d; risks = D.types.map(t => t.risk); liveCorrect = D.types.map(t => t.correct); staticParts();
   // saved settings: one setting override, a cautious one (Update company address moved down from AI to AI-assisted human)

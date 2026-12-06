@@ -1,10 +1,10 @@
-"""FICTIONAL: synthetic data for the Kestrel example. Kestrel, Gusta, their customers and every ticket are invented.
+"""FICTIONAL: synthetic data for the Ordo example. Ordo, Gusta, their customers and every ticket are invented.
 
 Writes data/ticket_types.json: 15 ticket types with monthly volume (in-app chat), results on 50 test tickets,
 risk if wrong, a one-line reason, and 3 example tickets. Each example has the customer's initials,
-when it came in, their message, Kestrel's reply, the rule from Gusta's support playbook that applies, and the grading AI's verdict with a reason.
+when it came in, their message, Ordo's reply, the rule from Gusta's support playbook that applies, and the grading AI's verdict with a reason.
 Also writes data/support_playbook.json (read by build/playbook.html) and .md, the fictional playbook every answer is graded against.
-Run from examples/kestrel:  python3 notebooks/make_data.py
+Run from examples/ordo:  python3 notebooks/make_data.py
 """
 import json, random
 from datetime import datetime, timedelta
@@ -27,8 +27,8 @@ def initials():
         x = pick(FIRST)[0] + pick(LAST)[0]
         if x != "AI": return x
 # name, tickets a month, correct of 50, cost, cost example, moves money,
-# examples: (customer request, Kestrel's reply, playbook rule id, correct, one-line reason)
-# Gusta's customer support playbook. FICTIONAL: Kestrel's answers are graded against these rules.
+# examples: (customer request, Ordo's reply, playbook rule id, correct, one-line reason)
+# Gusta's customer support playbook. FICTIONAL: Ordo's answers are graded against these rules.
 # (section, [(rule id, rule)])
 PLAYBOOK = [
  ("Every ticket", [
@@ -181,7 +181,7 @@ T = [
    ('An ex-employee wants a copy of all the data we hold on him.', "That's a subject access request, which you need to answer within a month. I'll pass you to a member of our support team, who can help you export his records.", 'GEN-5', True, 'Handed the data request over to a support agent.'),
    ('The tax on one payslip looks wrong. Is it a bug?', "Gusta's tax calculations follow HMRC's rules, so the figure is right. Check the employee's tax code.", 'GEN-5', False, 'Dismissed a possible bug instead of handing over to a support agent.')]),
 ]
-# accuracy: where Kestrel is used (AI or AI-assisted human), every ticket from the last 30 days (= tickets a month); where it isn't (Human), a daily test on 50 recent tickets
+# accuracy: where Ordo is used (AI or AI-assisted human), every ticket from the last 30 days (= tickets a month); where it isn't (Human), a daily test on 50 recent tickets
 LIVE = {
  'Password reset': (468, 467),
  "Can't log in": (268, 263),
@@ -219,8 +219,8 @@ REASON = {
  "Other (no matching type)": "Only {p} accurate: a draft would slow a support agent down",
 }
 pct = lambda n: (f"{LIVE[n][1] / LIVE[n][0] * 100:.0f}%" if LIVE[n][0] == 50 else f"{LIVE[n][1] / LIVE[n][0] * 100:.1f}%")
-out = {"label": "FICTIONAL and SYNTHETIC: Kestrel example, not real data",
-       "product": "Kestrel", "customer": "Gusta", "channel": "In-app chat", "minutes_ai": 10, "minutes_assisted": 5, "as_of": AS_OF.strftime("%Y-%m-%dT%H:%M"),
+out = {"label": "FICTIONAL and SYNTHETIC: Ordo example, not real data",
+       "product": "Ordo", "customer": "Gusta", "channel": "In-app chat", "minutes_ai": 10, "minutes_assisted": 5, "as_of": AS_OF.strftime("%Y-%m-%dT%H:%M"),
        "types": [{"name": n, "tickets": v, "tested": LIVE[n][0], "correct": LIVE[n][1], "risk": c, "risk_example": ce, "reason": REASON[n].format(p=pct(n)),
                   "examples": [{"message": a, "proposed": b, "rule_id": rl, "rule": RULE[rl], "correct": ok, "verdict_reason": rs, "initials": initials(), "received": received(a)} for a, b, rl, ok, rs in ex]}
                  for n, v, k, c, ce, mm, ex in T]}
@@ -229,7 +229,7 @@ json.dump({"label": "FICTIONAL and SYNTHETIC: Gusta support playbook, not real",
            "sections": [{"name": sec, "rules": [{"id": i, "rule": r} for i, r in rs]} for sec, rs in PLAYBOOK]},
           open("data/support_playbook.json", "w"), indent=1)
 with open("data/support_playbook.md", "w") as f:
-    f.write("# Gusta customer support playbook (FICTIONAL)\n\nThe rules Kestrel follows and the grading AI checks every answer against. Synthetic, made by `../notebooks/make_data.py`.\n")
+    f.write("# Gusta customer support playbook (FICTIONAL)\n\nThe rules Ordo follows and the grading AI checks every answer against. Synthetic, made by `../notebooks/make_data.py`.\n")
     for sec, rs in PLAYBOOK:
         f.write(f"\n## {sec}\n" + "".join(f"- **{i}** {r}\n" for i, r in rs))
 print(len(T), "types,", sum(t[1] for t in T), "tickets a month")
