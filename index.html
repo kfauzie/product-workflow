@@ -16,6 +16,7 @@ body{margin:0;font-family:var(--body);background:var(--bg);color:var(--body-text
 main{max-width:80rem;margin:0 auto;padding:0 clamp(1.25rem,3vw,2.5rem)}
 .intro{padding:3rem 0 2rem}
 a.back{display:inline-flex;align-items:center;gap:.4rem;padding:.5rem 1rem;border-radius:999px;border:1px solid rgba(0,0,0,.14);background:transparent;color:var(--text);text-decoration:none;font-size:.9rem;font-weight:500;margin:0 0 2rem;transition:border-color .15s,background .15s}
+.toplinks{display:flex;flex-wrap:wrap;gap:.6rem;margin:0 0 2rem}.toplinks a.back{margin:0}
 a.back:hover{border-color:rgba(0,0,0,.32);background:var(--surface)}
 h1{font-family:var(--display);font-weight:600;color:var(--text);margin:0;font-size:clamp(2rem,4.6vw,3.25rem);line-height:1.08;letter-spacing:-.02em;max-width:52rem}
 h1 .nw{white-space:nowrap}
@@ -34,7 +35,7 @@ iframe{display:block;width:100%;height:1200px;border:0}
 @media (max-width:40rem){.intro{padding-top:2rem}a.btn{width:100%;justify-content:center;white-space:normal;text-align:center;height:auto;min-height:2.5rem;padding:.6rem 1.15rem}.demo{border-radius:16px}}
 </style></head><body><div class="hero"><main>
 <div class="intro">
-<a class="back" href="https://kfauzie.github.io/product-portfolio/index.html">← See Kevin’s portfolio</a>
+<div class="toplinks"><a class="back" href="https://kfauzie.github.io/product-portfolio/index.html">← See Kevin’s portfolio</a><a class="back" href="https://kfauzie.github.io/onboarding-improvement/build/mvp.html" target="_blank" rel="noopener noreferrer">See another prototype →</a></div>
 <h1>How I go from customer need to a working prototype <span class="nw">in an hour</span></h1>
 <p class="subtitle">With Claude Code, custom skills, and MCPs.</p>
 <div class="links">
