@@ -2,7 +2,7 @@
 
 [![checks](https://github.com/kfauzie/product-workflow/actions/workflows/checks.yml/badge.svg)](https://github.com/kfauzie/product-workflow/actions/workflows/checks.yml)
 
-How I go from a customer's ask to a tested, working prototype with Claude Code: discovery notes, research synthesis, spec, design, prototype, then hand-off to engineering. Each step is a skill in [`.claude/commands/`](.claude/commands/), numbered in the order they run, grounded in company, customer and design context pulled through MCP.
+How I go from a customer's need to a tested, working prototype with Claude Code: discovery notes, research synthesis, spec, design, prototype, then hand-off to engineering. Each step is a skill in [`.claude/commands/`](.claude/commands/), numbered in the order they run, grounded in company, customer and design context pulled through MCP.
 
 **[Open the live prototype ›](https://kfauzie.github.io/product-workflow/)**
 
