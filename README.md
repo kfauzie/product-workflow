@@ -85,7 +85,7 @@ The aim is that the next person, or the next skill, knows exactly what they rece
 The full set is in [`pm-0-how-i-work`](.claude/commands/pm-0-how-i-work.md); every skill applies them.
 1. **Find the problem behind the problem:** the why behind the why, from real examples and representative users; every number from code.
 2. **Test systematically, ship fast, then scale:** one persona first, hands-on up to a working prototype, one change per test; code for fixed logic, AI only for judgement, people for the final calls.
-3. **Set a high bar and own the gap:** start from the metric that matters, set the bar by what a mistake costs, show the AI's reasoning with its evidence, and measure after launch.
+3. **Set a high bar and measure your product against it:** start from the metric that matters, set the bar by what a mistake costs, show the AI's reasoning with its evidence, and measure after launch.
 4. **Make sure the work is worth it:** weigh user value, commercial benefit, and effort.
 5. **Hold strong opinions, but let evidence change them:** name the assumptions, test the riskiest first, and change course when the evidence says so.
 6. **Sweat every detail that may matter to customers:** assume sceptical expert users; earn autonomy in stages, from evals on past data to shadow mode to a launch with guardrails.
