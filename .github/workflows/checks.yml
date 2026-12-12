@@ -20,3 +20,7 @@ jobs:
         run: node examples/ordo/build/test_mvp.js
       - name: Prototype headless click-through
         run: node examples/ordo/build/check_mvp.js
+      - name: Repair prototypes carry the shared rules, and the rules pass their tests
+        run: node repairs-triage/sync.js && git diff --exit-code -- repairs-triage/ && node repairs-triage/test.js
+      - name: Repair prototypes headless click-through
+        run: node repairs-triage/check.js

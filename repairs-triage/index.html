@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reporting a repair: two prototypes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root { --navy:#1B2A4A; --green:#7FBF9A; --tint:#E6F2EA; --grey:#F0F1F3; --line:#DADDE2; --muted:#5B6578; }
+* { box-sizing:border-box; }
+body { margin:0; font-family: Inter, Arial, sans-serif; color:var(--navy); background:#fff; line-height:1.5; }
+main { max-width:880px; margin:0 auto; padding:48px 20px; display:flex; flex-direction:column; gap:20px; }
+h1 { font-size:30px; margin:0; line-height:1.2; }
+p { margin:0; color:var(--muted); }
+.tag { align-self:flex-start; font-size:12px; background:var(--grey); border-radius:6px; padding:4px 8px; color:var(--muted); }
+.cards { display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:16px; }
+a.card { display:flex; flex-direction:column; gap:8px; border:1px solid var(--line); border-radius:14px; padding:20px; text-decoration:none; color:var(--navy); }
+a.card:hover { border-color:var(--green); background:var(--tint); }
+a.card h2 { margin:0; font-size:19px; }
+a.card span { font-weight:600; margin-top:auto; }
+ul { margin:0; padding-left:20px; color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Reporting a repair: describe it first, then confirm</h1>
+  <p>Two clickable prototypes. The tenant or the call-centre agent describes the problem in plain words. AI suggests the matching repair type from the landlord's own list and picks the few questions that change who comes, how soon and what they bring. The landlord's rules set the priority, and a person confirms every job.</p>
+  <span class="tag">Synthetic data. Mock AI: keyword matching stands in for a language model.</span>
+  <div class="cards">
+    <a class="card" href="tenant.html"><h2>Tenant app</h2><p>A tenant reports a repair on their phone. Then step out to the admin view to see what the landlord sees and how it decided.</p><span>Open the tenant app &rarr;</span></a>
+    <a class="card" href="agent.html"><h2>Agent screen</h2><p>An agent on the repairs line takes a call, with suggestions updating as the tenant talks. Then step out to the admin view.</p><span>Open the agent screen &rarr;</span></a>
+  </div>
+  <p>Each prototype has a test bench of cases: happy path, not enough information, unsure match, more than one trade, two issues at once, high risk and nothing fits. Each case shows the expected result and checks it against what actually happened.</p>
+</main>
+</body>
+</html>
