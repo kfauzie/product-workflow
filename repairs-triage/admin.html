@@ -11,22 +11,16 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<div class="demobar"><div class="dwrap">
-  <span class="dt"><img class="dlogo" src="assets/logo.png" alt="">Smart Triage <span>· demo, synthetic data</span></span>
-  <select id="scenario" aria-label="Sample scenario"></select>
-</div><div class="dwrap dtabs"><nav class="tabs" aria-label="Views"><a href="index.html">Resident</a><a href="index.html?own=agent">Call-centre Agent</a><a href="admin.html" class="on">Client</a><a href="superadmin.html">Superadmin (Plentific)</a></nav></div></div>
-<header class="top">
-  <span class="brand"><img class="logo" src="assets/logo.png" alt=""><span>Smart Triage</span></span>
-  <nav><a class="on">Client admin</a></nav>
-  <span class="tag">Northgate Homes</span>
-</header>
+<header class="appbar" id="appbar"></header>
 <main class="adminwrap">
   <header>
     <h1>Repair setup</h1>
-    <p>How repairs reported by residents and agents are triaged for Northgate Homes: repair categories on your diagnostic tree, SOR codes, priorities, SLAs, DIY modals, follow-up questions and review rules.</p>
-    <nav class="toc" aria-label="Sections"><a href="#cats">Repair categories</a><a href="#diy">DIY modals</a><a href="#qs">Follow-up questions</a><a href="#rules">Priority rules and SLAs</a><a href="#esc">Review rules</a></nav>
+    <p>How repairs reported by Peabody residents and call-centre agents are triaged: repair categories on your diagnostic tree, the AI assistant, follow-up questions, priority rules and review rules.</p>
   </header>
-  <div id="form" style="display:flex;flex-direction:column;gap:18px"></div>
+  <nav class="ctabs" role="tablist" aria-label="Settings">
+    <button role="tab" data-tab="cats" aria-selected="true">Repair categories</button><button role="tab" data-tab="ai" aria-selected="false">AI model</button><button role="tab" data-tab="qs" aria-selected="false">Follow-up questions</button><button role="tab" data-tab="rules" aria-selected="false">Priority rules</button><button role="tab" data-tab="review" aria-selected="false">Review rules</button>
+  </nav>
+  <div id="form" data-tab="cats" style="display:flex;flex-direction:column;gap:18px"></div>
 </main>
 <div class="savebar" id="savebar"><span id="saveState"></span><button class="btn ghost" id="reset">Restore original setup</button><button class="btn ghost" id="discard">Discard</button><button class="btn" id="save">Save</button></div>
 
@@ -35,9 +29,11 @@
 <script src="ui.js"></script>
 <script src="admin.js"></script>
 <script>
-{ const s = document.getElementById('scenario');
-  s.innerHTML = '<option value="">Sample scenario: choose one to play it in the portal</option>' + scenarioRuns().map(r => `<option value="${r.sc.id}:${r.vi}">${r.sc.n}. ${UI.esc(r.sc.title)}${r.vi > -1 ? ' (' + UI.esc(r.sc.variants[r.vi].label.toLowerCase()) + ')' : ''}</option>`).join('');
-  s.onchange = () => { if (s.value) location.href = 'index.html?play=' + s.value; }; }
+UI.setRole('admin');
+// Tabs: one settings section at a time, the first open by default.
+document.querySelector('.ctabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return;
+  document.getElementById('form').dataset.tab = b.dataset.tab;
+  document.querySelectorAll('.ctabs [data-tab]').forEach(x => x.setAttribute('aria-selected', x === b ? 'true' : 'false')); });
 {
 const esc = UI.esc, P = loadPlatform();
 const PRIOS = Object.keys(DEFAULT_CLIENT.priorities);
@@ -54,7 +50,7 @@ function when(c, r) {
 function render(c) {
   const trades = Object.keys(c.trades);
   return `
-  <section class="card section" id="cats"><header><h2>Repair categories mapped to the diagnostic tree</h2>
+  <section class="card section" id="cats" data-tab="cats"><header><h2>Repair categories mapped to the diagnostic tree</h2>
     <p>Each repair category points at one leaf of your diagnostic tree. Trade, SOR code and default priority come from here.</p></header>
     <div class="tw"><table><thead><tr><th>Repair category</th><th>Diagnostic tree path</th><th>Service · Category</th><th>Trade</th><th>SOR code</th><th>SOR description</th><th>Default priority</th></tr></thead><tbody>
     ${c.categories.map((x, i) => `<tr><td><b>${esc(x.name)}</b>${x.safety ? '<div class="small muted">Safety-critical</div>' : ''}${x.other ? '<div class="small muted">When nothing fits</div>' : ''}</td>
@@ -64,13 +60,13 @@ function render(c) {
       <td>${x.sor ? `<input type="text" data-path="categories.${i}.sor.text" aria-label="SOR description for ${esc(x.name)}" style="min-width:220px">` : ''}</td>
       <td>${sel(`categories.${i}.priority`, pair(PRIOS))}</td></tr>`).join('')}</tbody></table></div></section>
 
-  <section class="card section" id="diy"><header><h2>DIY modals</h2>
-    <p>Shown at Confirm, before an operative is booked. If the resident says it fixed the problem, no job is raised.</p></header>
+  <section class="card section" id="diy" data-tab="cats"><header><h2>DIY modals</h2>
+    <p>Shown when the resident confirms, before an operative is booked. If the resident says it fixed the problem, no job is raised.</p></header>
     <div class="diy-edit">${c.categories.map((x, i) => x.diy ? `<div class="card"><label class="switch"><input type="checkbox" data-type="bool" data-path="categories.${i}.diy.on"> <b>${esc(x.name)}</b></label>
       <div class="field"><label for="diyt${i}">Title</label><input type="text" id="diyt${i}" data-path="categories.${i}.diy.title"></div>
       <div class="field"><label for="diys${i}">Steps, one per line</label><textarea id="diys${i}" data-type="lines" data-path="categories.${i}.diy.steps"></textarea></div></div>` : '').join('')}</div></section>
 
-  <section class="card section" id="qs"><header><h2>Follow-up questions</h2>
+  <section class="card section" id="qs" data-tab="qs"><header><h2>Follow-up questions</h2>
     <p>Residents and agents are asked these until every required detail is given. Your questions come after the platform defaults, and each is for every repair or for one repair category.</p></header>
     <h3>Your questions</h3>
     <div class="tw"><table><thead><tr><th>Asked for</th><th>Question</th><th>Why we ask</th><th>Answer options, comma separated</th><th></th></tr></thead><tbody>
@@ -80,12 +76,12 @@ function render(c) {
       <td><input type="text" data-type="list" data-path="questions.${i}.options" aria-label="Options for question ${i + 1}" style="min-width:200px"></td>
       <td><button class="rm" data-act="rmQ" data-i="${i}">Remove</button></td></tr>`).join('')}</tbody></table></div>
     <div><button class="btn ghost" data-act="addQ" id="addQ">Add a question</button></div>
-    <h3>Platform defaults <span class="muted small" style="font-weight:400">managed in Superadmin, shown for reference</span></h3>
+    <h3>Platform defaults <span class="muted small" style="font-weight:400">managed in Super admin, shown for reference</span></h3>
     <div class="tw"><table><thead><tr><th>Asked for</th><th>Question</th><th>Answer options</th></tr></thead><tbody>
     ${P.questions.map(q => `<tr class="muted-row"><td>${esc(scopeName(c, q.scope))}${q.optional ? '<div class="small">Only when the category is unclear</div>' : ''}</td><td>${esc(q.text)}</td><td>${esc(q.free ? 'Free text' : (q.options || []).join(', '))}</td></tr>`).join('')}
     ${P.disambiguation.map(d => `<tr class="muted-row"><td>Disambiguation: ${esc(d.pair.map(id => (catById(c, id) || { name: id }).name).join(' or '))}</td><td>${esc(d.text)}</td><td>${esc(Object.keys(d.options).map(k => k + ' → ' + (catById(c, d.options[k]) || { name: '' }).name).join(', '))}</td></tr>`).join('')}</tbody></table></div></section>
 
-  <section class="card section" id="rules"><header><h2>Priority rules and SLAs</h2>
+  <section class="card section" id="rules" data-tab="rules"><header><h2>Priority rules and SLAs</h2>
     <p>Priority comes from the repair category, the answers given and the resident record. The highest priority that applies wins.</p></header>
     <div class="tw"><table><thead><tr><th>On</th><th>Rule</th><th>Applies when</th><th>Sets priority</th></tr></thead><tbody>
     ${c.rules.map((r, i) => `<tr><td>${r.kind === 'default' ? '<span class="muted small">Always</span>' : `<input type="checkbox" class="switch" data-type="bool" data-path="rules.${i}.enabled" aria-label="Rule ${r.id} on">`}</td>
@@ -94,12 +90,14 @@ function render(c) {
     <h3>SLAs</h3>
     <div class="fieldrow">${PRIOS.map(p => `<div class="field"><label for="sla${p}">${p}: attend within, in hours</label><input type="number" min="1" id="sla${p}" data-type="number" data-path="priorities.${p}.hours"><span class="hint" id="slaH${p}">${esc(fmtHours(c.priorities[p].hours))}</span></div>`).join('')}</div></section>
 
-  <section class="card section" id="esc"><header><h2>Review by the repairs team</h2>
-    <p>Jobs are always booked. When one of these applies, the work order is flagged for your repairs team to review.</p></header>
-    <div class="fieldrow">
-      <div class="field"><label for="conf">Confidence threshold, %</label><input type="number" min="0" max="100" id="conf" data-type="pct" data-path="escalation.confidence"><span class="hint">Below this, residents are asked for more detail, then the job is flagged</span></div>
-      <div class="field"><label for="asks">Times to ask before flagging</label><input type="number" min="1" max="5" id="asks" data-type="number" data-path="escalation.maxAsks"><span class="hint">Then the job is raised with the gap flagged</span></div>
-    </div>
+  <section class="card section" id="ai" data-tab="ai"><header><h2>AI model</h2>
+    <p>The AI assistant reads each report, suggests the repair category on your tree and asks the follow-up questions. Priority, SLA and SOR code always come from your own rules.</p></header>
+    <h3>Review limits <span class="muted small" style="font-weight:400">set by Plentific in Super admin, shown for reference</span></h3>
+    <dl class="limits"><dt>Confidence cut-off</dt><dd>${Math.round(P.limits.confidence * 100)}%: below this, residents are asked for more detail, then the job is flagged to check the repair type</dd>
+      <dt>Times to ask a question</dt><dd>${P.limits.maxAsks}: then the job is raised with the missing detail flagged</dd></dl></section>
+
+  <section class="card section" id="esc" data-tab="review"><header><h2>Review rules</h2>
+    <p>Jobs are always booked. Choose which of these rules are on: when one applies, the work order is flagged for your repairs team to review.</p></header>
     <div class="tw"><table><thead><tr><th>On</th><th>Flag</th><th>When</th><th>Then</th></tr></thead><tbody>
     ${c.escalation.rules.map((r, i) => `<tr><td><input type="checkbox" data-type="bool" data-path="escalation.rules.${i}.enabled" aria-label="${esc(r.flag)} on"></td><td>${UI.flag(r.flag)}</td><td>${esc(r.text)}</td><td>${esc(r.action)}</td></tr>`).join('')}</tbody></table></div></section>`;
 }

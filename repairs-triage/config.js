@@ -1,9 +1,9 @@
 // Smart Triage: the client's configuration and the platform defaults.
-// SYNTHETIC: an invented client, tree, SOR codes and rules. Plain data, so Client admin and Superadmin can edit and save it.
-var CONFIG_VERSION = 4;
+// SYNTHETIC: an invented diagnostic tree, SOR codes and rules for the client. Plain data, so Client admin and Superadmin can edit and save it.
+var CONFIG_VERSION = 5;
 
 var DEFAULT_CLIENT = {
-  name: 'Northgate Homes',
+  name: 'Peabody',
   // Existing setup, carried over unchanged: priorities and SLAs.
   priorities: {
     Routine:   { rank: 0, hours: 672 },
@@ -59,10 +59,9 @@ var DEFAULT_CLIENT = {
     { id: 'P4', text: "Damp or mould affecting a child or someone with a health condition (Awaab's Law)", categories: ['damp_mould'], field: 'health', equals: 'Yes', priority: 'Emergency', enabled: true },
     { id: 'P5', text: 'No heating or hot water and the resident record shows a vulnerability', categories: ['no_heating'], record: 'vulnerable', priority: 'Emergency', flag: 'Vulnerable resident', enabled: true }
   ],
-  // Escalation to the client's repairs team. The job is always raised; the resident is never blocked.
+  // Review by the client's repairs team: which review rules are on. The job is always raised; the resident is never blocked.
+  // The confidence cut-off and the ask limit are platform settings (DEFAULT_PLATFORM.limits), edited only in Super admin.
   escalation: {
-    confidence: 0.6,
-    maxAsks: 2,
     rules: [
       { id: 'E1', flag: 'Hazard', text: 'A possible hazard is reported', action: 'Repairs team reviews the job', enabled: true },
       { id: 'E2', flag: 'Low confidence', text: 'The repair category is unclear, below the confidence threshold', action: 'Raised on the best match; repairs team checks the category', enabled: true },
@@ -90,6 +89,9 @@ var DEFAULT_PLATFORM = {
   disambiguation: [
     { field: 'flat_above', pair: ['roof_leak', 'leak_above'], text: 'Is there a flat above you?', why: 'Tells a roof leak from a leak from the flat above', options: { Yes: 'leak_above', No: 'roof_leak' } }
   ],
+  // Review limits, set by the platform for every client: below this confidence the category counts as unclear,
+  // and a missing detail is asked at most this many times before the job is raised with the gap flagged.
+  limits: { confidence: 0.8, maxAsks: 2 },
   // Used only when the server holds an API key (see server.js). Without one, typed reports go to the rule-based matcher.
   model: { endpoint: 'api/triage', modelId: 'claude-opus-5-5' },
   prompt: [
@@ -97,7 +99,8 @@ var DEFAULT_PLATFORM = {
     '',
     'Rules',
     '- Choose exactly one repair category id from the list below, or "other" if none fits. Never invent a category.',
-    '- Give a confidence from 0 to 1. If a second category is close, return it in alternatives so one question can tell them apart.',
+    '- Give a confidence from 0 to 1. Below {{confidence_cutoff}} the category counts as unclear and the resident is asked for more detail. If a second category is close, return it in alternatives so one question can tell them apart.',
+    '- Each missing detail is asked at most {{max_asks}} times; after that the job is raised with the gap flagged for the repairs team.',
     '- Report hazard signals: smell of gas, water near electrics, a bulging ceiling, damp or mould affecting a child or someone with a health condition. Mark gas as safety-critical.',
     '- Read any detail already given, in the words or the photo, so it is not asked again. From a photo, list the parts you can identify.',
     '- List the required details that are still missing, using the field names below.',

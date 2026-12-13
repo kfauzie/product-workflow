@@ -1,6 +1,6 @@
-/* Smart Triage: shared styles for the demo, Client admin and Superadmin. See DESIGN.md. */
+/* Smart Triage: shared styles for the demo, Client admin and Super admin. See DESIGN.md. */
 :root { color-scheme: light; --bg:#F5F6F8; --surface:#fff; --ink:#0B1220; --ink2:#344054; --muted:#667085; --line:#E4E7EC; --line2:#D0D5DD;
-  --brand:#14C59C; --accent:#0D8565; --accent-ink:#0A6B51; --accent-tint:#E8F9F4; --red:#D92D20; --red-tint:#FEF3F2; --amber:#B54708; --amber-tint:#FFF6E5;
+  --brand:#2ECC9A; --accent:#1C7D5E; --accent-ink:#197055; --accent-tint:#EAFAF5; --red:#D92D20; --red-tint:#FEF3F2; --amber:#B54708; --amber-tint:#FFF6E5;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; --r:12px; --shadow: 0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.06); }
 * { box-sizing:border-box; min-width:0; }
 [hidden] { display:none !important; }
@@ -17,15 +17,18 @@ button { cursor:pointer; }
 .muted { color:var(--muted); }
 .small { font-size:12px; }
 
-/* Top bar */
-.top { position:relative; z-index:20; display:flex; align-items:center; gap:20px; padding:0 20px; height:56px; background:var(--surface); border-bottom:1px solid var(--line); }
-.brand { display:flex; align-items:center; gap:10px; font-weight:700; color:var(--ink); text-decoration:none; font-size:15px; white-space:nowrap; }
-.logo { width:28px; height:28px; display:block; }
-.top nav { display:flex; gap:4px; overflow-x:auto; }
-.top nav a { color:var(--ink2); text-decoration:none; padding:7px 12px; border-radius:8px; font-weight:500; white-space:nowrap; }
-.top nav a:hover { background:var(--bg); }
-.top nav a.on { background:var(--accent-tint); color:var(--accent-ink); }
-.top .tag { margin-left:auto; }
+/* The one header, identical in every view: white, with Smart Triage green for accents */
+.appbar { position:relative; z-index:20; background:#fff; color:#1d1d1f; border-bottom:1px solid var(--line); }
+.appbar-in { max-width:1200px; margin:0 auto; padding:0 24px; min-height:60px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+.appbrand { display:flex; align-items:center; gap:10px; color:#1d1d1f; white-space:nowrap; }
+.appbrand img { width:30px; height:30px; display:block; }
+.appbrand b { font-size:16px; letter-spacing:-.01em; }
+.appclient { font-size:12px; color:#6b6b6b; border-left:1px solid var(--line); padding-left:10px; margin-left:2px; }
+.roles { margin-left:auto; display:flex; gap:4px; flex-wrap:wrap; }
+.roles a { color:#4a4a4a; text-decoration:none; font-weight:500; font-size:14px; padding:18px 12px 16px; border-bottom:2px solid transparent; white-space:nowrap; }
+.roles a:hover { color:#1d1d1f; }
+.roles a.on { color:#1d1d1f; font-weight:600; border-bottom-color:var(--brand); }
+@media (max-width: 760px) { .appbar-in { padding:8px 16px 0; gap:4px; } .roles { margin-left:0; width:100%; overflow-x:auto; flex-wrap:nowrap; } .roles a { padding:10px 10px 10px; font-size:13px; } .appclient { display:none; } }
 .tag { font-size:12px; color:var(--muted); background:var(--bg); border:1px solid var(--line); border-radius:999px; padding:3px 10px; white-space:nowrap; }
 
 /* Buttons and controls */
@@ -87,7 +90,6 @@ dialog header button { margin-left:auto; }
 dialog pre { margin:0; padding:16px 18px; max-height:65vh; overflow:auto; font-family:var(--mono); font-size:12px; white-space:pre-wrap; word-break:break-word; background:#FAFBFC; }
 
 @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
-@media (max-width: 700px) { .top { gap:10px; padding:0 12px; } .top .tag { display:none; } .brand span:last-child { display:none; } }
 
 /* Admin pages */
 .adminwrap { max-width:1180px; margin:0 auto; padding:28px 24px 120px; display:flex; flex-direction:column; gap:18px; }
@@ -120,17 +122,14 @@ pre.code { margin:0; padding:14px 16px; background:#0B1220; color:#E4E7EC; borde
 .callout.warn { background:var(--amber-tint); color:var(--amber); }
 @media (max-width: 600px) { .adminwrap { padding:20px 16px 140px; } .savebar { padding:10px 16px; } .savebar .btn { flex:1; } .savebar #saveState { flex-basis:100%; } }
 
-/* Demo bar: the only thing out of character */
-.demobar { background:#0B1220; color:#CBD2DC; font-size:13px; position:sticky; top:0; z-index:40; }
-.demobar .wrap, .demobar .dwrap { max-width:1200px; margin:0 auto; padding-left:24px; padding-right:24px; display:flex; align-items:center; gap:12px; min-height:46px; flex-wrap:wrap; padding-top:6px; padding-bottom:6px; }
-.demobar .dt { font-weight:600; color:#fff; white-space:nowrap; display:flex; align-items:center; gap:8px; }
-.demobar .dlogo { width:22px; height:22px; display:block; }
-.demobar .dt span { color:#8A94A6; font-weight:400; }
-.demobar select { flex:1 1 360px; min-height:34px; background:#1A2333; color:#fff; border:1px solid #344054; border-radius:8px; font-size:14px; padding:4px 10px; }
-.demobar nav button, .demobar nav a { border:0; cursor:pointer; background:none; color:#CBD2DC; text-decoration:none; padding:5px 9px; border-radius:6px; font-size:13px; white-space:nowrap; }
-.demobar nav .on { background:#243049; color:#fff; }
-.demobar .dtabs { min-height:0; padding-top:0; padding-bottom:0; }
-.demobar nav.tabs { display:flex; gap:4px; flex-wrap:wrap; }
-.demobar nav.tabs button, .demobar nav.tabs a { border-radius:0; padding:9px 12px 8px; border-bottom:2px solid transparent; font-weight:500; }
-.demobar nav.tabs .on { background:none; color:#fff; border-bottom-color:var(--brand); }
-.demobar .edited { color:#FEC84B; white-space:nowrap; } .demobar .edited button { background:none; border:0; color:#FEC84B; text-decoration:underline; padding:0 2px; }
+
+/* Client admin tabs: one section at a time */
+.ctabs { display:flex; gap:2px; border-bottom:1px solid var(--line); overflow-x:auto; }
+.ctabs button { flex:none; border:0; background:none; padding:10px 14px; font-weight:500; color:var(--ink2); border-bottom:2px solid transparent; margin-bottom:-1px; white-space:nowrap; }
+.ctabs button:hover { color:var(--ink); }
+.ctabs button[aria-selected="true"] { color:var(--ink); font-weight:600; border-bottom-color:var(--brand); }
+#form[data-tab] > section { display:none; }
+#form[data-tab="cats"] > [data-tab="cats"], #form[data-tab="ai"] > [data-tab="ai"], #form[data-tab="qs"] > [data-tab="qs"],
+#form[data-tab="rules"] > [data-tab="rules"], #form[data-tab="review"] > [data-tab="review"] { display:flex; }
+.limits { margin:0; display:grid; grid-template-columns: max-content minmax(0,1fr); gap:8px 16px; font-size:14px; }
+.limits dt { font-weight:600; } .limits dd { margin:0; color:var(--ink2); }

@@ -2,12 +2,16 @@
 
 AI triage on top of the client's existing diagnostic tree. A resident, or a call-centre agent acting for them, describes the repair. The assistant suggests the repair category, asks follow-ups until nothing required is missing, and the resident confirms. The client's own rules then set the SOR code, SLA and priority, the same as today. The AI never sets priority.
 
-Synthetic data throughout. The only thing on screen that breaks character is the thin demo bar at the top.
+The client is Peabody, with synthetic data throughout; the header says so.
+
+Every view shares one header: Smart Triage on the left and the role switcher on the right (Resident, Call-centre agent, Client admin, Super admin).
 
 ## Pages
-- `index.html`: the website, desktop first and responsive. It holds the resident portal, the call-centre agent portal and the work order. The demo bar's "Sample scenario" dropdown plays a whole journey at a readable pace. You can also type your own report.
-- `admin.html`: Client admin. All of the client's business rules are editable: repair categories mapped to the tree, SOR codes, default priorities, SLAs, DIY modals, follow-up questions, and when a job goes to the repairs team for review.
-- `superadmin.html`: Superadmin. The model prompt (editable, with a preview), the response format, the model connection, and the platform default questions.
+- `index.html`: the resident view and the call-centre agent view.
+  - "Play a sample scenario" at the top runs one of the 12 scenarios from start to finish, with a pause of 2 to 3 seconds between steps. Stop ends it. You can also type your own report.
+  - The agent view opens on a new repair call. Its Calls tab has a New call button and the recent calls: the 12 scenarios as past calls, with every scenario played in this browser session on top. Each call opens to an AI summary, the follow-up questions and answers, any hazards and the work order.
+- `admin.html`: Client admin, in tabs: Repair categories (with DIY modals), AI model, Follow-up questions, Priority rules and Review rules (which rules are on).
+- `superadmin.html`: Super admin. The model prompt (editable, with a preview), the review limits (confidence cut-off, 80%, and how many times a missing detail is asked, 2), the response format, the model connection and the platform default questions.
 
 Edits are saved in the browser and apply to new reports straight away. Each admin page can restore the original setup.
 
@@ -19,7 +23,7 @@ Edits are saved in the browser and apply to new reports straight away. Each admi
   - When nothing matches, the report is booked as Other for the repairs team.
 - **Live model**:
   - Used only when the server has an `ANTHROPIC_API_KEY`.
-  - It sits behind the same interface as the matcher and uses the prompt from Superadmin.
+  - It sits behind the same interface as the matcher and uses the prompt from Super admin.
   - If a call fails, that turn falls back to the matcher.
   - Nothing on screen changes with the engine.
 
@@ -40,8 +44,8 @@ Then open http://localhost:8080. GitHub Pages has no server, so the hosted demo 
 - `engine.js`: the journey, the follow-up loop, the review rules and the client's rules, in code.
 - `scenarios.js`: the 12 scenarios, with their known steps and expected results.
 - `assets/logo.png`: the Smart Triage logo, also the tab icon.
-- `ui.js`, `admin.js`, `app.css`: shared UI, in the logo green (#14C59C), with a darker shade for text and buttons. `DESIGN.md` is the UI case study behind the look.
-- `test.js`: rule, matcher and scenario tests. `check.js`: a headless browser run (Playwright) that plays every scenario at desktop and phone widths and checks the pacing, the typed reports and both admin pages.
+- `ui.js`, `admin.js`, `app.css`: shared UI, in Plentific green (#2ECC9A), with a darker shade for text and buttons. `DESIGN.md` is the UI case study behind the look.
+- `test.js`: rule, matcher and scenario tests. `check.js`: a headless browser run (Playwright). It checks the header is identical in all four views, clicks every Client admin tab, opens every call, plays every scenario in the resident and agent views (and at phone width), and checks Stop, the pacing, typed reports, the review limits and both admin pages.
 
 ```bash
 node repairs-triage/test.js && node repairs-triage/check.js

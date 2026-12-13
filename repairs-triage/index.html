@@ -5,26 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smart Triage</title>
 <link rel="icon" type="image/png" href="assets/logo.png">
-<meta name="claude:search" content="A demo of a housing repairs web portal with AI triage. Residents and call-centre agents describe a repair in their own words, answer a few follow-up questions, confirm, and a work order is raised. A thin demo bar at the top picks a sample scenario that plays end to end by itself.">
+<meta name="claude:search" content="Smart Triage, a housing repairs web portal with AI triage for Peabody. Residents and call-centre agents describe a repair in their own words, answer a few follow-up questions, confirm, and a work order is raised. Agents can review recent calls. A sample scenario plays end to end by itself.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
 <style>
 body { background:#F4F5F7; }
 .wrap { max-width:1200px; margin:0 auto; padding-left:max(24px, env(safe-area-inset-left)); padding-right:max(24px, env(safe-area-inset-right)); }
-/* Site header, in character */
-.site { background:#1E3A5F; color:#fff; }
-.site .wrap { display:flex; align-items:center; gap:28px; height:64px; }
-.site .brand2 { display:flex; align-items:center; gap:10px; font-weight:700; font-size:16px; white-space:nowrap; }
-.clogo { width:34px; height:34px; border-radius:9px; background:#fff; color:#1E3A5F; font-weight:800; font-size:13px; display:grid; place-items:center; }
-.snav { display:flex; gap:4px; overflow-x:auto; }
-.snav span { padding:8px 12px; border-radius:8px; color:#C9D6E6; font-weight:500; white-space:nowrap; }
-.snav span.on { background:rgba(255,255,255,.12); color:#fff; }
-.site .user { margin-left:auto; display:flex; align-items:center; gap:8px; font-size:13px; color:#C9D6E6; white-space:nowrap; }
-.site .user i { width:30px; height:30px; border-radius:50%; background:#C9D6E6; color:#1E3A5F; font-style:normal; font-weight:700; font-size:12px; display:grid; place-items:center; }
 /* Page */
 .page { padding-top:28px; padding-bottom:56px; display:flex; flex-direction:column; gap:20px; }
-.crumbs { font-size:13px; color:var(--muted); }
 .page h1 { font-size:30px; letter-spacing:-.015em; }
 .lede { font-size:16px; color:var(--ink2); max-width:680px; margin-top:6px; }
 .cols { display:grid; gap:20px; align-items:start; }
@@ -101,6 +90,33 @@ body { background:#F4F5F7; }
 .sheet ol { margin:0; padding-left:20px; display:flex; flex-direction:column; gap:8px; font-size:15px; }
 .sheet .btns { display:flex; gap:10px; } .sheet .btns .btn { flex:1; min-height:46px; }
 .auto .composer, .auto .opt, .auto .btn, .auto .free, .auto select { pointer-events:none; }
+/* Sample scenarios: subtle, in the page's own grey */
+.scenwrap { padding-top:20px; }
+.scenbar { display:flex; flex-direction:column; gap:6px; }
+.scenbar label { font-size:13px; font-weight:600; color:var(--muted); }
+.scenrow { display:flex; gap:8px; }
+.scenrow select { flex:1; min-height:42px; font-size:14px; color:var(--ink2); background:var(--surface); border:1px solid var(--line2); border-radius:10px; padding:0 12px; }
+.scenrow .btn { min-width:96px; }
+.scenbar .edited { font-size:12.5px; color:var(--amber); }
+.linkbtn { border:0; background:none; padding:0; color:inherit; text-decoration:underline; font-size:inherit; }
+/* Agent tabs and calls */
+.subtabs { display:flex; gap:2px; border-bottom:1px solid var(--line); }
+.subtabs button { border:0; background:none; padding:10px 14px; font-weight:500; color:var(--ink2); border-bottom:2px solid transparent; margin-bottom:-1px; }
+.subtabs button.on { color:var(--ink); font-weight:600; border-bottom-color:var(--brand); }
+.callsbar { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.calls { width:100%; border-collapse:collapse; font-size:14px; }
+.calls th { text-align:left; font-size:12px; font-weight:600; color:var(--muted); padding:10px 14px; border-bottom:1px solid var(--line); background:var(--bg); white-space:nowrap; }
+.calls td { padding:12px 14px; border-bottom:1px solid var(--line); vertical-align:top; }
+.calls tr.callrow { cursor:pointer; } .calls tr.callrow:hover td, .calls tr.callrow:focus td { background:var(--accent-tint); outline:none; }
+.calls .justnow { font-size:11px; font-weight:600; color:var(--accent-ink); background:var(--accent-tint); border-radius:999px; padding:1px 8px; margin-left:6px; }
+.calls .sub { font-size:12.5px; color:var(--muted); }
+.back { align-self:flex-start; border:0; background:none; padding:0; color:var(--accent-ink); font-weight:600; font-size:14px; }
+.cols.calld { grid-template-columns: minmax(0,1fr) minmax(0,1.35fr); }
+.calld .card.pad { padding:18px 20px; display:flex; flex-direction:column; gap:10px; box-shadow:none; }
+.calld h3 { font-size:14px; color:var(--ink); display:flex; gap:6px; align-items:center; } .calld h3 svg { width:15px; height:15px; color:var(--accent); }
+.side dl.qa, .qa { margin:0; display:flex; flex-direction:column; gap:10px; font-size:14px; }
+.qa dt { color:var(--muted); } .qa dd { margin:2px 0 0; font-weight:600; }
+.hz { margin:0; padding-left:18px; font-size:14px; color:#7A271A; }
 /* Work order */
 .wo { overflow:hidden; }
 .wo .head { padding:20px 24px; display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; border-bottom:1px solid var(--line); }
@@ -122,8 +138,8 @@ body { background:#F4F5F7; }
 .details div { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; }
 .empty { padding:48px 24px; text-align:center; color:var(--muted); font-size:15px; }
 @media (max-width: 960px) {
-  .cols.res, .cols.agt { grid-template-columns: minmax(0,1fr); }
-  .snav { display:none; }
+  .cols.res, .cols.agt, .cols.calld { grid-template-columns: minmax(0,1fr); }
+  .calls .hide-s { display:none; }
   .msg { max-width:88%; }
   .wogrid { grid-template-columns: minmax(0,1fr); } .wogrid > div { border-right:0 !important; }
 }
@@ -132,18 +148,17 @@ body { background:#F4F5F7; }
   .page h1 { font-size:24px; }
   .chat { height:600px; }
   .composer .row { flex-wrap:wrap; }
-  .site .user span { display:none; }
   .sheet .btns { flex-direction:column; }
 }
 </style>
 </head>
 <body>
-<div class="demobar"><div class="wrap">
-  <span class="dt"><img class="dlogo" src="assets/logo.png" alt="">Smart Triage <span>· demo, synthetic data</span></span>
-  <select id="scenario" aria-label="Sample scenario"></select>
-  <span class="edited" id="edited" hidden>Setup edited <button id="resetAll">Reset</button></span>
-</div><div class="wrap dtabs"><nav class="tabs" aria-label="Views"><button data-view="resident">Resident</button><button data-view="agent">Call-centre Agent</button><a href="admin.html">Client</a><a href="superadmin.html">Superadmin (Plentific)</a></nav></div></div>
-<header class="site" id="site"></header>
+<header class="appbar" id="appbar"></header>
+<div class="wrap scenwrap"><div class="scenbar">
+  <label for="scenario">Play a sample scenario</label>
+  <div class="scenrow"><select id="scenario"></select><button class="btn ghost" id="playBtn">Play</button><button class="btn ghost" id="stopBtn" hidden>Stop</button></div>
+  <span class="edited" id="edited" hidden>The client setup has been edited. <button class="linkbtn" id="resetAll">Restore the original setup</button></span>
+</div></div>
 <main class="wrap page" id="page"></main>
 
 <script src="config.js"></script>
@@ -157,30 +172,19 @@ const $ = s => document.querySelector(s), esc = UI.esc, I = UI.icon;
 const CLIENT = loadClient(), PLATFORM = loadPlatform();
 const qs = new URLSearchParams(location.search);
 const CANCEL = { cancel: true };
-const S = window.S = { view: 'resident', sc: null, vi: -1, job: null, log: [], active: { t: 'describe' }, seen: 0, modalSeen: false,
-  playing: false, speed: qs.has('speed') ? +qs.get('speed') : 1, token: 0, pending: null, desc: '', photo: null, record: 'adeyemi' };
-const AGENT = 'Sam Patel';
+const S = window.S = { view: 'resident', agentTab: 'new', callId: null, sc: null, vi: -1, job: null, log: [], active: { t: 'describe' }, seen: 0, modalSeen: false,
+  playing: false, speed: qs.has('speed') ? +qs.get('speed') : 1, token: 0, pending: null, desc: '', photo: null, record: 'adeyemi', past: [], recent: [] };
 
-// Every pause in a played scenario goes through wait(), so a new choice cancels it.
+// Every pause in a played scenario goes through wait(), so Stop or a new choice cancels it.
 function wait(ms) { const tok = S.token; return new Promise((res, rej) => { setTimeout(() => tok !== S.token ? rej(CANCEL) : res(), ms * S.speed); }); }
 async function press(sel) { const el = document.querySelector(sel); if (el) { el.classList.add('pressed'); el.scrollIntoView({ block: 'nearest' }); } await wait(800); }
 async function typeInto(el, text) { if (!S.speed) { el.value = text; return; } for (let i = 1; i <= text.length; i++) { el.value = text.slice(0, i); await wait(45); } }
 
-// ---------- Demo bar ----------
+// ---------- Sample scenarios ----------
 function scenarioOptions() {
-  const o = ['<option value="">Sample scenario: choose one to play it, or type your own below</option>', '<option value="own:resident">Type your own, as a resident</option>', '<option value="own:agent">Type your own, as a call-centre agent</option>'];
-  scenarioRuns().forEach(r => o.push(`<option value="${r.sc.id}:${r.vi}">${r.sc.n}. ${esc(r.sc.title)}${r.vi > -1 ? ' (' + esc(r.sc.variants[r.vi].label.toLowerCase()) + ')' : ''}${r.sc.portal === 'agent' ? ', call-centre agent' : ''}</option>`));
-  $('#scenario').innerHTML = o.join('');
+  $('#scenario').innerHTML = '<option value="">Choose a scenario</option>' + SCENARIOS.map(sc => `<option value="${sc.id}">${esc(sc.title)}</option>`).join('');
 }
-
-// ---------- Site header ----------
-function siteHeader() {
-  const r = currentRecord(), init = n => n.split(' ').map(x => x[0]).join('');
-  const brand = `<span class="brand2"><span class="clogo">NH</span>${esc(CLIENT.name)}</span>`;
-  if (S.view === 'resident') return `<div class="wrap">${brand}<nav class="snav"><span class="on">Report a repair</span><span>My repairs</span><span>Rent</span><span>Contact us</span></nav><span class="user"><i>${esc(init(r.name))}</i><span>${esc(r.name)}</span></span></div>`;
-  if (S.view === 'agent') return `<div class="wrap">${brand}<nav class="snav"><span class="on">Calls</span><span>Residents</span><span>Repairs</span></nav><span class="user"><i>${esc(init(AGENT))}</i><span>${esc(AGENT)}, contact centre</span></span></div>`;
-  return `<div class="wrap">${brand}<nav class="snav"><span>Dashboard</span><span class="on">Work orders</span><span>Operatives</span></nav><span class="user"><i>RT</i><span>Repairs team</span></span></div>`;
-}
+function playState() { $('#playBtn').hidden = S.playing; $('#stopBtn').hidden = !S.playing; $('#scenario').disabled = S.playing; }
 
 // ---------- Conversation ----------
 function photoHtml(p) { return p ? (p.svg || `<img src="${esc(p.url)}" alt="${esc(p.name)}">`) : ''; }
@@ -219,8 +223,9 @@ function activeHtml() {
     return `<div class="composer done"><div class="ref"><b>${agent ? 'Repair booked' : 'Your repair is booked'}</b><span class="mono">${esc(w.ref)}</span></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">${UI.trade(CLIENT, w.trade)}${UI.pill(w.priority)}</div>
       <span>${agent ? 'Tell the resident: a' : 'A'}n operative will come by <b>${esc(fmtDate(w.due, w.priority === 'Emergency'))}</b>.${w.review ? ' Our repairs team will also look at this and contact you if we need anything else.' : " We'll text you to confirm the time."}</span>
-      <button class="btn ghost" id="seeWO">Open work order</button></div>`; }
-  if (a.t === 'resolved') return `<div class="composer done"><b>Glad that fixed it</b><span>We haven't booked a repair. If it happens again, report it here.</span></div>`;
+      ${agent && S.lastCall ? '<button class="btn ghost" id="seeCall">View call details</button>' : ''}</div>`; }
+  if (a.t === 'resolved') return `<div class="composer done"><b>Glad that fixed it</b><span>We haven't booked a repair. If it happens again, report it here.</span>
+      ${agent && S.lastCall ? '<button class="btn ghost" id="seeCall">View call details</button>' : ''}</div>`;
   return '';
 }
 const LABELS = { room: 'Room', leak_floor: 'Leaking onto the floor', make: 'Tap make', fan_noise: 'Fan sound', bulging: 'Ceiling bulging or near a light', health: 'Child or health condition affected',
@@ -248,16 +253,19 @@ function chat(agent, r) {
 }
 function residentPage() {
   const r = currentRecord();
-  return `<div><div class="crumbs">Home › Repairs › Report a repair</div><h1 style="margin-top:6px">Report a repair</h1><p class="lede">Tell us what's wrong in your own words. We'll ask a few questions, then book the right person.</p></div>
+  return `<div><h1>Report a repair</h1><p class="lede">Tell us what's wrong in your own words. We'll ask a few questions, then book the right person.</p></div>
     <div class="cols res">${chat(false, r)}<aside class="side">
       <div class="card"><h3>Your home</h3><dl><dt>Address</dt><dd>${esc(r.property.address)}</dd><dt>Type</dt><dd>${esc(r.property.type)}, ${esc(r.property.floor.toLowerCase())}</dd><dt>Contact</dt><dd>${esc(r.contact)}</dd></dl></div>
       <div class="card emerg"><h3>Is it an emergency?</h3><span class="small">If you smell gas, leave your home and call</span><b class="n">0800 111 999</b><span class="small">For a flood or no power, call us any time on <b>01632 960000</b>.</span></div>
       <div class="card"><h3>Your recent repairs</h3><div class="hist">${r.history.length ? r.history.map(h => `<div><b>${esc(h.job)}</b><div class="muted small">${esc(h.date)} · ${esc(h.outcome)}</div></div>`).join('') : '<span class="muted small">No recent repairs</span>'}</div></div>
     </aside></div>`;
 }
-function agentPage() {
+function agentTabs() {
+  return `<nav class="subtabs" aria-label="Agent"><button data-atab="new" class="${S.agentTab === 'new' ? 'on' : ''}">New repair call</button><button data-atab="calls" class="${S.agentTab === 'calls' ? 'on' : ''}">Calls</button></nav>`;
+}
+function newCallPage() {
   const r = currentRecord(), init = r.name.split(' ').map(x => x[0]).join('');
-  return `<div><div class="crumbs">Calls › New repair</div><h1 style="margin-top:6px">New repair call</h1></div>
+  return `<div><h1>New repair call</h1></div>
     <div class="cols agt"><aside class="side"><div class="card">
       ${!S.sc && !S.job ? `<label class="small" for="recordSel"><b>Resident</b></label><select id="recordSel">${Object.keys(RECORDS).map(k => `<option value="${k}"${k === S.record ? ' selected' : ''}>${esc(RECORDS[k].name)}</option>`).join('')}</select>` : ''}
       <div class="who"><span class="avatar">${esc(init)}</span><div><b>${esc(r.name)}</b><div class="muted small">${r.age} · ${esc(r.household)}</div></div></div>
@@ -266,47 +274,106 @@ function agentPage() {
       <h3>Repair history</h3><div class="hist">${r.history.length ? r.history.map(h => `<div><b>${esc(h.job)}</b><div class="muted small">${esc(h.date)} · ${esc(h.outcome)}</div></div>`).join('') : '<span class="muted small">No repairs in the last two years</span>'}</div>
     </div></aside>${chat(true, r)}</div>`;
 }
+function agentPage() { return agentTabs() + (S.agentTab === 'calls' ? (S.callId ? callPage() : callsPage()) : newCallPage()); }
+
+// ---------- Calls: the 12 sample scenarios as past calls, with every played or typed call on top ----------
+const PAST_MINUTES = [41, 97, 168, 236, 1265, 1342, 1418, 1507, 1589, 2702, 2791, 2873]; // minutes before the demo's "now"
+function buildPast() {
+  return Promise.all(SCENARIOS.map((sc, i) => ENGINE.runScenario(sc, defaultVariant(sc), CLIENT, PLATFORM,
+    { portal: 'agent', reportedAt: new Date(DEMO_TIME.getTime() - PAST_MINUTES[i] * 60000), ref: 'WO-5799' + pad2(sc.n) })))
+    .then(jobs => jobs.map((job, i) => ({ id: 'past' + (i + 1), job, at: job.reportedAt })).sort((a, b) => b.at - a.at));
+}
+// Played scenarios are kept for this browser session, so they stay listed after visiting the admin pages.
+const RECENT_KEY = 'smartTriage.played';
+function rebuildRecent() {
+  let list = []; try { list = JSON.parse(sessionStorage.getItem(RECENT_KEY)) || []; } catch (e) {}
+  return Promise.all(list.map(d => { const sc = scenarioById(d.id); return sc ? ENGINE.runScenario(sc, d.vi, CLIENT, PLATFORM, { portal: d.portal, reportedAt: DEMO_TIME, ref: d.ref }) : null; }))
+    .then(jobs => jobs.map((job, i) => job && { id: 'played' + (i + 1), job, at: job.reportedAt, recent: true }).filter(Boolean).reverse());
+}
+function addRecent(job) {
+  const n = S.recent.length + 1, call = { id: 'new' + n + '-' + Date.now(), job, at: job.reportedAt, recent: true };
+  S.recent.unshift(call);
+  if (S.sc) { let list = []; try { list = JSON.parse(sessionStorage.getItem(RECENT_KEY)) || []; } catch (e) {}
+    list.push({ id: S.sc.id, vi: S.vi, portal: job.portal, ref: job.ref }); try { sessionStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch (e) {} }
+  return call;
+}
+function nextRef() { let list = []; try { list = JSON.parse(sessionStorage.getItem(RECENT_KEY)) || []; } catch (e) {} return 'WO-58' + (1001 + Math.max(list.length, S.recent.length)); }
+function allCalls() { return S.recent.concat(S.past); }
+function catOf(job) { return catById(CLIENT, (job.outcome && job.outcome.category) || job.reading.category.id); }
+function statusOf(job) { const w = job.workOrder; return !job.outcome ? 'Open' : !w ? 'Resolved, no visit' : w.review ? 'Raised, for review' : 'Raised'; }
+function shortTime(d) { return fmtDate(d, true).replace(/ \d{4},/, ','); }
+function callsPage() {
+  const rows = allCalls();
+  return `<div class="callsbar"><div><h1>Calls</h1><p class="lede">Recent repair calls. Open one to see the summary, the answers and the work order.</p></div><button class="btn" id="newCall">New call</button></div>
+    <div class="card" style="overflow:auto"><table class="calls"><thead><tr><th>Resident</th><th class="hide-s">Address</th><th>Repair category</th><th>Priority</th><th class="hide-s">Status</th><th>Time</th></tr></thead><tbody>
+    ${rows.map(c => { const j = c.job, w = j.workOrder;
+      return `<tr class="callrow" data-call="${esc(c.id)}" tabindex="0"><td><b>${esc(j.record.name)}</b>${c.recent ? '<span class="justnow">New</span>' : ''}</td><td class="hide-s">${esc(j.record.property.address)}</td>
+        <td>${esc(catOf(j).name)}</td><td>${w ? UI.pill(w.priority) : '<span class="muted small">No visit</span>'}</td><td class="hide-s">${esc(statusOf(j))}</td><td style="white-space:nowrap">${esc(shortTime(c.at))}</td></tr>`; }).join('') || '<tr><td colspan="6" class="muted">Loading calls</td></tr>'}
+    </tbody></table></div>`;
+}
 const SHOWN = { 'Low confidence': 'Check repair type', 'Other': 'Not in repair list', 'Missing details': 'Details missing' };
 function flag(f) { return UI.flag(SHOWN[f] || f); }
-function woPage() {
-  const job = S.job, head = '<div><div class="crumbs">Repairs › Work orders</div><h1 style="margin-top:6px">Work order</h1></div>';
-  if (!job || !job.outcome) return head + '<div class="card empty">No work order open. Report a repair in the resident or agent portal first.</div>';
+function lowerFirst(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
+// A short summary of the call, written from what happened.
+function summary(job) {
+  const r = job.record, c = catOf(job), w = job.workOrder, asked = job.history.length, hz = (job.reading.hazards || []).map(h => h.text);
+  const room = job.reading.extracted && job.reading.extracted.room ? ', ' + job.reading.extracted.room.toLowerCase() : '';
+  const out = [`${r.name} ${job.portal === 'agent' ? 'called' : 'reported this online'}. Repair: ${c.other ? 'not in the repair list' : c.name.toLowerCase()}${room}.`];
+  out.push(asked ? `${asked === 1 ? 'One follow-up question was' : asked + ' follow-up questions were'} answered.` : 'No follow-up questions were needed.');
+  if (hz.length) out.push(`Hazard reported: ${lowerFirst(hz.join('; '))}.`);
+  if (r.vulnerabilities.length) out.push(`The resident record shows: ${lowerFirst(r.vulnerabilities.join(', '))}.`);
+  if (w) out.push(`Booked as ${w.priority.toLowerCase()} with ${w.trade === 'Repairs team' ? 'the repairs team' : 'a ' + w.trade.toLowerCase()}, to attend by ${fmtDate(w.due, true)}.`);
+  else out.push('The self-help steps fixed it, so no visit was booked.');
+  if (w && w.review) out.push(`Flagged for the repairs team to review: ${w.reasons.map(x => lowerFirst(SHOWN[x.flag] || x.flag)).join(', ')}.`);
+  return out.join(' ');
+}
+function woCard(job) {
   const w = job.workOrder;
-  if (!w) return head + `<div class="card empty"><b style="color:var(--ink)">No work order raised</b><br>${esc(job.record.name)} fixed the problem with the self-help steps, so no repair was booked.</div>`;
+  if (!w) return `<div class="card empty"><b style="color:var(--ink)">No work order raised</b><br>${esc(job.record.name)} fixed the problem with the self-help steps, so no repair was booked.</div>`;
   const hot = w.flags.some(f => f === 'Hazard' || f === 'Gas safety');
   const reason = w.rule.kind === 'default' || w.rule.id === 'P1' ? 'Standard priority for this repair' : w.rule.text + (w.rule.record ? ', from the resident record' : '');
-  return head + `<article class="card wo${w.priority === 'Emergency' ? ' emergency' : ''}"><div class="head"><div><h2>${esc(w.category.name)}</h2><span class="mono">${esc(w.ref)} · raised ${esc(fmtDate(w.raisedAt, true))} · ${w.portal === 'agent' ? 'by phone' : 'online by the resident'}</span></div>
+  return `<article class="card wo${w.priority === 'Emergency' ? ' emergency' : ''}"><div class="head"><div><h2>${esc(w.category.name)}</h2><span class="mono">Work order ${esc(w.ref)} · raised ${esc(fmtDate(w.raisedAt, true))}</span></div>
       <div class="right">${UI.trade(CLIENT, w.trade)}${UI.pill(w.priority)}</div></div>
       ${w.review ? `<div class="escal${hot ? ' hot' : ''}"><b>${I('alert')}For review by the repairs team</b><ul>${w.reasons.map(x => `<li><b>${esc(SHOWN[x.flag] || x.flag)}:</b> ${esc(x.flag === 'Low confidence' ? 'The resident could not describe the problem clearly' : x.why)}.</li>`).join('')}</ul></div>` : ''}
       <div class="wogrid">
-        <div><label>Trade</label><div>${UI.trade(CLIENT, w.trade)}</div></div>
+        <div><label>Operative trade</label><div>${UI.trade(CLIENT, w.trade)}</div></div>
         <div><label>Flags</label><div style="display:flex;gap:4px;flex-wrap:wrap">${w.flags.length ? w.flags.map(flag).join('') : '<span class="muted">None</span>'}</div></div>
         <div class="wide"><label>Problem, in the resident's words</label><div>${esc(w.problem)}</div></div>
-        <div><label>Repair</label><div>${esc(w.category.path.join(' › '))}</div>${w.overridden ? '<span class="prov">Repair type changed at confirmation</span>' : ''}</div>
+        <div><label>Repair category</label><div>${esc(w.category.path.join(' › '))}</div>${w.overridden ? '<span class="prov">Repair type changed at confirmation</span>' : ''}</div>
         <div><label>Service · Category</label><div>${esc(w.category.service)} · ${esc(w.category.category)}</div></div>
         <div><label>SOR code</label><div>${w.sor ? `<span class="mono">${esc(w.sor.code)}</span> ${esc(w.sor.text)}` : '<span class="muted">To be set by the repairs team</span>'}</div></div>
-        <div><label>Priority and target</label><div>${UI.pill(w.priority)} attend by <b>${esc(fmtDate(w.due, true))}</b></div><span class="prov">${esc(reason)}</span></div>
-        <div><label>Parts</label><div>${w.parts.length ? w.parts.map(p => `<div>${esc(p)} <span class="prov">from resident's photo</span></div>`).join('') : '<span class="muted">None noted</span>'}</div></div>
+        <div><label>Priority and due date</label><div>${UI.pill(w.priority)} attend by <b>${esc(fmtDate(w.due, true))}</b></div><span class="prov">${esc(reason)}</span></div>
+        <div><label>Parts and tools</label><div>${w.parts.length ? w.parts.map(p => `<div>${esc(p)} <span class="prov">from resident's photo</span></div>`).join('') : '<span class="muted">None noted</span>'}</div></div>
         <div><label>Access</label><div>${w.access ? esc(w.access) : '<span class="flag">Not given: repairs team to arrange</span>'}</div><span class="muted small">${esc(w.record.property.address)} · ${esc(w.record.property.floor)}</span></div>
         <div class="wide"><label>Notes for the operative</label><div class="details">${w.details.length ? w.details.map(d => `<div><span>${esc(label({ field: d.field, text: d.label }))}: <b>${esc(d.value)}</b></span><span class="prov">${esc(d.from === 'Read from photo' ? 'From photo' : d.from === 'Read from description' ? "Resident's description" : d.from)}</span></div>`).join('') : '<span class="muted">None</span>'}
           ${w.record.vulnerabilities.length ? `<div><span>Resident: <b>${esc(w.record.vulnerabilities.join(', '))}</b></span><span class="prov">Resident record</span></div>` : ''}</div></div>
       </div></article>`;
 }
+function callPage() {
+  const call = allCalls().find(c => c.id === S.callId);
+  if (!call) { S.callId = null; return callsPage(); }
+  const j = call.job, r = j.record, hz = (j.reading.hazards || []).map(h => h.text);
+  return `<button class="back" id="backCalls">‹ All calls</button>
+    <div><h1>${esc(r.name)}</h1><p class="lede">${esc(r.property.address)} · ${j.portal === 'agent' ? 'Phone call' : 'Reported online'} · ${esc(fmtDate(call.at, true))} · ${esc(statusOf(j))}</p></div>
+    <div class="cols calld"><div class="side">
+      <div class="card pad callsum"><h3>${I('spark')}AI summary</h3><p>${esc(summary(j))}</p></div>
+      <div class="card pad"><h3>Follow-up questions</h3>${j.history.length ? `<dl class="qa">${j.history.map(h => `<div><dt>${esc(h.text)}</dt><dd>${esc(h.value)}</dd></div>`).join('')}</dl>` : '<span class="muted small">No follow-up questions were needed.</span>'}</div>
+      <div class="card pad"><h3>Hazards</h3>${hz.length ? `<ul class="hz">${hz.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<span class="muted small">None reported</span>'}</div>
+    </div>${woCard(j)}</div>`;
+}
 
 function render() {
-  $('#site').innerHTML = siteHeader();
-  const tab = S.view === 'wo' ? (S.job && S.job.portal) || 'resident' : S.view; // a work order sits under the portal that raised it
-  document.querySelectorAll('.demobar nav [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === tab));
-  const html = S.view === 'resident' ? residentPage() : S.view === 'agent' ? agentPage() : woPage();
-  $('#page').innerHTML = html + diyModal();
+  UI.setRole(S.view);
+  $('#page').innerHTML = (S.view === 'agent' ? agentPage() : residentPage()) + diyModal();
   S.seen = S.log.length; S.modalSeen = S.active.t === 'diy';
   const c = $('#convo'); if (c) c.scrollTop = c.scrollHeight;
+  playState();
   document.body.dataset.ready = '1';
 }
 
 // ---------- What the assistant says after each turn ----------
 function afterTurn(job, act, prev) {
-  const r = job.reading, c = catById(CLIENT, r.category.id), low = r.category.confidence < CLIENT.escalation.confidence;
+  const r = job.reading, c = catById(CLIENT, r.category.id), low = r.category.confidence < PLATFORM.limits.confidence;
   if (r.safety && !prev) S.log.push({ t: 'ai', html: '<b>This could be a gas leak.</b> Please follow the safety advice below first. We will send an engineer as an emergency.' });
   else if (r.disambiguation) { /* the next question speaks for itself */ }
   else if (!prev || prev.category.id !== r.category.id || (low && !prev)) {
@@ -339,7 +406,7 @@ function hooks(auto) {
   return {
     thinking: async () => { S.active = { t: 'thinking' }; render(); await wait(auto ? 2000 : 400); },
     turn: async (job, act) => { afterTurn(job, act, prev); prev = job.reading; render(); await wait(auto ? 2400 : 0); },
-    safety: async () => { S.active = { t: 'safety' }; render(); if (!auto) return ask(); await wait(4500); await press('#safeBtn'); },
+    safety: async () => { S.active = { t: 'safety' }; render(); if (!auto) return ask(); await wait(3000); await press('#safeBtn'); },
     answer: async (job, act) => {
       S.active = { t: 'ask', act }; render();
       let v; if (!auto) v = await ask(); else {
@@ -349,30 +416,32 @@ function hooks(auto) {
       }
       S.log.push({ t: 'ai', html: esc(act.q.text) }, { t: 'me', text: v }); return v;
     },
-    confirm: async () => { S.active = { t: 'confirm' }; render(); if (!auto) return ask(); await wait(3200); await press('#confirmBtn');
+    confirm: async () => { S.active = { t: 'confirm' }; render(); if (!auto) return ask(); await wait(3000); await press('#confirmBtn');
       S.log.push({ t: 'me', text: S.view === 'agent' ? 'Resident confirmed' : "Yes, that's right" }); return null; },
-    diy: async (job, act) => { S.active = { t: 'diy', diy: act.diy }; render(); if (!auto) return ask(); await wait(3500); const f = sh.diy(); await press(f ? '#diyFixed' : '#diyNot');
+    diy: async (job, act) => { S.active = { t: 'diy', diy: act.diy }; render(); if (!auto) return ask(); await wait(3000); const f = sh.diy(); await press(f ? '#diyFixed' : '#diyNot');
       S.log.push({ t: 'me', text: f ? 'That fixed it' : 'I still need a repair' }); return f; }
   };
 }
 async function begin(auto) {
-  const tok = S.token, job = S.sc ? ENGINE.startScenario(S.sc, S.vi, CLIENT, PLATFORM)
-    : ENGINE.start({ text: S.desc, photo: S.photo, record: RECORDS[S.record], portal: S.view, client: CLIENT, platform: PLATFORM, reportedAt: new Date() });
-  S.job = job; S.log.push({ t: 'me', text: job.text, photo: job.photo, first: true });
+  const tok = S.token, ref = nextRef();
+  const job = S.sc ? ENGINE.startScenario(S.sc, S.vi, CLIENT, PLATFORM, { portal: S.view, reportedAt: DEMO_TIME, ref })
+    : ENGINE.start({ ref, text: S.desc, photo: S.photo, record: RECORDS[S.record], portal: S.view, client: CLIENT, platform: PLATFORM, reportedAt: new Date() });
+  S.job = job; S.lastCall = null; S.log.push({ t: 'me', text: job.text, photo: job.photo, first: true });
   try {
     const end = await ENGINE.drive(job, model(), hooks(auto));
     if (tok !== S.token) return;
     S.active = { t: end.type };
     if (S.sc) job.check = ENGINE.check(job, expectedOf(S.sc, S.vi));
-    render();
-    if (auto) { await wait(3500); S.playing = false; if (job.workOrder) { S.view = 'wo'; window.scrollTo({ top: 0 }); } render(); }
+    if (S.sc || S.view === 'agent') S.lastCall = addRecent(job);
+    S.playing = false; render();
     document.body.dataset.done = '1';
-  } catch (e) { if (e !== CANCEL) { console.error(e); S.log.push({ t: 'note', text: 'Something went wrong. Please try again.' }); render(); } }
+  } catch (e) { if (e !== CANCEL) { console.error(e); S.playing = false; S.log.push({ t: 'note', text: 'Something went wrong. Please try again.' }); render(); } }
 }
-function reset(view) { S.token++; S.job = null; S.log = []; S.active = { t: 'describe' }; S.seen = 0; S.modalSeen = false; S.pending = null; S.desc = ''; S.photo = null; S.playing = false; if (view) S.view = view; delete document.body.dataset.done; }
+function reset(view) { S.token++; S.job = null; S.lastCall = null; S.log = []; S.active = { t: 'describe' }; S.seen = 0; S.modalSeen = false; S.pending = null; S.desc = ''; S.photo = null; S.playing = false; if (view) S.view = view; delete document.body.dataset.done; }
 
+// Plays a whole conversation by itself, in the view that is open.
 async function play(sc, vi) {
-  reset(sc.portal); S.sc = sc; S.vi = vi; S.playing = true; render(); window.scrollTo({ top: 0 });
+  reset(); S.agentTab = 'new'; S.callId = null; S.sc = sc; S.vi = vi; S.playing = true; render(); window.scrollTo({ top: 0 });
   try {
     await wait(1500);
     await typeInto($('#desc'), sc.text); S.desc = sc.text;
@@ -381,23 +450,26 @@ async function play(sc, vi) {
     await begin(true);
   } catch (e) { if (e !== CANCEL) console.error(e); }
 }
-function own(view) { reset(view); S.sc = null; render(); setTimeout(() => $('#desc') && $('#desc').focus(), 0); }
+function stop() { reset(); S.sc = null; render(); }
+function switchView(v) {
+  if (v === S.view && !S.playing) { if (v === 'agent') { S.agentTab = 'new'; S.callId = null; } return render(); }
+  if (S.playing || S.job) reset(v); else S.view = v;
+  S.sc = null; S.agentTab = 'new'; S.callId = null; render();
+}
 
 // ---------- Events ----------
-$('#scenario').addEventListener('change', e => {
-  const v = e.target.value; if (!v) return;
-  if (v.startsWith('own:')) return own(v.slice(4));
-  const [id, vi] = v.split(':'); play(scenarioById(id), +vi);
-});
+$('#playBtn').addEventListener('click', () => { const id = $('#scenario').value; if (!id) return $('#scenario').focus(); const sc = scenarioById(id); play(sc, defaultVariant(sc)); });
+$('#stopBtn').addEventListener('click', stop);
+$('#appbar').addEventListener('click', e => { const a = e.target.closest('a[data-role]'); if (!a || (a.dataset.role !== 'resident' && a.dataset.role !== 'agent')) return; e.preventDefault(); switchView(a.dataset.role); });
+function openCall(id) { S.callId = id; render(); window.scrollTo({ top: 0 }); }
 document.addEventListener('click', e => {
+  const row = e.target.closest('tr[data-call]'); if (row) return openCall(row.dataset.call);
   const t = e.target.closest('button'); if (!t) return;
-  if (t.dataset.view) {
-    const v = t.dataset.view;
-    if (!S.playing && (!S.job || S.job.portal === v)) { S.view = v; return render(); }
-    $('#scenario').value = ''; reset(v); S.sc = null; return render();
-  }
+  if (t.dataset.atab) { if (S.playing) stop(); S.agentTab = t.dataset.atab; S.callId = null; return render(); }
+  if (t.id === 'newCall') { reset(); S.sc = null; S.agentTab = 'new'; S.callId = null; render(); return $('#desc') && $('#desc').focus(); }
+  if (t.id === 'backCalls') { S.callId = null; return render(); }
+  if (t.id === 'seeCall' && S.lastCall) { const id = S.lastCall.id; S.agentTab = 'calls'; return openCall(id); }
   if (t.id === 'resetAll') { STORE.clear('client'); STORE.clear('platform'); return location.reload(); }
-  if (t.id === 'seeWO') { S.view = 'wo'; return render(); }
   if (S.playing) return;
   if (t.id === 'go') { S.desc = ($('#desc').value || '').trim(); if (!S.desc) return $('#desc').focus(); S.sc = null; return begin(false); }
   const done = v => { if (S.pending) { const p = S.pending; S.pending = null; p(v); } };
@@ -407,8 +479,11 @@ document.addEventListener('click', e => {
   if (t.id === 'confirmBtn') { const v = $('#changeCat').value || null; S.log.push({ t: 'me', text: v ? 'It\'s ' + catById(CLIENT, v).name.toLowerCase() : (S.view === 'agent' ? 'Resident confirmed' : "Yes, that's right") }); return done(v); }
   if (t.id === 'diyFixed' || t.id === 'diyNot') { S.log.push({ t: 'me', text: t.id === 'diyFixed' ? 'That fixed it' : 'I still need a repair' }); return done(t.id === 'diyFixed'); }
 });
+document.addEventListener('keydown', e => {
+  if (e.target.id === 'freeText' && e.key === 'Enter') $('#sendFree').click();
+  if (e.key === 'Enter' && e.target.matches && e.target.matches('tr[data-call]')) openCall(e.target.dataset.call);
+});
 document.addEventListener('input', e => { if (e.target.id === 'desc' && !S.playing) S.desc = e.target.value; });
-document.addEventListener('keydown', e => { if (e.target.id === 'freeText' && e.key === 'Enter') $('#sendFree').click(); });
 document.addEventListener('change', e => {
   if (e.target.id === 'recordSel') { S.record = e.target.value; render(); }
   if (e.target.id === 'photoFile' && e.target.files[0]) { const f = e.target.files[0]; S.desc = $('#desc').value; S.photo = { name: f.name, url: URL.createObjectURL(f) }; render(); }
@@ -416,9 +491,11 @@ document.addEventListener('change', e => {
 
 scenarioOptions();
 $('#edited').hidden = !(STORE.get('client') || STORE.get('platform'));
+if (qs.get('view') === 'agent' || qs.get('own') === 'agent') S.view = 'agent';
+if (qs.get('tab') === 'calls') { S.view = 'agent'; S.agentTab = 'calls'; }
 render();
-if (qs.get('own') === 'agent') S.view = 'agent', render();
-const pre = qs.get('play'); if (pre) { const [id, vi] = pre.split(':'); const sc = scenarioById(id); if (sc) { $('#scenario').value = id + ':' + (vi !== undefined ? vi : (sc.variants ? 0 : -1)); play(sc, +$('#scenario').value.split(':')[1]); } }
+Promise.all([buildPast(), rebuildRecent()]).then(([past, recent]) => { S.past = past; S.recent = S.recent.concat(recent); S.callsReady = true; if (S.view === 'agent' && S.agentTab === 'calls') render(); document.body.dataset.calls = '1'; });
+const pre = qs.get('play'); if (pre) { const sc = scenarioById(pre.split(':')[0]); if (sc) { $('#scenario').value = sc.id; play(sc, defaultVariant(sc)); } }
 }
 </script>
 </body>

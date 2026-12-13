@@ -1,7 +1,7 @@
 // The model interface: one call per turn. Every model takes the same request and returns the same response (RESPONSE_SCHEMA).
 //   scripted(script): deterministic responses for the sample scenarios, so a live demo never surprises.
 //   keyword():        a rule-based matcher for typed reports when no live model is connected.
-//   live(platform):   sends the prompt built from Superadmin's template to the server, which calls the LLM only if it holds an API key.
+//   live(platform):   sends the prompt built from Super admin's template to the server, which calls the LLM only if it holds an API key.
 // No model ever sets priority, SLA or SOR: the response has no field for them, and the engine ignores anything extra.
 var MODEL = (function () {
   function list(o) { return Object.keys(o || {}).length ? Object.keys(o).map(function (k) { return k + ': ' + o[k]; }).join('; ') : 'none'; }
@@ -17,7 +17,8 @@ var MODEL = (function () {
     var rec = r.name ? [r.name + ', ' + r.age, 'Household: ' + r.household, 'Vulnerabilities: ' + ((r.vulnerabilities || []).join(', ') || 'none recorded'),
       'Property: ' + r.property.type + ', ' + r.property.floor + ', ' + r.property.heating].join('\n') : 'none';
     var vals = { client_name: c.name, categories: cats, questions: qs, record: rec, description: req.text || '',
-      photo: req.photo ? req.photo.name : 'none', answers: list(req.answers), schema: JSON.stringify(RESPONSE_SCHEMA, null, 2) };
+      photo: req.photo ? req.photo.name : 'none', answers: list(req.answers), schema: JSON.stringify(RESPONSE_SCHEMA, null, 2),
+      confidence_cutoff: Math.round(p.limits.confidence * 100) / 100 + ' (' + Math.round(p.limits.confidence * 100) + '%)', max_asks: String(p.limits.maxAsks) };
     return p.prompt.replace(/\{\{(\w+)\}\}/g, function (m, k) { return k in vals ? vals[k] : m; });
   }
 
@@ -34,7 +35,7 @@ var MODEL = (function () {
     var hazards = (r.hazards || []).slice();
     questionsFor(cat.id, c, p).forEach(function (q) { if (q.hazard && known[q.field] === q.hazard.equals) hazards.push({ text: q.hazard.text, safety: false }); });
     var missing = requiredFields(cat.id, c, p).filter(function (f) { return !(f in known); });
-    if (r.category.confidence < c.escalation.confidence && !dis && !cat.safety) missing.unshift('clarify');
+    if (r.category.confidence < p.limits.confidence && !dis && !cat.safety) missing.unshift('clarify');
     return { category: { id: cat.id, confidence: r.category.confidence }, alternatives: alts, disambiguation: dis, hazards: hazards,
       safety: hazards.some(function (h) { return h.safety; }), extracted: r.extracted || {}, photo: r.photo || null, missing: missing };
   }
@@ -67,7 +68,7 @@ var MODEL = (function () {
     if (/\bgas\b/.test(t) && !/boiler|heating|hot water|meter|bill|cooker|hob/.test(t)) return true;
     return /\bsmell\w*/.test(t) && !scored.length; // a smell with nothing else to explain it is treated as gas
   }
-  function conf(s) { return Math.round(Math.min(0.95, 0.6 + s / 20) * 100) / 100; }
+  function conf(s) { return Math.round(Math.min(0.95, 0.75 + s / 20) * 100) / 100; } // one clear keyword (3 points) reads as 0.9
   function keyword() {
     return { kind: 'keyword', label: 'Rule-based matcher', interpret: function (req) {
       var t = (req.text || '').toLowerCase(), ex = {};
@@ -82,7 +83,7 @@ var MODEL = (function () {
       req.platform.disambiguation.forEach(function (d) { var a = req.answers && req.answers[d.field] || ex[d.field];
         if (a && d.options[a] && scored[0] && d.pair.indexOf(scored[0].id) > -1) scored = [{ id: d.options[a], s: 8 }]; });
       var top = scored[0], second = scored[1], r;
-      if (!top) r = { category: { id: 'other', confidence: 0.8 } }; // nothing matched: Other
+      if (!top) r = { category: { id: 'other', confidence: 0.9 } }; // nothing matched: Other
       else {
         r = { category: { id: top.id, confidence: conf(top.s) } };
         // About the same score: offered as a close alternative, so the pair's disambiguation question is asked if one exists.

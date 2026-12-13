@@ -41,8 +41,11 @@ const run = (id, vi = -1, c = C(), p = P()) => ENGINE.runScenario(scenarioById(i
     t('changing a default priority changes the job, not the model', j.outcome.priority === 'Urgent' && j.turns[0].response.category.id === 'tap_dripping'); }
   { const c = C(); c.questions.push({ field: 'client_q1', scope: ['extractor_fan'], text: 'Is the fan in a window?', options: ['Yes', 'No'] }); const j = await run('s2', -1, c);
     t('a new client question is asked, and unanswered it is flagged', j.history.filter(h => h.field === 'client_q1').length === 2 && j.outcome.flags.includes('Missing details')); }
-  { const c = C(); c.escalation.maxAsks = 3; const j = await run('s9', -1, c);
-    t('max asks comes from the client config', j.history.filter(h => h.field === 'access').length === 3); }
+  { const p = P(); p.limits.maxAsks = 3; const j = await run('s9', -1, C(), p);
+    t('max asks comes from the platform config', j.history.filter(h => h.field === 'access').length === 3); }
+  t('review limits are platform settings: 80% and 2 asks', DEFAULT_PLATFORM.limits.confidence === 0.8 && DEFAULT_PLATFORM.limits.maxAsks === 2 && !('confidence' in DEFAULT_CLIENT.escalation) && !('maxAsks' in DEFAULT_CLIENT.escalation));
+  { const p = P(); p.limits.confidence = 0.95; const j = await run('s3', -1, C(), p);
+    t('the confidence cut-off comes from the platform config', j.outcome.flags.includes('Low confidence')); }
   { const c = C(); c.escalation.rules.find(r => r.id === 'E1').enabled = false; const j = await run('s4', -1, c);
     t('turning off E1 drops the hazard flag but keeps the priority', !j.outcome.flags.includes('Hazard') && j.outcome.priority === 'Emergency'); }
 
@@ -51,7 +54,8 @@ const run = (id, vi = -1, c = C(), p = P()) => ENGINE.runScenario(scenarioById(i
     const s = MODEL.buildPrompt(req);
     t('prompt fills every placeholder', !/\{\{\w+\}\}/.test(s) && s.includes('My tap drips') && s.includes('Aged 75 or over') && s.includes('tap_dripping: Tap > Mixer tap > Tap dripping'));
     t('prompt tells the model never to set priority', /Never set priority/.test(s));
-    const p = P(); p.prompt = 'Custom prompt for {{client_name}}: {{description}}'; t('an edited prompt is used as written', MODEL.buildPrompt(Object.assign({}, req, { platform: p })) === 'Custom prompt for Northgate Homes: My tap drips'); }
+    t('prompt reads both review limits from the platform config', s.includes('Below 0.8 (80%)') && s.includes('at most 2 times'));
+    const p = P(); p.prompt = 'Custom prompt for {{client_name}}: {{description}}'; t('an edited prompt is used as written', MODEL.buildPrompt(Object.assign({}, req, { platform: p })) === 'Custom prompt for Peabody: My tap drips'); }
 
   // Keyword stand-in for manual mode answers to the same interface.
   const kw = MODEL.keyword(), ask = text => kw.interpret({ text, photo: null, record: RECORDS.adeyemi, answers: {}, client: C(), platform: P() });

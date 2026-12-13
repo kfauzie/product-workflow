@@ -1,4 +1,4 @@
-// Shared by Client admin and Superadmin: edit a draft in place, with a save bar that shows unsaved changes.
+// Shared by Client admin and Super admin: edit a draft in place, with a save bar that shows unsaved changes.
 // Inputs carry data-path (for example "categories.2.sor.code") and optional data-type: number, pct, bool, lines, list, scope.
 var ADMIN = (function () {
   function get(o, path) { return path.split('.').reduce(function (a, k) { return a == null ? a : a[k]; }, o); }

@@ -1,4 +1,4 @@
-// Small UI helpers shared by the demo, Client admin and Superadmin.
+// Small UI helpers shared by the demo, Client admin and Super admin.
 var UI = (function () {
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var ICONS = {
@@ -24,5 +24,17 @@ var UI = (function () {
   var HOT = { 'Hazard': 1, 'Gas safety': 1, "Awaab's Law": 1 };
   function flag(f) { return '<span class="flag' + (HOT[f] ? ' hot' : f === 'Vulnerable resident' ? ' info' : '') + '">' + esc(f) + '</span>'; }
   function pct(x) { return Math.round(x * 100) + '%'; }
-  return { esc: esc, icon: icon, trade: trade, pill: pill, flag: flag, pct: pct };
+  // The one header for every view: Smart Triage on the left, the role switcher on the right. Only the active role differs.
+  var ROLES = [['resident', 'Resident', 'index.html'], ['agent', 'Call-centre agent', 'index.html?view=agent'], ['admin', 'Client admin', 'admin.html'], ['super', 'Super admin', 'superadmin.html']];
+  function header(active) {
+    return '<div class="appbar-in"><span class="appbrand"><img src="assets/logo.png" alt=""><b>Smart Triage</b><span class="appclient">Peabody · synthetic data</span></span>' +
+      '<nav class="roles" aria-label="Switch role">' + ROLES.map(function (r) {
+        return '<a href="' + r[2] + '" data-role="' + r[0] + '"' + (r[0] === active ? ' class="on" aria-current="page"' : '') + '>' + r[1] + '</a>'; }).join('') + '</nav></div>';
+  }
+  function setRole(active) {
+    var el = document.getElementById('appbar'); if (!el) return;
+    if (!el.firstChild) el.innerHTML = header(active);
+    el.querySelectorAll('.roles a').forEach(function (a) { var on = a.dataset.role === active; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  }
+  return { esc: esc, icon: icon, trade: trade, pill: pill, flag: flag, pct: pct, header: header, setRole: setRole };
 })();

@@ -5,26 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smart Triage</title>
 <link rel="icon" type="image/png" href="assets/logo.png">
-<meta name="claude:search" content="A platform admin page for a repair triage model: an editable prompt template for the language model, a preview of the assembled prompt for a sample report, the JSON response format, the model connection and the default follow-up questions. A thin demo bar at the top picks a sample scenario.">
+<meta name="claude:search" content="A platform admin page for a repair triage model: an editable prompt template for the language model, a preview of the assembled prompt for a sample report, the JSON response format, the model connection and the default follow-up questions. ">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<div class="demobar"><div class="dwrap">
-  <span class="dt"><img class="dlogo" src="assets/logo.png" alt="">Smart Triage <span>· demo, synthetic data</span></span>
-  <select id="scenario" aria-label="Sample scenario"></select>
-</div><div class="dwrap dtabs"><nav class="tabs" aria-label="Views"><a href="index.html">Resident</a><a href="index.html?own=agent">Call-centre Agent</a><a href="admin.html">Client</a><a href="superadmin.html" class="on">Superadmin (Plentific)</a></nav></div></div>
-<header class="top">
-  <span class="brand"><img class="logo" src="assets/logo.png" alt=""><span>Smart Triage</span></span>
-  <nav><a class="on">Super admin</a></nav>
-  <span class="tag">Platform</span>
-</header>
+<header class="appbar" id="appbar"></header>
 <main class="adminwrap">
   <header>
     <h1>Triage model</h1>
-    <p>Platform settings for every client: the prompt sent to the language model on each turn, the format it replies in, the model connection and the default questions.</p>
-    <nav class="toc" aria-label="Sections"><a href="#prompt">Model prompt</a><a href="#contract">Response format</a><a href="#conn">Model connection</a><a href="#defaults">Platform default questions</a></nav>
+    <p>Platform settings for every client: the prompt sent to the language model on each turn, the review limits, the format it replies in, the model connection and the default questions.</p>
+    <nav class="toc" aria-label="Sections"><a href="#prompt">Model prompt</a><a href="#limits">Review limits</a><a href="#contract">Response format</a><a href="#conn">Model connection</a><a href="#defaults">Platform default questions</a></nav>
   </header>
   <div id="form" style="display:flex;flex-direction:column;gap:18px"></div>
 </main>
@@ -37,13 +29,11 @@
 <script src="ui.js"></script>
 <script src="admin.js"></script>
 <script>
-{ const s = document.getElementById('scenario');
-  s.innerHTML = '<option value="">Sample scenario: choose one to play it in the portal</option>' + scenarioRuns().map(r => `<option value="${r.sc.id}:${r.vi}">${r.sc.n}. ${UI.esc(r.sc.title)}${r.vi > -1 ? ' (' + UI.esc(r.sc.variants[r.vi].label.toLowerCase()) + ')' : ''}</option>`).join('');
-  s.onchange = () => { if (s.value) location.href = 'index.html?play=' + s.value; }; }
+UI.setRole('super');
 {
 const esc = UI.esc, C = loadClient();
 const PH = [['client_name', "The client's name"], ['categories', 'Repair categories and their tree paths'], ['questions', 'Required details per category'], ['record', 'The resident record'],
-  ['description', 'What the resident or agent typed'], ['photo', 'The photo, if any'], ['answers', 'Answers so far'], ['schema', 'The response contract']];
+  ['description', 'What the resident or agent typed'], ['photo', 'The photo, if any'], ['answers', 'Answers so far'], ['schema', 'The response contract'], ['confidence_cutoff', 'The confidence cut-off'], ['max_asks', 'Times to ask a question']];
 let previewId = 's1';
 function preview(p) {
   const sc = scenarioById(previewId), job = ENGINE.startScenario(sc, sc.variants ? 0 : -1, C, p);
@@ -57,8 +47,15 @@ function render(p) {
     <textarea class="prompt" id="promptText" data-path="prompt" spellcheck="false" aria-label="Model prompt template"></textarea>
     <div class="fieldrow" style="align-items:flex-end"><div class="field"><label for="previewSel">Preview for a sample report</label>
       <select id="previewSel">${SCENARIOS.map(s => `<option value="${s.id}"${s.id === previewId ? ' selected' : ''}>${s.n}. ${esc(s.title)}</option>`).join('')}</select></div>
-      <span class="muted small">First turn, Northgate Homes</span></div>
+      <span class="muted small">First turn, ${esc(C.name)}</span></div>
     <pre class="code" id="preview"></pre></section>
+
+  <section class="card section" id="limits"><header><h2>Review limits</h2>
+    <p>Apply to every client. Below the confidence cut-off the repair category counts as unclear: the resident is asked for more detail, then the job is flagged for the client's repairs team. A missing detail is asked at most the set number of times.</p></header>
+    <div class="fieldrow">
+      <div class="field"><label for="limConf">Confidence cut-off, %</label><input type="number" min="0" max="100" id="limConf" data-type="pct" data-path="limits.confidence"></div>
+      <div class="field"><label for="limAsks">Times to ask a question</label><input type="number" min="1" max="5" id="limAsks" data-type="number" data-path="limits.maxAsks"></div>
+    </div></section>
 
   <section class="card section" id="contract"><header><h2>Response format</h2>
     <p>The model must reply with JSON in this shape.</p></header>

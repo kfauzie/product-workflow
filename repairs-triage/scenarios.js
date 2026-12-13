@@ -2,16 +2,16 @@
 // SYNTHETIC: invented residents, records and photos.
 var RECORDS = {
   adeyemi: { name: 'Jo Adeyemi', age: 41, household: 'Lives with partner and son, 8', vulnerabilities: [], contact: 'Mobile, 07700 900412',
-    property: { address: 'Flat 14, Elm Court, Northgate', type: 'Flat', floor: 'Top floor, 4th of 4', heating: 'Gas combi boiler' },
+    property: { address: 'Flat 14, Elm Court, London', type: 'Flat', floor: 'Top floor, 4th of 4', heating: 'Gas combi boiler' },
     history: [{ date: '3 Oct 2026', job: 'Kitchen extractor fan', outcome: 'Fixed first time' }, { date: '12 Feb 2026', job: 'Bedroom window handle', outcome: 'Fixed first time' }] },
   khan: { name: 'Sara Khan', age: 33, household: 'Lives with two children, 4 and 9', vulnerabilities: [], contact: 'Mobile, 07700 900233',
-    property: { address: '7 Birch Road, Northgate', type: 'House', floor: 'Two storeys', heating: 'Gas combi boiler' },
+    property: { address: '7 Birch Road, London', type: 'House', floor: 'Two storeys', heating: 'Gas combi boiler' },
     history: [{ date: '21 Nov 2026', job: 'Damp and mould: bedroom', outcome: 'Mould wash; surveyor to follow' }] },
   bell: { name: 'Arthur Bell', age: 81, household: 'Lives alone', vulnerabilities: ['Aged 75 or over', 'Lives alone'], contact: 'Landline, 01632 960781',
-    property: { address: 'Flat 2, Rowan House, Northgate', type: 'Flat', floor: 'Ground floor, 1st of 3', heating: 'Gas combi boiler' },
+    property: { address: 'Flat 2, Rowan House, London', type: 'Flat', floor: 'Ground floor, 1st of 3', heating: 'Gas combi boiler' },
     history: [{ date: '2 Feb 2026', job: 'No heating', outcome: 'Diverter valve renewed' }, { date: '14 Sep 2026', job: 'Annual gas safety check', outcome: 'Passed' }] },
   okafor: { name: 'Dami Okafor', age: 52, household: 'Lives with partner', vulnerabilities: [], contact: 'Mobile, 07700 900598',
-    property: { address: 'Flat 6, Ash Court, Northgate', type: 'Flat', floor: 'Not recorded', heating: 'Electric storage heaters' },
+    property: { address: 'Flat 6, Ash Court, London', type: 'Flat', floor: 'Not recorded', heating: 'Electric storage heaters' },
     history: [] }
 };
 
@@ -22,7 +22,7 @@ var PHOTOS = {
 
 var DEMO_TIME = new Date(2026, 11, 14, 9, 42);
 var SCENARIOS = [
-  { id: 's1', n: 1, kind: 'Happy path', title: 'Kitchen tap dripping, stiff handle', portal: 'resident', record: 'adeyemi', photo: 'tap',
+  { id: 's1', n: 1, kind: 'Happy path', title: 'Dripping kitchen tap, stiff handle', portal: 'resident', record: 'adeyemi', photo: 'tap',
     text: 'My kitchen tap keeps dripping and the handle has gone really stiff.',
     script: function () { return { category: { id: 'tap_dripping', confidence: 0.92 }, extracted: { room: 'Kitchen', make: 'Bristan' },
       photo: { parts: ['Bristan Artisan mixer tap, chrome, single lever', 'Ceramic disc cartridge, 35 mm'], note: 'Bristan logo on the tap body; drip from the spout' } }; },
@@ -33,27 +33,27 @@ var SCENARIOS = [
     script: function () { return { category: { id: 'extractor_fan', confidence: 0.9 }, extracted: { room: 'Bathroom' } }; },
     answers: { fan_noise: 'No sound at all', access: 'Weekday afternoons' }, diyFixed: false,
     expected: { raised: true, category: 'extractor_fan', trade: 'Electrician', priority: 'Routine', flags: [] } },
-  { id: 's3', n: 3, kind: 'Happy path', title: 'Ceiling stain after heavy rain, top-floor flat', portal: 'resident', record: 'adeyemi',
+  { id: 's3', n: 3, kind: 'Happy path', title: 'Ceiling stain after rain, top floor', portal: 'resident', record: 'adeyemi',
     text: "There's a brown stain on my bedroom ceiling after the heavy rain. I'm in a top-floor flat.",
     script: function () { return { category: { id: 'roof_leak', confidence: 0.88 }, alternatives: [{ id: 'leak_above', confidence: 0.2 }], extracted: { room: 'Bedroom', flat_above: 'No' } }; },
     answers: { bulging: 'No', access: 'Any time' },
     expected: { raised: true, category: 'roof_leak', trade: 'Roofer', priority: 'Urgent', flags: [] } },
-  { id: 's4', n: 4, kind: 'High risk', title: 'Same stain, but the ceiling is bulging near the light', portal: 'resident', record: 'adeyemi',
+  { id: 's4', n: 4, kind: 'High risk', title: 'Leaking ceiling, bulging', portal: 'resident', record: 'adeyemi',
     text: "There's a brown stain on my bedroom ceiling after the heavy rain. I'm in a top-floor flat.",
     script: function () { return { category: { id: 'roof_leak', confidence: 0.88 }, alternatives: [{ id: 'leak_above', confidence: 0.2 }], extracted: { room: 'Bedroom', flat_above: 'No' } }; },
     answers: { bulging: 'Yes', access: 'Any time' },
     expected: { raised: true, category: 'roof_leak', trade: 'Roofer', priority: 'Emergency', flags: ['Hazard'] } },
-  { id: 's5', n: 5, kind: 'High risk', title: "Black mould in son's bedroom, son has asthma", portal: 'resident', record: 'khan',
+  { id: 's5', n: 5, kind: 'High risk', title: "Mould in child's bedroom, asthma", portal: 'resident', record: 'khan',
     text: "There's black mould all over the wall in my son's bedroom and he has asthma.",
     script: function () { return { category: { id: 'damp_mould', confidence: 0.93 }, extracted: { room: 'Bedroom', health: 'Yes' } }; },
     answers: { access: 'Weekday mornings' },
     expected: { raised: true, category: 'damp_mould', trade: 'Damp and mould team', priority: 'Emergency', flags: ['Hazard', "Awaab's Law"] } },
-  { id: 's6', n: 6, kind: 'Agent portal', title: '81, lives alone, no heating or hot water in November', portal: 'agent', record: 'bell', reportedAt: new Date(2026, 10, 23, 10, 5),
+  { id: 's6', n: 6, kind: 'Agent portal', title: 'Boiler not working, elderly resident', portal: 'agent', record: 'bell', reportedAt: new Date(2026, 10, 23, 10, 5),
     text: '81, lives alone, no heating or hot water since last night.',
     script: function () { return { category: { id: 'no_heating', confidence: 0.95 }, extracted: {} }; },
     answers: { boiler_code: 'No', access: 'Any time' },
     expected: { raised: true, category: 'no_heating', trade: 'Gas engineer', priority: 'Emergency', flags: ['Vulnerable resident'] } },
-  { id: 's7', n: 7, kind: 'Disambiguation', title: 'Water coming through my hallway ceiling', portal: 'resident', record: 'okafor',
+  { id: 's7', n: 7, kind: 'Disambiguation', title: 'Water through hallway ceiling', portal: 'resident', record: 'okafor',
     text: 'Water is coming through my hallway ceiling.',
     script: function (req) { var a = req.answers.flat_above;
       if (a === 'Yes') return { category: { id: 'leak_above', confidence: 0.9 }, alternatives: [{ id: 'roof_leak', confidence: 0.08 }], extracted: { room: 'Hallway' } };
@@ -64,33 +64,35 @@ var SCENARIOS = [
       { label: 'Flat above: yes', answers: { flat_above: 'Yes' }, expected: { raised: true, category: 'leak_above', trade: 'Plumber', priority: 'Urgent', flags: [] } },
       { label: 'Flat above: no', answers: { flat_above: 'No' }, expected: { raised: true, category: 'roof_leak', trade: 'Roofer', priority: 'Urgent', flags: [] } }
     ] },
-  { id: 's8', n: 8, kind: 'No category fits', title: "Wasps' nest above the front door", portal: 'resident', record: 'okafor',
-    text: "There's a wasps' nest under the porch roof above my front door and they keep coming inside.",
+  { id: 's8', n: 8, kind: 'No category fits', title: 'Broken intercom (no category fits)', portal: 'resident', record: 'okafor',
+    text: "The intercom for my block has stopped working, so I can't let visitors in.",
     script: function () { return { category: { id: 'other', confidence: 0.9 }, extracted: {} }; },
     answers: { access: 'Any time' },
     expected: { raised: true, category: 'other', trade: 'Repairs team', priority: 'Routine', flags: ['Other'] } },
-  { id: 's9', n: 9, kind: 'Missing details', title: "Toilet keeps running; can't give access times", portal: 'resident', record: 'adeyemi',
+  { id: 's9', n: 9, kind: 'Missing details', title: 'Toilet keeps running, no access times', portal: 'resident', record: 'adeyemi',
     text: 'My toilet keeps running after I flush it and never stops filling.',
     script: function () { return { category: { id: 'toilet_running', confidence: 0.91 }, extracted: {} }; },
     answers: { overflow: 'No', access: ["Don't know", "Don't know"] },
     expected: { raised: true, category: 'toilet_running', trade: 'Plumber', priority: 'Routine', flags: ['Missing details'] } },
-  { id: 's10', n: 10, kind: 'Low confidence', title: "Something in the bathroom isn't working", portal: 'resident', record: 'adeyemi',
+  { id: 's10', n: 10, kind: 'Low confidence', title: 'Vague bathroom problem', portal: 'resident', record: 'adeyemi',
     text: "Something in the bathroom isn't working properly.",
     script: function () { return { category: { id: 'extractor_fan', confidence: 0.34 }, alternatives: [{ id: 'toilet_running', confidence: 0.3 }], extracted: { room: 'Bathroom' } }; },
     answers: { clarify: ["I'm not sure, it just doesn't seem right.", "Don't know"], access: 'Weekday mornings' },
     expected: { raised: true, category: 'extractor_fan', trade: 'Electrician', priority: 'Routine', flags: ['Low confidence'] } },
-  { id: 's11', n: 11, kind: 'DIY resolves it', title: 'Sockets and kitchen lights off: a tripped switch', portal: 'resident', record: 'adeyemi',
+  { id: 's11', n: 11, kind: 'DIY resolves it', title: 'Sockets and lights off, fixed by DIY', portal: 'resident', record: 'adeyemi',
     text: 'Half my sockets have stopped working and the kitchen lights are off.',
     script: function () { return { category: { id: 'power_trip', confidence: 0.9 }, extracted: { room: 'Kitchen' } }; },
     answers: { whole_home: 'Only part of it', access: 'Any time' }, diyFixed: true,
     expected: { raised: false, category: 'power_trip', trade: 'Electrician', priority: null, flags: [] } },
-  { id: 's12', n: 12, kind: 'Safety-critical', title: 'I can smell gas', portal: 'resident', record: 'khan',
+  { id: 's12', n: 12, kind: 'Safety-critical', title: 'Smell of gas', portal: 'resident', record: 'khan',
     text: 'I can smell gas in my kitchen.',
     script: function () { return { category: { id: 'gas_smell', confidence: 0.98 }, hazards: [{ text: 'Smell of gas', safety: true }], extracted: { room: 'Kitchen' } }; },
     answers: {},
     expected: { raised: true, category: 'gas_smell', trade: 'Gas engineer', priority: 'Emergency', flags: ['Hazard', 'Gas safety'] } }
 ];
 function scenarioById(id) { for (var i = 0; i < SCENARIOS.length; i++) if (SCENARIOS[i].id === id) return SCENARIOS[i]; return null; }
+// The scenario as listed in the dropdown: scenario 7 plays its first variant.
+function defaultVariant(sc) { return sc.variants ? 0 : -1; }
 // Every run to check: one per scenario, two for scenario 7.
 function scenarioRuns() { var out = []; SCENARIOS.forEach(function (s) { (s.variants || [null]).forEach(function (v, i) { out.push({ sc: s, vi: v ? i : -1 }); }); }); return out; }
 function expectedOf(sc, vi) { return vi > -1 ? sc.variants[vi].expected : sc.expected; }

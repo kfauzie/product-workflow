@@ -24,12 +24,12 @@ var ENGINE = (function () {
   }
 
   function cat(job) { return catById(job.client, job.categoryId || job.reading.category.id); }
-  function lowConfidence(job) { return job.reading.category.confidence < job.client.escalation.confidence || job.gaps.indexOf('clarify') > -1 || job.gaps.some(isDisambiguation(job)); }
+  function lowConfidence(job) { return job.reading.category.confidence < job.platform.limits.confidence || job.gaps.indexOf('clarify') > -1 || job.gaps.some(isDisambiguation(job)); }
   function isDisambiguation(job) { return function (f) { return job.platform.disambiguation.some(function (d) { return d.field === f; }); }; }
 
   // What happens next, decided by code from the model's response and the client's escalation settings.
   function next(job) {
-    var r = job.reading, max = job.client.escalation.maxAsks;
+    var r = job.reading, max = job.platform.limits.maxAsks;
     if (r.safety) return job.safetyAck ? { type: 'confirm' } : { type: 'safety' };
     function due(f) { if ((job.asks[f] || 0) >= max) { if (job.gaps.indexOf(f) < 0) job.gaps.push(f); return false; } return job.gaps.indexOf(f) < 0; }
     if (r.disambiguation && due(r.disambiguation.field))
@@ -87,7 +87,7 @@ var ENGINE = (function () {
     var pr = priorityFor(job);
     var gaps = job.gaps.filter(function (f) { return f !== 'clarify' && !isDisambiguation(job)(f); });
     if (r.hazards.length) flag('E1', r.hazards.map(function (h) { return h.text; }).join('; '));
-    if (lowConfidence(job) && !job.overridden && !c.other) flag('E2', 'Confidence ' + Math.round(r.category.confidence * 100) + '%, below ' + Math.round(job.client.escalation.confidence * 100) + '%');
+    if (lowConfidence(job) && !job.overridden && !c.other) flag('E2', 'Confidence ' + Math.round(r.category.confidence * 100) + '%, below ' + Math.round(job.platform.limits.confidence * 100) + '%');
     if (gaps.length) flag('E3', gaps.map(function (f) { var q = questionByField(f, c.id, job.client, job.platform); return q ? q.text : f; }).join('; '));
     if (c.other) flag('E4', 'Not in the diagnostic tree');
     if (c.safety) flag('E5', 'Smell of gas reported');
@@ -153,13 +153,15 @@ var ENGINE = (function () {
     };
   }
 
-  function startScenario(sc, vi, client, platform) {
-    return start({ ref: 'WO-5801' + pad2(sc.n) + (vi > 0 ? 'B' : ''), text: sc.text, photo: sc.photo ? PHOTOS[sc.photo] : null, record: RECORDS[sc.record],
-      portal: sc.portal, reportedAt: sc.reportedAt || DEMO_TIME, client: client, platform: platform });
+  // o (optional): portal, reportedAt and ref, to play a scenario in either portal or list it as a past call.
+  function startScenario(sc, vi, client, platform, o) {
+    o = o || {};
+    return start({ ref: o.ref || 'WO-5801' + pad2(sc.n) + (vi > 0 ? 'B' : ''), text: sc.text, photo: sc.photo ? PHOTOS[sc.photo] : null, record: RECORDS[sc.record],
+      portal: o.portal || sc.portal, reportedAt: o.reportedAt || sc.reportedAt || DEMO_TIME, client: client, platform: platform });
   }
 
-  function runScenario(sc, vi, client, platform) {
-    var job = startScenario(sc, vi, client, platform);
+  function runScenario(sc, vi, client, platform, o) {
+    var job = startScenario(sc, vi, client, platform, o);
     return drive(job, MODEL.scripted(sc.script), scriptedHooks(sc, vi)).then(function () { job.check = check(job, expectedOf(sc, vi)); return job; });
   }
 
