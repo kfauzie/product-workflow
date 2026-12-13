@@ -23,7 +23,14 @@
 .side .card { padding:16px 16px 16px; display:flex; flex-direction:column; gap:8px; }
 .side h3, .calld h3 { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:500; color:var(--muted); }
 .side h3 svg, .calld h3 svg { width:14px; height:14px; color:var(--faint); flex:none; }
-.agt .side .card h3 + * { margin-bottom:8px; }
+/* The agent's resident card: one section per topic, divided, with small uppercase labels above each value */
+.side .card.rcard { padding:0; gap:0; }
+.rcard .sec { padding:16px; display:flex; flex-direction:column; gap:8px; border-top:1px solid var(--line); }
+.rcard .sec:first-child { border-top:0; }
+.rcard .sec.who { flex-direction:row; align-items:center; gap:12px; }
+.rcard h3 { font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--faint); }
+.rcard h3 svg { width:13px; height:13px; }
+.rcard .none { align-self:flex-start; font-size:13px; color:var(--ink2); background:var(--hover); border-radius:999px; padding:2px 10px; }
 .side dl { margin:0; display:grid; grid-template-columns: 72px minmax(0,1fr); gap:4px 8px; font-size:14px; }
 .side dt { color:var(--muted); } .side dd { margin:0; color:var(--ink); }
 .emerg { border-color:var(--red-line) !important; background:#FFFAFA !important; }
@@ -354,12 +361,12 @@ function agentTabs() {
 function newCallPage() {
   const r = currentRecord(), init = r.name.split(' ').map(x => x[0]).join('');
   return `<div><h1>New repair call</h1></div>
-    <div class="cols agt"><aside class="side"><div class="card">
-      ${!S.sc && !S.job ? `<label class="small" for="recordSel"><b>Resident</b></label><select id="recordSel">${Object.keys(RECORDS).map(k => `<option value="${k}"${k === S.record ? ' selected' : ''}>${esc(RECORDS[k].name)}</option>`).join('')}</select>` : ''}
-      <div class="who"><span class="avatar">${esc(init)}</span><div><b>${esc(r.name)}</b><div class="muted small">${r.age} · ${esc(r.household)}</div></div></div>
-      <h3>${I('alert')}Vulnerability</h3><div class="vuln">${r.vulnerabilities.length ? r.vulnerabilities.map(v => `<span class="flag info">${esc(v)}</span>`).join('') : '<span class="muted small">None recorded</span>'}</div>
-      <h3>${I('home')}Property</h3><dl><dt>Address</dt><dd>${esc(r.property.address)}</dd><dt>Type</dt><dd>${esc(r.property.type)}</dd><dt>Floor</dt><dd>${esc(r.property.floor)}</dd><dt>Heating</dt><dd>${esc(r.property.heating)}</dd></dl>
-      <h3>${I('clock')}Repair history</h3><div class="hist">${r.history.length ? r.history.map(h => `<div><b>${esc(h.job)}</b><div class="muted small">${esc(h.date)} · ${esc(h.outcome)}</div></div>`).join('') : '<span class="muted small">No repairs in the last two years</span>'}</div>
+    <div class="cols agt"><aside class="side"><div class="card rcard">
+      ${!S.sc && !S.job ? `<div class="sec"><label class="small" for="recordSel"><b>Resident</b></label><select id="recordSel">${Object.keys(RECORDS).map(k => `<option value="${k}"${k === S.record ? ' selected' : ''}>${esc(RECORDS[k].name)}</option>`).join('')}</select></div>` : ''}
+      <div class="sec who"><span class="avatar">${esc(init)}</span><div><b>${esc(r.name)}</b><div class="muted small">${r.age} · ${esc(r.household)}</div></div></div>
+      <div class="sec"><h3>${I('alert')}Vulnerability</h3><div class="vuln">${r.vulnerabilities.length ? r.vulnerabilities.map(v => `<span class="flag info">${esc(v)}</span>`).join('') : '<span class="none">None recorded</span>'}</div></div>
+      <div class="sec"><h3>${I('home')}Property</h3><dl><dt>Address</dt><dd>${esc(r.property.address)}</dd><dt>Type</dt><dd>${esc(r.property.type)}</dd><dt>Floor</dt><dd>${esc(r.property.floor)}</dd><dt>Heating</dt><dd>${esc(r.property.heating)}</dd></dl></div>
+      <div class="sec"><h3>${I('clock')}Repair history</h3><div class="hist">${r.history.length ? r.history.map(h => `<div><b>${esc(h.job)}</b><div class="muted small">${esc(h.date)} · ${esc(h.outcome)}</div></div>`).join('') : '<span class="none">No repairs in the last two years</span>'}</div></div>
     </div></aside>${chat(true, r)}</div>${bookedHtml()}`;
 }
 function agentPage() { return agentTabs() + (S.agentTab === 'calls' ? (S.callId ? callPage() : callsPage()) : newCallPage()); }

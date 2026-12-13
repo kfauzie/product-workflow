@@ -52,7 +52,7 @@ var MODEL = (function () {
     extractor_fan: [['\\bfan\\b', 3], ['extractor', 3], ['ventilat\\w*|\\bvent\\b', 2], ['steam', 1]],
     roof_leak: [['\\brain\\w*', 3], ['\\broof\\w*', 3], ['tiles?', 1], ['gutter\\w*', 2], ['\\bloft\\b|attic', 2], ['ceiling', 1], ['stain\\w*', 1], ['top.floor', 2], ['\\bleak\\w*', 1]],
     leak_above: [['ceiling', 2], ['upstairs|flat above|neighbou?r above', 3], ['stain\\w*', 1], ['coming through', 1], ['\\bleak\\w*', 1]],
-    damp_mould: [['\\bmou?ld\\w*', 3], ['\\bdamp\\w*', 3], ['condensation', 3], ['mildew', 3], ['\\bblack\\b', 1], ['musty', 2], ['wet walls?', 2]],
+    damp_mould: [['\\bmou?ld\\w*', 3], ['\\bdamp\\w*', 3], ['condensation', 3], ['mildew', 3], ['\\bblack\\b', 1], ['(dark|black|grey|green) (spots?|patch\\w*|marks?|specks?)', 3], ['musty', 2], ['wet walls?', 2]],
     no_heating: [['heating', 3], ['hot water', 3], ['boiler', 3], ['radiators?', 2], ['\\bcold\\b', 1], ['freezing', 1], ['shower', 1]],
     toilet_running: [['toilet', 3], ['\\bloo\\b|\\bwc\\b', 3], ['cistern', 3], ['flush\\w*', 2], ['running', 1]],
     power_trip: [['sockets?', 3], ['\\bpower\\b', 2], ['\\bfuses?\\b|fuse ?box|consumer unit', 3], ['trip\\w*', 3], ['electric\\w*', 2], ['lights? (have |has )?(gone|off|out)', 2]]
@@ -64,10 +64,14 @@ var MODEL = (function () {
       var s = 0; SIGNALS[id].forEach(function (sg) { if (new RegExp(sg[0], 'i').test(t)) s += sg[1]; }); return { id: id, s: s };
     }).filter(function (x) { return x.s > 0 && catById(client, x.id); }).sort(function (a, b) { return b.s - a.s; });
   }
+  // "I don't smell anything", "no gas smell": a smell or gas that is denied close by does not count. Only a negation
+  // within two words is read this way, so "the boiler isn't working and I can smell gas" still goes to the gas emergency.
+  var DENIED = /\b(?:don'?t|do not|doesn'?t|does not|can'?t|cannot|not|no|never|isn'?t|is not|nothing)\s+(?:\w+\s+){0,2}?(?:smell\w*|gas)\b(?:\s+(?:smell\w*|anything|leak\w*))?/g;
   function isGas(t, scored) {
+    t = t.replace(/[’‘]/g, "'").replace(DENIED, ' ');
     if (/smell\w*( of)? gas|gas (smell|leak)|leak\w* gas|whiff of gas|rotten eggs?/.test(t)) return true;
     if (/\bgas\b/.test(t) && !/boiler|heating|hot water|meter|bill|cooker|hob/.test(t)) return true;
-    return /\bsmell\w*/.test(t) && !scored.length; // a smell with nothing else to explain it is treated as gas
+    return false; // only a report that names gas (or rotten eggs) counts: any other smell gets the clarifying question
   }
   function conf(s) { return Math.round(Math.min(0.95, 0.75 + s / 20) * 100) / 100; } // one clear keyword (3 points) reads as 0.9
   function keyword() {

@@ -94,7 +94,11 @@ const run = (id, vi = -1, c = C(), p = P()) => ENGINE.runScenario(scenarioById(i
     t('Other: a clear answer to the clarifying question finds the repair', job.outcome.category === 'tap_dripping' && job.history.filter(h => h.field === 'clarify').length === 1, job.outcome); }
   t('matcher: drip goes to the tap', (await ask('constant drip in the kitchen')).category.id === 'tap_dripping');
   t('matcher: a leak under the sink goes to the tap', (await ask('there is a leak under the sink')).category.id === 'tap_dripping');
-  t('matcher: a smell goes to the gas emergency', (await ask('there is a strange smell in the hallway')).category.id === 'gas_smell');
+  t('matcher: a smell that is not gas is not the gas emergency, it asks for more', (await ask('there is a strange smell in the hallway')).category.id !== 'gas_smell' && (await ask('there is a strange smell in the hallway')).missing[0] === 'clarify');
+  t('matcher: "smell of gas" and "rotten eggs" are the gas emergency', (await ask('I can smell gas in the kitchen')).safety === true && (await ask('it smells like rotten eggs')).safety === true);
+  t('matcher: a denied smell is not gas ("I don\'t smell anything")', (await ask("something is wrong. i dont smell anything but i see dark spots")).category.id === 'damp_mould');
+  t('matcher: "no gas smell" is not gas', !(await ask('no gas smell, but the boiler shows a red light')).safety);
+  t('matcher: gas after an unrelated negation is still gas', (await ask("the boiler isn't working and I can smell gas")).safety === true);
   t('matcher: gas alone is the gas emergency', (await ask('I think there is gas in the kitchen')).safety === true);
   t('matcher: a gas boiler that is off is heating, not gas', (await ask('my gas boiler stopped and there is no hot water')).category.id === 'no_heating');
   t('matcher: synonyms (loo, condensation, fuse box)', (await ask('the loo keeps running')).category.id === 'toilet_running' && (await ask('condensation on every window')).category.id === 'damp_mould' && (await ask('the fuse box keeps going off')).category.id === 'power_trip');

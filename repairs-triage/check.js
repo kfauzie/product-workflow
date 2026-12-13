@@ -265,8 +265,8 @@ let fails = 0; const t = (label, ok, info) => { console.log((ok ? 'PASS ' : 'FAI
     // Follow-up questions: Plentific defaults first, then a few of the client's own.
     await p.click('.ctabs button:has-text("Follow-up questions")');
     const q = await p.evaluate(() => { const s = document.querySelector('#qs'), h3 = [...s.querySelectorAll('h3')].map(x => x.innerText), tabs = s.querySelectorAll('table');
-      return { h3, defaults: tabs[0].querySelectorAll('tbody tr').length, own: tabs[1].querySelectorAll('tbody tr').length, dtext: tabs[0].innerText, otext: [...tabs[1].querySelectorAll('input[data-path$=".text"]')].map(i => i.value) }; });
-    t('Follow-up questions: Plentific defaults on top, the client\'s own underneath', /^Plentific defaults/.test(q.h3[0]) && /^Your questions/.test(q.h3[1]));
+      return { h3, defaults: tabs[1].querySelectorAll('tbody tr').length, own: tabs[0].querySelectorAll('tbody tr').length, dtext: tabs[1].innerText, otext: [...tabs[0].querySelectorAll('input[data-path$=".text"]')].map(i => i.value) }; });
+    t('Follow-up questions: the client\'s own on top, the Plentific defaults underneath', /^Your questions/.test(q.h3[0]) && /^Plentific defaults/.test(q.h3[1]));
     t('Follow-up questions: most are Plentific defaults, including when an operative can get in', q.defaults > q.own * 2 && /When can an operative get in\?/.test(q.dtext), `${q.defaults} vs ${q.own}`);
     t('Follow-up questions: a few realistic client questions (where, how to get in, pets)', q.own === 3 && /communal/i.test(q.otext.join()) && /get in/i.test(q.otext.join()) && /pets/i.test(q.otext.join()), q.otext.join(' | '));
     // Priority & SLA: the intro, three general rules with a toggle and one setting each, and the target times.
@@ -331,7 +331,7 @@ let fails = 0; const t = (label, ok, info) => { console.log((ok ? 'PASS ' : 'FAI
     const qi = await p.evaluate(() => loadPlatform().questions.findIndex(q => q.field === 'access'));
     await p.fill(`[data-path="questions.${qi}.text"]`, 'Which days suit you for a visit?'); await p.click('#save');
     const a = await open('admin.html'); await a.click('.ctabs button:has-text("Follow-up questions")');
-    t('an edited default question shows at the top of the client\'s Follow-up questions tab', /Which days suit you for a visit\?/.test(await a.textContent('#qs table'))); await a.close();
+    t('an edited default question shows in the client\'s Follow-up questions tab', /Which days suit you for a visit\?/.test(await a.textContent('#qs'))); await a.close();
     d = await open('index.html?speed=0'); await playIt(d, 's1');
     t('the portal asks the edited default question', await d.evaluate(() => S.job.history.some(h => h.text === 'Which days suit you for a visit?'))); await d.close();
     await p.click('#reset');

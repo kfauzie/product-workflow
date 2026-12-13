@@ -17,7 +17,7 @@ Every view shares one header: Smart Triage on the left and the role switcher on 
   - The agent view opens on a new repair call. Its Calls tab has a New call button and the recent calls: the 12 scenarios as past calls, with every scenario played in this browser session on top. Each call opens to an AI summary, the answers given, any hazards and the work order.
 - `admin.html`: Client admin, in tabs:
   - Repair categories: path, trade, SOR code and default priority.
-  - Follow-up questions: the Plentific defaults on top (read-only), then the client's own few questions.
+  - Follow-up questions: the client's own few questions on top, then the Plentific defaults (read-only, and asked first).
   - Priority & SLA: three general rules, each with an on/off toggle (category default, hazard in the answers, vulnerable resident), and the target time for each priority.
   - DIY modals: per repair category, on or off, with its title and tips.
 - `superadmin.html`: Super admin (Plentific), in tabs:
@@ -34,6 +34,7 @@ Edits are saved in the browser and apply to new reports straight away. Each admi
   - It scores keywords and synonyms against the repair categories. For example, drip, tap and leak go to the tap; gas or an unexplained smell goes to the gas emergency.
   - When two categories score about the same, it asks that pair's disambiguation question.
   - When nothing matches, it asks for more detail (up to the ask limit), then books it as Other for the repairs team.
+  - Only a report that names gas (or rotten eggs) is the gas emergency; a denied smell ("I don't smell anything") or any other smell is not.
 - **Live model**:
   - Used only when the server has an `ANTHROPIC_API_KEY`.
   - It sits behind the same interface as the matcher and uses the prompt from Super admin.
