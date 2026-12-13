@@ -19,6 +19,15 @@ Tab and header label "Benchmark your agent"; no stepper; Fin logo; "test convers
 - **Removed:** the "45 more" sample counts (all 50 are real cases now), and "Add your own question" (taken as the "upload your own test questions" option).
 - **Judge:** scores the whole conversation for each agent; a conversation passes only if every reply is right and the customer needs nothing more. 100 judgements, 8 at a time; if they outlast the animation, the run screen says how many are left.
 
+## Round 3 changes (asked 13 Dec 2026)
+- **Auto-play:** the fields type themselves in, then Connect is clicked; Allow is clicked after about 2 seconds; after Connected, a "Generating test cases from your past help desk conversations…" screen fills in case by case; on the test cases screen Run test is clicked after about 2 seconds; the run ends on Results and stops there. Clicking first moves on at once, and the pending auto-click is cancelled so nothing happens twice.
+- **Add your own question is back** on the test cases screen. Opening it stops the auto-click on Run test, so the user clicks Run test themselves.
+- **Removed:** the "Generate test conversations" option, "They run on both", the "Each test case is based on a real, anonymised…" line, every "50 test conversations", Run again, the headline sentence and the "Fin passed 12 more" line.
+- **Run screen:** the line about the same test conversations and the judge sits under the heading, and only there.
+- **Results:** the headline is just the two pass rates, Your agent 66% and Fin 90%. Three separate areas: Test cases (grey panel), Your agent (orange header, border and reply bubbles), Fin (Fin logo in a blue header, blue border and reply bubbles). Customer messages are the same grey bubbles in both. Pass/Fail and the judge's reason sit at the bottom of each thread.
+- **Colours swapped:** the customer's agent is orange `#F26B1D`, Fin is blue `#2563EB` (replaces the round 1 orange-for-Fin, violet-for-you).
+- **Logo:** clicking the Fin logo and label in the header starts again from the beginning, from any screen: it stops the run, closes the pop-up, disconnects and replays the walkthrough. Disconnect does the same.
+
 ## Decisions (round 1)
 - **Where it lives:** `beat-fin/`, its own folder like `repairs-triage/`. The active run in `CLAUDE.md` still points at Ordo; this run didn't change it.
 - **Name:** Benchmark your AI agent (was Beat Fin). The folder stays `beat-fin/`; the hero question "Think your agent can beat Fin?" is copy from the brief and stays.

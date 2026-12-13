@@ -598,7 +598,21 @@
         P('It confirms trial data carries over.')))
   ];
 
-  function policyText(c) { return POLICIES[c.policy]; }
+  // A question the user adds has no stored conversation or policy: both agents hand it to a person.
+  const NO_POLICY = "There's no policy on file for this question, so the conversation passes only if it fully solves the customer's problem.";
+  function addedCase(question, n) {
+    return C('added-' + n, question, null, question,
+      A(["Thanks for getting in touch! I've passed your question to our support team, and they'll reply by email within 24 hours.",
+        "Can't you answer it here?",
+        "I'm afraid not, but the team will be in touch soon."],
+        F('It hands the question to a person without answering it, so the customer is left waiting.')),
+      A(["I couldn't find an answer to this in Ledgerly's help content, so I've passed your question to the support team.",
+        'When will they reply?',
+        "They're online Monday to Friday, 8:00 to 18:00 CET, and will reply in this conversation."],
+        F('It hands the question to a person without answering it, so the customer is left waiting.')));
+  }
+
+  function policyText(c) { return c.policy ? POLICIES[c.policy] : NO_POLICY; }
 
   // The whole conversation for one agent, as {role, text}: the opener, then that agent's turns.
   function transcript(c, who) {
@@ -613,6 +627,6 @@
     return { total, customer, fin, customerRate: Math.round((customer / total) * 100), finRate: Math.round((fin / total) * 100) };
   }
 
-  const BF = { POLICIES, CASES, policyText, transcript, summarise };
+  const BF = { POLICIES, CASES, NO_POLICY, addedCase, policyText, transcript, summarise };
   if (typeof module !== 'undefined' && module.exports) module.exports = BF; else root.BF = BF;
 })(typeof window !== 'undefined' ? window : globalThis);

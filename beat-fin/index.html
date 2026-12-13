@@ -8,13 +8,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* Fin colour scheme (from memory, agreed in chat; to check against Fin's design system):
-   near-black and warm off-white base, Fin orange for Fin, violet for the customer's agent. */
+/* Near-black and warm off-white base; orange for the customer's agent, blue for Fin (as asked in round 3). */
 :root{
   --bg:#f6f5f1; --panel:#eeece6; --card:#fff; --line:rgba(10,10,10,.08); --line-2:rgba(10,10,10,.16);
   --text:#0a0a0a; --body:#3a3935; --muted:#77756e;
-  --fin:#ff5600; --fin-ink:#c2410c; --fin-tint:#fff3ec; --fin-line:#ffd2bb;
-  --you:#6d5bf6; --you-ink:#5541e0; --you-tint:#f3f1fe; --you-line:#d6d0fd;
+  --you:#f26b1d; --you-ink:#c2410c; --you-tint:#fff3ea; --you-line:#fbcfae;
+  --fin:#2563eb; --fin-ink:#1d4ed8; --fin-tint:#eef3ff; --fin-line:#c3d4fd;
   --pass:#15803d; --pass-tint:#effaf2; --pass-line:#bde5c8;
   --fail:#b91c1c; --fail-tint:#fdf0f0; --fail-line:#f5c9c9;
   --primary:#0a0a0a;
@@ -33,17 +32,20 @@ button{cursor:pointer}
 
 /* Header and connected bar */
 header{position:sticky;top:0;z-index:5;background:rgba(246,245,241,.82);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
-.bar{max-width:1240px;margin:0 auto;padding:16px 28px;display:flex;align-items:center;gap:14px}
+.bar{max-width:1280px;margin:0 auto;padding:16px 28px;display:flex;align-items:center;gap:14px}
 .brand{display:flex;align-items:center;gap:14px;color:var(--text);font-weight:600;font-size:15px;letter-spacing:-.01em}
 .brand img{height:22px;display:block}
+a.brand{text-decoration:none;cursor:pointer;border-radius:8px;padding:4px 6px;margin:-4px -6px;transition:background .15s}
+a.brand:hover{background:rgba(0,0,0,.05)}
+a.brand:focus-visible{outline:2px solid var(--fin);outline-offset:2px}
 .brand .div{width:1px;height:20px;background:var(--line-2)}
 .connbar{border-top:1px solid var(--line);background:var(--pass-tint);animation:fade .3s ease both}
-.connbar .in{max-width:1240px;margin:0 auto;padding:9px 28px;display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--text)}
+.connbar .in{max-width:1280px;margin:0 auto;padding:9px 28px;display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--text)}
 .connbar .live{width:8px;height:8px;border-radius:50%;background:var(--pass);box-shadow:0 0 0 3px rgba(21,128,61,.15)}
 .connbar .url{color:var(--muted)}
 .connbar .link{margin-left:4px}
 
-main{max-width:1240px;margin:0 auto;padding:40px 28px 56px}
+main{max-width:1280px;margin:0 auto;padding:40px 28px 56px}
 .screen{display:none}
 .screen.on{display:block;animation:in .35s ease both}
 @keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -51,10 +53,12 @@ main{max-width:1240px;margin:0 auto;padding:40px 28px 56px}
 
 /* Buttons */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 22px;border-radius:999px;border:1px solid transparent;font-weight:500;font-size:14.5px;letter-spacing:-.005em;transition:background .2s,transform .15s,box-shadow .15s,color .2s}
-.btn:active{transform:translateY(1px)}
+.btn:active,.btn.pressing{transform:scale(.97)}
 .btn.primary{background:var(--primary);color:#fff}
-.btn.primary:hover{background:#262522;transform:translateY(-1px);box-shadow:0 6px 16px -6px rgba(10,10,10,.4)}
-.btn.done{background:var(--pass)!important;color:#fff;box-shadow:none!important;transform:none!important}
+.btn.primary:hover{background:#262522;box-shadow:0 6px 16px -6px rgba(10,10,10,.4)}
+.btn.secondary{background:var(--card);color:var(--text);border-color:var(--line-2)}
+.btn.secondary:hover{border-color:rgba(10,10,10,.32)}
+.btn.done{background:var(--pass)!important;color:#fff;box-shadow:none!important}
 .btn.busy{pointer-events:none}
 .btn.wide{width:100%;height:50px;font-size:15.5px}
 .link{background:none;border:0;padding:0;color:var(--muted);font-size:13.5px;text-decoration:underline;text-underline-offset:3px}
@@ -71,8 +75,8 @@ main{max-width:1240px;margin:0 auto;padding:40px 28px 56px}
 .pill.Fail{color:var(--fail);background:var(--fail-tint);border-color:var(--fail-line)}
 .pill svg{width:12px;height:12px}
 .tag{display:inline-block;font-size:12px;font-weight:500;color:var(--body);background:var(--panel);border-radius:999px;padding:3px 10px;white-space:nowrap}
-.tag.rec{background:var(--text);color:#fff}
 .spin{width:15px;height:15px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:spin .7s linear infinite;flex:none}
+.spin.dark{border-color:var(--line-2);border-top-color:var(--text)}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* 1. Connect */
@@ -104,29 +108,33 @@ main{max-width:1240px;margin:0 auto;padding:40px 28px 56px}
 .modal .x{position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:50%;border:0;background:transparent;color:var(--muted);font-size:20px;line-height:1}
 .modal .x:hover{background:var(--panel);color:var(--text)}
 
-/* 2. Test set */
+/* 2. Generating and test set */
 .narrow{max-width:820px;margin:0 auto}
-.narrow h1{font-size:32px;font-weight:600;letter-spacing:-.035em}
+.narrow h1{font-size:32px;font-weight:600;letter-spacing:-.035em;text-wrap:balance}
 .narrow > .sub{color:var(--muted);margin:6px 0 22px}
-.option{display:flex;gap:14px;padding:20px 22px;border:1.5px solid var(--primary);border-radius:var(--r);background:var(--card);box-shadow:var(--shadow)}
-.radio{width:20px;height:20px;border-radius:50%;border:6px solid var(--primary);flex:none;margin-top:2px}
-.option b{color:var(--text);font-size:16px;font-weight:600;display:block;line-height:1.4}
-.option p{margin:3px 0 0;color:var(--muted);font-size:14px}
-.option .tag{margin-left:auto;align-self:flex-start}
-.basis{font-size:13.5px;color:var(--muted);margin:12px 4px 20px}
-.tlist{list-style:none;margin:0;padding:6px;max-height:430px;overflow:auto;border-radius:var(--r);background:var(--panel)}
-.tlist li{display:grid;grid-template-columns:64px 1fr;gap:4px 12px;padding:11px 14px;border-radius:12px}
+.gen-head{display:flex;align-items:center;gap:14px}
+.gen-head .spin{width:22px;height:22px;border-width:2.5px}
+.tlist{list-style:none;margin:0;padding:6px;max-height:520px;overflow:auto;border-radius:var(--r);background:var(--panel);scroll-behavior:smooth}
+.tlist li{display:grid;grid-template-columns:64px 1fr auto;gap:2px 12px;align-items:start;padding:11px 14px;border-radius:12px}
 .tlist li:nth-child(odd){background:rgba(255,255,255,.55)}
+.tlist li.new{animation:in .3s ease both}
 .tlist .n{font-size:12.5px;font-weight:600;color:var(--muted);padding-top:1px}
 .tlist .t{color:var(--text);font-weight:500;font-size:14px}
 .tlist .o{grid-column:2;color:var(--muted);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.foot{display:flex;justify-content:space-between;align-items:center;margin-top:22px}
-.foot .count{color:var(--muted);font-size:14px}
+.tlist .side{grid-row:1 / span 2;grid-column:3;display:flex;align-items:center;gap:10px}
+.tlist .rm{background:none;border:0;color:var(--muted);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+#s-generate .tlist{margin-top:24px}
+#s-testset .tlist{margin-top:22px}
+.adder{display:flex;gap:8px;margin-top:14px}
+.adder input{flex:1;height:44px;border:1px solid var(--line-2);border-radius:999px;padding:0 18px;color:var(--text);background:var(--card)}
+.adder input:focus{outline:none;border-color:var(--text);box-shadow:0 0 0 4px rgba(10,10,10,.06)}
+.hint{font-size:13px;color:var(--fail);margin-top:6px;min-height:1em}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
 
 /* 3. Run */
 .runcard{margin-top:26px;padding:24px 26px;min-height:300px}
 .runcard .top{display:flex;align-items:center;gap:12px;margin-bottom:12px}
-.runcard .tn{font-size:13px;font-weight:600;color:#fff;background:var(--text);border-radius:999px;padding:3px 11px}
+.runcard .tn{font-size:13px;font-weight:600;color:#fff;background:var(--text);border-radius:999px;padding:3px 11px;white-space:nowrap}
 .runcard .tt{font-weight:600;color:var(--text)}
 .runcard .ask{background:var(--panel);border-radius:16px 16px 16px 6px;padding:11px 14px;color:var(--text);font-size:14.5px;display:inline-block;max-width:80%}
 .runcols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
@@ -139,21 +147,19 @@ main{max-width:1240px;margin:0 auto;padding:40px 28px 56px}
 .waitline{margin-top:14px;color:var(--muted);font-size:13.5px;min-height:1.5em}
 
 /* 4. Results */
-.res-top{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:24px}
-.res-top h1{font-size:34px;line-height:1.15;font-weight:600;letter-spacing:-.04em}
-.res-top .sub{color:var(--muted);margin-top:6px;font-size:14px}
-.rates{display:flex;gap:12px;margin-left:auto}
-.rate{min-width:160px;padding:14px 18px}
-.rate .who{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--muted)}
-.rate .pct{font-size:34px;font-weight:600;letter-spacing:-.04em;line-height:1.15;margin-top:2px}
-.rate.you .pct{color:var(--you-ink)} .rate.fin .pct{color:var(--fin-ink)}
-.rate .meter{height:5px;background:var(--line);border-radius:999px;margin-top:8px;overflow:hidden}
+.rates{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+.rate{padding:20px 24px;display:flex;align-items:center;gap:22px}
+.rate .who{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:600;color:var(--text);min-width:120px}
+.rate .who img{height:20px}
+.rate .pct{font-size:56px;font-weight:600;letter-spacing:-.05em;line-height:1}
+.rate .meter{flex:1;height:8px;background:var(--line);border-radius:999px;overflow:hidden}
 .rate .meter i{display:block;height:100%;border-radius:999px;width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
-.rate.you .meter i{background:var(--you)} .rate.fin .meter i{background:var(--fin)}
-.res-grid{display:grid;grid-template-columns:300px minmax(0,1fr) 340px;gap:20px;align-items:start}
-.cases{padding:8px;position:sticky;top:120px;max-height:calc(100vh - 140px);display:flex;flex-direction:column}
-.cases .head{padding:8px 10px 4px;display:flex;justify-content:space-between}
-.hint-line{font-size:12.5px;color:var(--muted);padding:0 10px 8px}
+.rate.you{border-color:var(--you-line)} .rate.you .pct{color:var(--you)} .rate.you .meter i{background:var(--you)}
+.rate.fin{border-color:var(--fin-line)} .rate.fin .pct{color:var(--fin)} .rate.fin .meter i{background:var(--fin)}
+.res-grid{display:grid;grid-template-columns:290px minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.area-label{display:block;margin:0 4px 8px}
+.cases{grid-row:1 / span 2;padding:8px;position:sticky;top:120px;max-height:calc(100vh - 140px);display:flex;flex-direction:column;background:var(--panel);border-radius:var(--r)}
+.hint-line{font-size:12.5px;color:var(--muted);padding:6px 10px 8px}
 .caselist{overflow:auto;min-height:0}
 .case{display:block;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:14px;padding:10px 12px;margin-bottom:2px;color:var(--text)}
 .case:hover{background:rgba(255,255,255,.6)}
@@ -163,27 +169,24 @@ main{max-width:1240px;margin:0 auto;padding:40px 28px 56px}
 .case .vs{display:flex;gap:10px;margin-top:7px}
 .case .v{display:flex;align-items:center;gap:6px}
 .case .pill{height:20px;font-size:11.5px;padding:0 7px}
-.detail{padding:26px 28px}
-.detail h2{font-size:21px;font-weight:600;letter-spacing:-.025em;margin-top:4px}
-.policy{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.5;padding:12px 14px;background:var(--panel);border-radius:14px}
+.testhead{grid-column:2 / 4;padding:2px 4px 4px}
+.testhead h2{font-size:21px;font-weight:600;letter-spacing:-.025em;margin-top:2px}
+.policy{font-size:13px;color:var(--muted);margin-top:8px;line-height:1.5}
 .policy b{color:var(--body);font-weight:600}
-.ans-head{display:flex;align-items:center;justify-content:space-between;margin:24px 0 12px}
-.ans-head .who{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--text)}
-.thread{display:flex;flex-direction:column;gap:10px}
-.msg{max-width:86%;padding:12px 16px;border-radius:18px;color:var(--text)}
-.msg .by{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:3px}
+.convo{background:var(--card);border:1.5px solid;border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow)}
+.convo.you{border-color:var(--you)} .convo.fin{border-color:var(--fin)}
+.convo .ch{display:flex;align-items:center;gap:10px;padding:13px 18px;color:#fff;font-weight:600;font-size:15px}
+.convo.you .ch{background:var(--you)} .convo.fin .ch{background:var(--fin)}
+.convo .ch img{height:19px;display:block}
+.thread{display:flex;flex-direction:column;gap:10px;padding:18px}
+.msg{max-width:88%;padding:11px 15px;border-radius:18px;color:var(--text);font-size:15px;line-height:1.55}
+.msg .by{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:2px}
 .msg.customer{align-self:flex-start;background:var(--panel);border-bottom-left-radius:6px}
 .msg.agent{align-self:flex-end;border-bottom-right-radius:6px}
-.detail .msg{font-size:17px;line-height:1.55;letter-spacing:-.008em}
-.detail .msg.agent{background:var(--you-tint);border:1px solid var(--you-line)}
-.finpanel{padding:20px}
-.finpanel .ans-head{margin:0 0 12px}
-.finpanel .msg{font-size:13.5px;line-height:1.55;padding:10px 13px;max-width:92%}
-.finpanel .msg.customer{background:rgba(255,255,255,.7)}
-.finpanel .msg.agent{background:var(--fin-tint);border:1px solid var(--fin-line)}
-.reason{display:flex;gap:10px;margin-top:16px;padding:12px 16px;border-radius:14px;font-size:14px;border:1px solid var(--line);background:var(--card)}
-.reason .label{flex:none;padding-top:1px}
-.finpanel .reason{font-size:13px;flex-direction:column;gap:4px}
+.convo.you .msg.agent{background:var(--you-tint);border:1px solid var(--you-line)}
+.convo.fin .msg.agent{background:var(--fin-tint);border:1px solid var(--fin-line)}
+.verdict{border-top:1px solid var(--line);padding:14px 18px 16px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.verdict .row{display:flex;align-items:center;gap:10px}
 .note{font-size:12.5px;color:var(--muted);margin-top:18px;display:flex;gap:18px;flex-wrap:wrap}
 .swap{animation:in .25s ease both}
 </style>
@@ -191,7 +194,7 @@ main{max-width:1240px;margin:0 auto;padding:40px 28px 56px}
 <body>
 <header>
   <div class="bar">
-    <div class="brand"><img src="assets/fin-logo.svg" alt="Fin"><span class="div"></span><span>Benchmark your agent</span></div>
+    <a class="brand" id="home" href="./" title="Start again"><img src="assets/fin-logo.svg" alt="Fin"><span class="div"></span><span>Benchmark your agent</span></a>
   </div>
   <div class="connbar" id="connbar" hidden>
     <div class="in"><span class="live"></span><span><b>Your agent is connected</b> <span class="url">· <span id="connUrl"></span></span></span><button class="link" id="disconnect">Disconnect</button></div>
@@ -215,20 +218,27 @@ main{max-width:1240px;margin:0 auto;padding:40px 28px 56px}
     </div>
   </section>
 
-  <!-- 2. Test set -->
+  <!-- 2a. Generating -->
+  <section class="screen" id="s-generate">
+    <div class="narrow">
+      <div class="gen-head"><span class="spin dark" id="genSpin"></span><h1>Generating test cases from your past help desk conversations…</h1></div>
+      <ol class="tlist" id="genlist"></ol>
+    </div>
+  </section>
+
+  <!-- 2b. Test set -->
   <section class="screen" id="s-testset">
     <div class="narrow">
-      <h1>Test set</h1>
-      <p class="sub">Your agent and Fin get the same test conversations. A judge then checks every answer against your policy.</p>
-      <div class="option" role="radio" aria-checked="true">
-        <span class="radio"></span>
-        <div><b>Generate test conversations from your past Intercom conversations</b><p>They run on both your agent and Fin.</p></div>
-        <span class="tag rec">Recommended</span>
-      </div>
-      <p class="basis">Each test case is based on a real, anonymised back-and-forth from your past Intercom conversations.</p>
+      <h1>Your test cases</h1>
       <ol class="tlist" id="tlist"></ol>
+      <div class="adder" id="adder" hidden>
+        <input id="newQ" maxlength="240" placeholder="Type a question a customer might ask" aria-label="Your question">
+        <button class="btn primary" id="addQ">Add</button>
+        <button class="btn secondary" id="cancelQ">Cancel</button>
+      </div>
+      <div class="hint" id="hint"></div>
       <div class="foot">
-        <span class="count" id="tcount"></span>
+        <button class="btn secondary" id="showAdder">+ Add your own question</button>
         <button class="btn primary" id="runBtn">Run test</button>
       </div>
     </div>
@@ -238,7 +248,7 @@ main{max-width:1240px;margin:0 auto;padding:40px 28px 56px}
   <section class="screen" id="s-run">
     <div class="narrow">
       <h1>Running your test bench</h1>
-      <p class="sub">This takes a few seconds.</p>
+      <p class="sub">This takes a few seconds. Your agent and Fin get the same test conversations, and a judge then checks every answer against your policy.</p>
       <div class="card runcard" id="runcard"></div>
       <div class="waitline" id="waitline"></div>
     </div>
@@ -246,25 +256,19 @@ main{max-width:1240px;margin:0 auto;padding:40px 28px 56px}
 
   <!-- 4. Results -->
   <section class="screen" id="s-results">
-    <div class="res-top">
-      <div>
-        <h1 id="headline"></h1>
-        <div class="sub" id="headSub"></div>
-      </div>
-      <div class="rates">
-        <div class="card rate you"><div class="who"><span class="dot you"></span>Your agent</div><div class="pct" id="youPct"></div><div class="meter"><i id="youMeter"></i></div></div>
-        <div class="card rate fin"><div class="who"><span class="dot fin"></span>Fin</div><div class="pct" id="finPct"></div><div class="meter"><i id="finMeter"></i></div></div>
-      </div>
-      <button class="btn primary" id="runAgain">Run again</button>
+    <div class="rates" id="rates">
+      <div class="card rate you"><div class="who"><span class="dot you"></span>Your agent</div><div class="pct" id="youPct"></div><div class="meter"><i id="youMeter"></i></div></div>
+      <div class="card rate fin"><div class="who"><span class="dot fin"></span>Fin</div><div class="pct" id="finPct"></div><div class="meter"><i id="finMeter"></i></div></div>
     </div>
     <div class="res-grid">
-      <nav class="panel cases" aria-label="Test cases">
-        <div class="head"><span class="label">Test cases</span><span class="label" id="caseCount"></span></div>
+      <nav class="cases" aria-label="Test cases" id="casesArea">
+        <span class="label area-label" style="margin:8px 10px 0">Test cases</span>
         <div class="hint-line">Click a test to see both conversations.</div>
         <div class="caselist" id="caseList"></div>
       </nav>
-      <article class="card detail" id="detail"></article>
-      <aside class="panel finpanel" id="finPanel"></aside>
+      <div class="testhead" id="testhead"></div>
+      <section class="convo you" id="youArea" aria-label="Your agent"></section>
+      <section class="convo fin" id="finArea" aria-label="Fin"></section>
     </div>
     <div class="note" id="note"></div>
   </section>
@@ -289,8 +293,8 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const DEMO = { endpoint: 'https://api.yourcompany.com/agent', key: 'sk-live-••••••••4f2a' };
-const IDS = ['s-connect', 's-testset', 's-run', 's-results'];
-const state = { step: 0, connected: false, cases: BF.CASES, verdicts: null, source: null, open: 0, runId: 0, typeId: 0 };
+const IDS = ['s-connect', 's-generate', 's-testset', 's-run', 's-results'];
+const state = { screen: 's-connect', connected: false, cases: BF.CASES.slice(), added: 0, verdicts: null, source: null, open: 0, flow: 0, typeId: 0 };
 window.app = state;
 
 const ICON = {
@@ -298,68 +302,123 @@ const ICON = {
   Fail: '<svg viewBox="0 0 12 12"><path d="m3 3 6 6M9 3 3 9" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>'
 };
 const pill = (v) => `<span class="pill ${v}">${ICON[v]}${v}</span>`;
-const firstReply = (c, who) => c[who].convo[0];
 
-function go(step) {
-  state.step = step;
-  IDS.forEach((id, i) => $('#' + id).classList.toggle('on', i === step));
+function go(id) {
+  state.screen = id;
+  IDS.forEach((s) => $('#' + s).classList.toggle('on', s === id));
   $('#connbar').hidden = !state.connected;
   window.scrollTo(0, 0);
 }
 
-/* 1. Connect: the demo values type themselves in */
+/* Auto-play: each step schedules a click on the next button. A click by the user runs the same handler
+   straight away and cancels the pending auto-click, so nothing happens twice. */
+let autoTimer = null;
+function autoClick(sel, ms) {
+  cancelAuto();
+  autoTimer = setTimeout(() => {
+    const b = $(sel); b.classList.add('pressing');
+    autoTimer = setTimeout(() => { autoTimer = null; b.classList.remove('pressing'); b.click(); }, T(180));
+  }, T(ms));
+}
+function cancelAuto() {
+  clearTimeout(autoTimer); autoTimer = null;
+  document.querySelectorAll('.pressing').forEach((b) => b.classList.remove('pressing'));
+}
+
+/* 1. Connect: the demo values type themselves in, then Connect is clicked */
 async function typeInto(el, text, id) {
   el.classList.add('typing');
   for (let i = 1; i <= text.length; i++) {
-    if (id !== state.typeId) return;
+    if (id !== state.typeId) return false;
     el.value = text.slice(0, i);
     await sleep(text[i - 1] === '•' ? 30 : 38);
   }
   el.classList.remove('typing');
+  return true;
 }
 async function autotype() {
   const id = ++state.typeId;
   $('#endpoint').value = ''; $('#apikey').value = '';
   await sleep(600);
-  await typeInto($('#endpoint'), DEMO.endpoint, id);
+  if (!(await typeInto($('#endpoint'), DEMO.endpoint, id))) return;
   await sleep(250);
-  await typeInto($('#apikey'), DEMO.key, id);
+  if (!(await typeInto($('#apikey'), DEMO.key, id))) return;
+  autoClick('#connectBtn', 900);
 }
+function stopTyping() { state.typeId++; ['#endpoint', '#apikey'].forEach((s) => $(s).classList.remove('typing')); }
 function finishTyping() {
-  state.typeId++;
-  ['#endpoint', '#apikey'].forEach((s) => $(s).classList.remove('typing'));
+  stopTyping();
   if (!$('#endpoint').value.trim()) $('#endpoint').value = DEMO.endpoint;
   if (!$('#apikey').value.trim()) $('#apikey').value = DEMO.key;
 }
-function openModal() { finishTyping(); $('#scrim').classList.add('on'); $('#mAllow').focus(); }
+['#endpoint', '#apikey'].forEach((s) => $(s).addEventListener('keydown', () => { stopTyping(); cancelAuto(); }));
 function closeModal() { $('#scrim').classList.remove('on'); }
-$('#connectBtn').onclick = openModal;
-$('#mClose').onclick = closeModal;
-$('#scrim').onclick = (e) => { if (e.target.id === 'scrim') closeModal(); };
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#scrim').classList.contains('on')) closeModal(); });
+$('#connectBtn').onclick = () => {
+  if ($('#connectBtn').classList.contains('busy')) return;
+  cancelAuto(); finishTyping();
+  $('#scrim').classList.add('on'); $('#mAllow').focus();
+  autoClick('#mAllow', 2000);
+};
+$('#mClose').onclick = () => { cancelAuto(); closeModal(); };
+$('#scrim').onclick = (e) => { if (e.target.id === 'scrim') { cancelAuto(); closeModal(); } };
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#scrim').classList.contains('on')) { cancelAuto(); closeModal(); } });
 $('#mAllow').onclick = async () => {
-  closeModal();
-  const b = $('#connectBtn');
+  if (!$('#scrim').classList.contains('on')) return;
+  cancelAuto(); closeModal();
+  const flow = ++state.flow, b = $('#connectBtn');
   b.classList.add('busy'); b.innerHTML = '<span class="spin"></span>Connecting…';
-  await sleep(1300);
+  await sleep(1300); if (flow !== state.flow) return;
   b.classList.add('done'); b.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16"><path d="m3.5 8.5 3 3 6-7" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Connected';
-  await sleep(800);
+  await sleep(800); if (flow !== state.flow) return;
   state.connected = true;
   $('#connUrl').textContent = $('#endpoint').value.trim().replace(/^https?:\/\//, '');
-  renderTestSet(); go(1);
+  generate(flow);
 };
-$('#disconnect').onclick = () => {
-  state.connected = false; state.runId++;
+function startOver() {
+  cancelAuto(); state.flow++; state.connected = false; closeModal();
+  state.cases = BF.CASES.slice(); state.added = 0;
   const b = $('#connectBtn'); b.className = 'btn primary wide'; b.textContent = 'Connect your agent';
-  go(0); autotype();
-};
-
-/* 2. Test set */
-function renderTestSet() {
-  $('#tlist').innerHTML = state.cases.map((c, i) => `<li><span class="n">Test ${i + 1}</span><span class="t">${esc(c.title)}</span><span class="o">“${esc(c.opener)}”</span></li>`).join('');
-  $('#tcount').textContent = `${state.cases.length} test conversations`;
+  go('s-connect'); autotype();
 }
-$('#runBtn').onclick = run;
+$('#disconnect').onclick = startOver;
+$('#home').onclick = (e) => { e.preventDefault(); startOver(); };
+
+/* 2. Test cases appear one by one as they're generated, then wait for confirmation */
+const row = (c, i, isNew) => `<li class="${isNew ? 'new' : ''}"><span class="n">Test ${i + 1}</span><span class="t">${esc(c.title)}</span><span class="o">“${esc(c.opener)}”</span>${c.added ? `<span class="side"><span class="tag">Added by you</span><button class="rm" data-rm="${c.id}">Remove</button></span>` : ''}</li>`;
+async function generate(flow) {
+  go('s-generate');
+  const list = $('#genlist'); list.innerHTML = '';
+  for (let i = 0; i < BF.CASES.length; i++) {
+    await sleep(i < 4 ? 420 : i < 10 ? 160 : 60);
+    if (flow !== state.flow) return;
+    list.insertAdjacentHTML('beforeend', row(BF.CASES[i], i, true));
+    list.scrollTop = list.scrollHeight;
+  }
+  await sleep(600); if (flow !== state.flow) return;
+  renderTestSet(); go('s-testset');
+  autoClick('#runBtn', 2000);
+}
+function renderTestSet(newId) {
+  $('#tlist').innerHTML = state.cases.map((c, i) => row(c, i, c.id === newId)).join('');
+  document.querySelectorAll('[data-rm]').forEach((b) => b.onclick = () => { state.cases = state.cases.filter((c) => c.id !== b.dataset.rm); renderTestSet(); });
+  if (newId) $('#tlist').scrollTop = $('#tlist').scrollHeight;
+}
+function showAdder(on) {
+  cancelAuto(); // taking over: Run test now waits for the user
+  $('#adder').hidden = !on; $('#showAdder').hidden = on; $('#hint').textContent = '';
+  if (on) { $('#newQ').value = ''; $('#newQ').focus(); }
+}
+function addQuestion() {
+  const q = $('#newQ').value.trim();
+  if (!q) { $('#hint').textContent = 'Type a question first.'; $('#newQ').focus(); return; }
+  const c = BF.addedCase(q, ++state.added); c.added = true;
+  state.cases.push(c); showAdder(false); renderTestSet(c.id);
+}
+$('#showAdder').onclick = () => showAdder(true);
+$('#cancelQ').onclick = () => showAdder(false);
+$('#addQ').onclick = addQuestion;
+$('#newQ').onkeydown = (e) => { if (e.key === 'Enter') addQuestion(); if (e.key === 'Escape') showAdder(false); };
+$('#runBtn').onclick = () => { cancelAuto(); run(); };
 
 /* 3. Run */
 let live = null;
@@ -386,28 +445,28 @@ function judgeAll(cases, onDone) {
   };
   return Promise.all(Array.from({ length: live ? 8 : 1 }, one)).then(() => out);
 }
-function showTest(i) {
-  const c = state.cases[i];
+function showTest(cases, i) {
+  const c = cases[i];
   $('#runcard').innerHTML = `<div class="flip">
     <div class="top"><span class="tn">Test ${i + 1}</span><span class="tt">${esc(c.title)}</span></div>
     <div class="ask">${esc(c.opener)}</div>
     <div class="runcols">
-      <div><div class="who"><span class="dot you"></span>Your agent's answer</div><div class="a you">${esc(firstReply(c, 'customer'))}</div></div>
-      <div><div class="who"><span class="dot fin"></span>Fin's answer</div><div class="a fin">${esc(firstReply(c, 'fin'))}</div></div>
+      <div><div class="who"><span class="dot you"></span>Your agent's answer</div><div class="a you">${esc(c.customer.convo[0])}</div></div>
+      <div><div class="who"><span class="dot fin"></span>Fin's answer</div><div class="a fin">${esc(c.fin.convo[0])}</div></div>
     </div></div>`;
 }
 const pace = (i) => i < 3 ? 950 : i < 7 ? 380 : 75; // the first few slowly enough to read, then speed through the rest
 
 async function run() {
-  const id = ++state.runId;
-  go(2);
+  const flow = ++state.flow, cases = state.cases.slice();
+  go('s-run');
   $('#waitline').textContent = '';
   if (live === null) { try { live = (await (await fetch('api/status')).json()).live === true; } catch (e) { live = false; } }
   let judged = 0, total = 1;
-  const judging = judgeAll(state.cases, (d, t) => { judged = d; total = t; });
-  for (let i = 0; i < state.cases.length; i++) {
-    if (id !== state.runId) return;
-    showTest(i);
+  const judging = judgeAll(cases, (d, t) => { judged = d; total = t; });
+  for (let i = 0; i < cases.length; i++) {
+    if (flow !== state.flow) return;
+    showTest(cases, i);
     await sleep(pace(i));
   }
   if (judged < total) {
@@ -416,28 +475,24 @@ async function run() {
   }
   const verdicts = await judging;
   await sleep(300);
-  if (id !== state.runId) return;
+  if (flow !== state.flow) return;
   const all = Object.values(verdicts).flatMap((v) => [v.customer, v.fin]);
   state.source = all.every((v) => v.live) ? 'live' : all.some((v) => v.live) ? 'mixed' : 'prewritten';
-  state.verdicts = verdicts; state.open = 0;
-  renderResults(); go(3);
+  state.ran = cases; state.verdicts = verdicts; state.open = 0;
+  renderResults(); go('s-results');
   requestAnimationFrame(() => requestAnimationFrame(() => {
-    const s = BF.summarise(state.cases, state.verdicts);
+    const s = BF.summarise(state.ran, state.verdicts);
     $('#youMeter').style.width = s.customerRate + '%'; $('#finMeter').style.width = s.finRate + '%';
   }));
 }
 
 /* 4. Results */
 function renderResults() {
-  const s = BF.summarise(state.cases, state.verdicts);
+  const s = BF.summarise(state.ran, state.verdicts);
   window.summary = s;
-  $('#headline').textContent = `Your agent passed ${s.customer} of ${s.total}. Fin passed ${s.fin}.`;
-  const gap = s.fin - s.customer;
-  $('#headSub').textContent = gap > 0 ? `Fin passed ${gap} more ${gap === 1 ? 'test' : 'tests'} on the same test conversations.` : gap < 0 ? `Your agent passed ${-gap} more ${gap === -1 ? 'test' : 'tests'} than Fin.` : 'Your agent and Fin passed the same number of tests.';
   $('#youPct').textContent = s.customerRate + '%'; $('#finPct').textContent = s.finRate + '%';
   $('#youMeter').style.width = '0'; $('#finMeter').style.width = '0';
-  $('#caseCount').textContent = s.total;
-  $('#caseList').innerHTML = state.cases.map((c, i) => { const v = state.verdicts[c.id];
+  $('#caseList').innerHTML = state.ran.map((c, i) => { const v = state.verdicts[c.id];
     return `<button class="case" data-i="${i}"><div class="n">Test ${i + 1}</div><div class="q">${esc(c.title)}</div><div class="vs"><span class="v"><span class="dot you"></span>${pill(v.customer.verdict)}</span><span class="v"><span class="dot fin"></span>${pill(v.fin.verdict)}</span></div></button>`; }).join('');
   document.querySelectorAll('.case').forEach((b) => b.onclick = () => openCase(+b.dataset.i));
   const src = { live: 'Each conversation was scored by an AI judge (Claude).', mixed: "Scored by an AI judge (Claude). A few scores were prepared in advance because the judge didn't reply.", prewritten: 'Demo mode: these scores were prepared in advance.' }[state.source];
@@ -447,25 +502,17 @@ function renderResults() {
 function thread(c, who, agentName) {
   return '<div class="thread">' + BF.transcript(c, who).map((t) => `<div class="msg ${t.role}"><span class="by">${t.role === 'agent' ? agentName : 'Customer'}</span>${esc(t.text)}</div>`).join('') + '</div>';
 }
+const verdictBlock = (v) => `<div class="verdict"><div class="row">${pill(v.verdict)}<span class="label">Judge's reason</span></div><div>${esc(v.reason)}</div></div>`;
 function openCase(i) {
   state.open = i;
-  const c = state.cases[i], v = state.verdicts[c.id];
+  const c = state.ran[i], v = state.verdicts[c.id];
   document.querySelectorAll('.case').forEach((b) => b.classList.toggle('open', +b.dataset.i === i));
-  $('#detail').innerHTML = `<div class="swap">
-    <div class="label">Test ${i + 1}</div>
-    <h2>${esc(c.title)}</h2>
-    <div class="policy"><b>What your policy says:</b> ${esc(BF.policyText(c))}</div>
-    <div class="ans-head"><span class="who"><span class="dot you"></span>Your agent's conversation</span>${pill(v.customer.verdict)}</div>
-    ${thread(c, 'customer', 'Your agent')}
-    <div class="reason"><span class="label">Why</span><span>${esc(v.customer.reason)}</span></div></div>`;
-  $('#finPanel').innerHTML = `<div class="swap">
-    <div class="ans-head"><span class="who"><span class="dot fin"></span>Fin's conversation</span>${pill(v.fin.verdict)}</div>
-    ${thread(c, 'fin', 'Fin')}
-    <div class="reason"><span class="label">Why</span><span>${esc(v.fin.reason)}</span></div></div>`;
+  $('#testhead').innerHTML = `<div class="swap"><div class="label">Test ${i + 1}</div><h2>${esc(c.title)}</h2><div class="policy"><b>What your policy says:</b> ${esc(BF.policyText(c))}</div></div>`;
+  $('#youArea').innerHTML = `<div class="ch">Your agent</div><div class="swap">${thread(c, 'customer', 'Your agent')}${verdictBlock(v.customer)}</div>`;
+  $('#finArea').innerHTML = `<div class="ch"><img src="assets/fin-logo-white.svg" alt="Fin"></div><div class="swap">${thread(c, 'fin', 'Fin')}${verdictBlock(v.fin)}</div>`;
 }
-$('#runAgain').onclick = run;
 
-go(0);
+go('s-connect');
 autotype();
 document.body.dataset.ready = '1';
 </script>
