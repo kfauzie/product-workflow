@@ -29,7 +29,7 @@ var ADMIN = (function () {
     function dirty() { return JSON.stringify(draft) !== JSON.stringify(stored); }
     function status(msg) {
       var d = dirty(); bar.classList.toggle('dirty', d);
-      state.textContent = msg || (d ? 'Unsaved changes' : (opts.isEdited() ? 'Saved. The demo uses this setup.' : 'Current setup, unchanged'));
+      state.textContent = msg || (d ? 'Unsaved changes' : (opts.isEdited() ? 'Saved' : 'No unsaved changes'));
       document.getElementById('save').disabled = !d; document.getElementById('discard').disabled = !d;
       document.getElementById('reset').disabled = !opts.isEdited() && !d;
     }
@@ -37,9 +37,9 @@ var ADMIN = (function () {
     root.addEventListener('input', function (e) { var el = e.target; if (!el.dataset.path) return; set(draft, el.dataset.path, read(el)); status(); if (opts.onInput) opts.onInput(draft, el); });
     root.addEventListener('change', function (e) { var el = e.target; if (!el.dataset.path) return; set(draft, el.dataset.path, read(el)); status(); if (opts.onInput) opts.onInput(draft, el); });
     root.addEventListener('click', function (e) { var b = e.target.closest('[data-act]'); if (b && opts.actions[b.dataset.act]) { opts.actions[b.dataset.act](draft, b); draw(); } });
-    document.getElementById('save').onclick = function () { opts.save(draft); stored = clone(draft); status('Saved. The demo uses this setup now.'); };
+    document.getElementById('save').onclick = function () { opts.save(draft); stored = clone(draft); status('Saved. Applies to new reports.'); };
     document.getElementById('discard').onclick = function () { draft = clone(stored); draw(); };
-    document.getElementById('reset').onclick = function () { opts.reset(); stored = opts.load(); draft = clone(stored); draw(); status('Reset to the current setup.'); };
+    document.getElementById('reset').onclick = function () { opts.reset(); stored = opts.load(); draft = clone(stored); draw(); status('Restored the original setup'); };
     window.addEventListener('beforeunload', function (e) { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
     draw(); document.body.dataset.ready = '1';
     return { draft: function () { return draft; }, draw: draw };

@@ -58,7 +58,14 @@ const run = (id, vi = -1, c = C(), p = P()) => ENGINE.runScenario(scenarioById(i
   t('keyword: tap', (await ask('my kitchen tap is dripping')).category.id === 'tap_dripping');
   t('keyword: gas is safety-critical', (await ask('I can smell gas')).safety === true);
   t('keyword: hallway ceiling asks the disambiguation question', !!(await ask('water coming through my hallway ceiling')).disambiguation);
-  t('keyword: short and vague asks for more detail', (await ask('it is broken')).missing[0] === 'clarify');
+  t('matcher: nothing matches is Other, with no request to describe it again', (await ask('it is broken')).category.id === 'other' && !(await ask('it is broken')).missing.includes('clarify'));
+  t('matcher: drip goes to the tap', (await ask('constant drip in the kitchen')).category.id === 'tap_dripping');
+  t('matcher: a leak under the sink goes to the tap', (await ask('there is a leak under the sink')).category.id === 'tap_dripping');
+  t('matcher: a smell goes to the gas emergency', (await ask('there is a strange smell in the hallway')).category.id === 'gas_smell');
+  t('matcher: gas alone is the gas emergency', (await ask('I think there is gas in the kitchen')).safety === true);
+  t('matcher: a gas boiler that is off is heating, not gas', (await ask('my gas boiler stopped and there is no hot water')).category.id === 'no_heating');
+  t('matcher: synonyms (loo, condensation, fuse box)', (await ask('the loo keeps running')).category.id === 'toilet_running' && (await ask('condensation on every window')).category.id === 'damp_mould' && (await ask('the fuse box keeps going off')).category.id === 'power_trip');
+  t('matcher: a clear match is not sent for review as unclear', (await ask('my bathroom extractor fan has stopped')).missing[0] !== 'clarify');
   t('keyword: long and outside the tree is Other', (await ask('there are wasps nesting above my front door and they keep coming in')).category.id === 'other');
   t('keyword: mould with a child reads health as a hazard', (await ask('black mould in my daughter\'s bedroom')).hazards.length === 1);
 

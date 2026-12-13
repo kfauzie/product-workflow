@@ -1,7 +1,7 @@
 // The model interface: one call per turn. Every model takes the same request and returns the same response (RESPONSE_SCHEMA).
 //   scripted(script): deterministic responses for the sample scenarios, so a live demo never surprises.
-//   keyword():        a keyword stand-in for manual mode, until a live model is connected.
-//   live(platform):   sends the prompt built from Superadmin's template to a server endpoint that calls the LLM.
+//   keyword():        a rule-based matcher for typed reports when no live model is connected.
+//   live(platform):   sends the prompt built from Superadmin's template to the server, which calls the LLM only if it holds an API key.
 // No model ever sets priority, SLA or SOR: the response has no field for them, and the engine ignores anything extra.
 var MODEL = (function () {
   function list(o) { return Object.keys(o || {}).length ? Object.keys(o).map(function (k) { return k + ': ' + o[k]; }).join('; ') : 'none'; }
@@ -43,43 +43,52 @@ var MODEL = (function () {
     return { kind: 'scripted', label: 'Scripted responses', interpret: function (req) { return Promise.resolve(finish(script(req), req)); } };
   }
 
-  // Keyword stand-in for manual mode.
+  // Rule-based matcher: the engine for typed reports when no live model is connected. Same interface as a model call.
+  // Each category scores the keywords and synonyms found in the description; the highest score wins.
   var SIGNALS = {
-    tap_dripping: [['\\btaps?\\b', 3], ['drip\\w*', 3], ['handle', 1], ['stiff', 1], ['mixer', 1]],
-    extractor_fan: [['\\bfan\\b', 3], ['extractor', 3], ['bathroom', 1], ['steam', 1]],
-    roof_leak: [['\\brain\\w*', 3], ['\\broof\\b', 3], ['ceiling', 1], ['stain\\w*', 1], ['\\bloft\\b', 1], ['top.floor', 2]],
-    leak_above: [['ceiling', 2], ['upstairs|flat above', 3], ['stain\\w*', 1], ['coming through', 1]],
-    damp_mould: [['\\bmou?ld\\w*', 3], ['\\bdamp\\w*', 3], ['\\bblack\\b', 1], ['condensation', 2]],
-    no_heating: [['heating', 3], ['hot water', 3], ['boiler', 2], ['radiators?', 1], ['\\bcold\\b', 1]],
-    toilet_running: [['toilet', 3], ['cistern', 3], ['flush\\w*', 2], ['running', 1]],
-    power_trip: [['sockets?', 3], ['\\bpower\\b', 2], ['\\bfuse', 3], ['trip\\w*', 3], ['lights? (have |has )?(gone|off)', 2]]
+    tap_dripping: [['\\btaps?\\b', 3], ['drip\\w*', 3], ['\\bleak\\w*', 1], ['mixer', 2], ['spout', 2], ['handle', 1], ['stiff', 1], ['\\bsink\\b|basin', 1]],
+    extractor_fan: [['\\bfan\\b', 3], ['extractor', 3], ['ventilat\\w*|\\bvent\\b', 2], ['steam', 1]],
+    roof_leak: [['\\brain\\w*', 3], ['\\broof\\w*', 3], ['tiles?', 1], ['gutter\\w*', 2], ['\\bloft\\b|attic', 2], ['ceiling', 1], ['stain\\w*', 1], ['top.floor', 2], ['\\bleak\\w*', 1]],
+    leak_above: [['ceiling', 2], ['upstairs|flat above|neighbou?r above', 3], ['stain\\w*', 1], ['coming through', 1], ['\\bleak\\w*', 1]],
+    damp_mould: [['\\bmou?ld\\w*', 3], ['\\bdamp\\w*', 3], ['condensation', 3], ['mildew', 3], ['\\bblack\\b', 1], ['musty', 2], ['wet walls?', 2]],
+    no_heating: [['heating', 3], ['hot water', 3], ['boiler', 3], ['radiators?', 2], ['\\bcold\\b', 1], ['freezing', 1], ['shower', 1]],
+    toilet_running: [['toilet', 3], ['\\bloo\\b|\\bwc\\b', 3], ['cistern', 3], ['flush\\w*', 2], ['running', 1]],
+    power_trip: [['sockets?', 3], ['\\bpower\\b', 2], ['\\bfuses?\\b|fuse ?box|consumer unit', 3], ['trip\\w*', 3], ['electric\\w*', 2], ['lights? (have |has )?(gone|off|out)', 2]]
   };
   var ROOMS = [['kitchen', 'Kitchen'], ['bathroom', 'Bathroom'], ['bedroom', 'Bedroom'], ['living room|lounge', 'Living room'], ['hallway|\\bhall\\b|landing', 'Hallway']];
+  var CLOSE = 3; // scores within this many points count as about the same
+  function score(t, client) {
+    return Object.keys(SIGNALS).map(function (id) {
+      var s = 0; SIGNALS[id].forEach(function (sg) { if (new RegExp(sg[0], 'i').test(t)) s += sg[1]; }); return { id: id, s: s };
+    }).filter(function (x) { return x.s > 0 && catById(client, x.id); }).sort(function (a, b) { return b.s - a.s; });
+  }
+  function isGas(t, scored) {
+    if (/smell\w*( of)? gas|gas (smell|leak)|leak\w* gas|whiff of gas|rotten eggs?/.test(t)) return true;
+    if (/\bgas\b/.test(t) && !/boiler|heating|hot water|meter|bill|cooker|hob/.test(t)) return true;
+    return /\bsmell\w*/.test(t) && !scored.length; // a smell with nothing else to explain it is treated as gas
+  }
+  function conf(s) { return Math.round(Math.min(0.95, 0.6 + s / 20) * 100) / 100; }
   function keyword() {
-    return { kind: 'keyword', label: 'Keyword stand-in', interpret: function (req) {
-      var t = (req.text || '').toLowerCase(), ex = {}, hz = [];
-      if (/smell\w*( of)? gas|gas smell/.test(t)) return Promise.resolve(finish({ category: { id: 'gas_smell', confidence: 0.97 }, hazards: [{ text: 'Smell of gas', safety: true }] }, req));
+    return { kind: 'keyword', label: 'Rule-based matcher', interpret: function (req) {
+      var t = (req.text || '').toLowerCase(), ex = {};
+      var scored = score(t, req.client);
+      if (isGas(t, scored)) return Promise.resolve(finish({ category: { id: 'gas_smell', confidence: 0.95 }, hazards: [{ text: 'Smell of gas', safety: true }] }, req));
       ROOMS.forEach(function (r) { if (!ex.room && new RegExp(r[0]).test(t)) ex.room = r[1]; });
       if (/\b(son|daughter|baby|child|kids?|toddler|asthma|copd|pregnan\w*)\b/.test(t)) ex.health = 'Yes';
-      if (/top.floor/.test(t)) ex.flat_above = 'No'; else if (/upstairs|flat above/.test(t)) ex.flat_above = 'Yes';
-      if (/bulg\w*|near (the |a )?light/.test(t)) { ex.bulging = 'Yes'; }
+      if (/top.floor/.test(t)) ex.flat_above = 'No'; else if (/upstairs|flat above|neighbou?r above/.test(t)) ex.flat_above = 'Yes';
+      if (/bulg\w*|near (the |a )?light/.test(t)) ex.bulging = 'Yes';
       ['Bristan', 'Grohe', 'Franke'].forEach(function (m) { if (t.indexOf(m.toLowerCase()) > -1) ex.make = m; });
-      var scored = Object.keys(SIGNALS).map(function (id) {
-        var s = 0; SIGNALS[id].forEach(function (sg) { if (new RegExp(sg[0], 'i').test(t)) s += sg[1]; }); return { id: id, s: s };
-      }).filter(function (x) { return x.s > 0 && catById(req.client, x.id); }).sort(function (a, b) { return b.s - a.s; });
-      // A disambiguation answer settles the pair.
+      // A disambiguation answer settles its pair.
       req.platform.disambiguation.forEach(function (d) { var a = req.answers && req.answers[d.field] || ex[d.field];
-        if (a && d.options[a] && scored[0] && d.pair.indexOf(scored[0].id) > -1) { scored = [{ id: d.options[a], s: 8 }]; } });
-      var words = t.split(/\s+/).filter(Boolean).length, top = scored[0], second = scored[1], r;
-      if (!top || top.s < 2) r = { category: { id: 'other', confidence: words >= 7 ? 0.8 : 0.3 } };
+        if (a && d.options[a] && scored[0] && d.pair.indexOf(scored[0].id) > -1) scored = [{ id: d.options[a], s: 8 }]; });
+      var top = scored[0], second = scored[1], r;
+      if (!top) r = { category: { id: 'other', confidence: 0.8 } }; // nothing matched: Other
       else {
-        var conf = Math.min(0.95, top.s / 8);
-        r = { category: { id: top.id, confidence: Math.round(conf * 100) / 100 } };
-        if (second) r.alternatives = [{ id: second.id, confidence: Math.round(Math.min(0.95, second.s / 8) * 100) / 100 }];
-        if (second && top.s - second.s < 3) r.alternatives[0].confidence = Math.round((conf - 0.05) * 100) / 100;
+        r = { category: { id: top.id, confidence: conf(top.s) } };
+        // About the same score: offered as a close alternative, so the pair's disambiguation question is asked if one exists.
+        if (second) r.alternatives = [{ id: second.id, confidence: top.s - second.s < CLOSE ? Math.round((conf(top.s) - 0.05) * 100) / 100 : conf(second.s) - 0.2 }];
       }
-      r.extracted = ex; r.hazards = hz;
-      if (req.photo) r.photo = { parts: [], note: 'Photo attached. Reading parts from a photo needs the live model.' };
+      r.extracted = ex; r.hazards = [];
       return Promise.resolve(finish(r, req));
     } };
   }

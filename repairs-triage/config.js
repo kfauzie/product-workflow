@@ -1,6 +1,6 @@
 // Smart Triage: the client's configuration and the platform defaults.
 // SYNTHETIC: an invented client, tree, SOR codes and rules. Plain data, so Client admin and Superadmin can edit and save it.
-var CONFIG_VERSION = 3;
+var CONFIG_VERSION = 4;
 
 var DEFAULT_CLIENT = {
   name: 'Northgate Homes',
@@ -64,8 +64,8 @@ var DEFAULT_CLIENT = {
     confidence: 0.6,
     maxAsks: 2,
     rules: [
-      { id: 'E1', flag: 'Hazard', text: 'The model reports a possible hazard', action: 'Repairs team reviews the job', enabled: true },
-      { id: 'E2', flag: 'Low confidence', text: 'Repair category confidence below the threshold', action: 'Raised on the best match; repairs team checks the category', enabled: true },
+      { id: 'E1', flag: 'Hazard', text: 'A possible hazard is reported', action: 'Repairs team reviews the job', enabled: true },
+      { id: 'E2', flag: 'Low confidence', text: 'The repair category is unclear, below the confidence threshold', action: 'Raised on the best match; repairs team checks the category', enabled: true },
       { id: 'E3', flag: 'Missing details', text: 'A required detail is still missing after asking the maximum number of times', action: 'Raised with the gaps flagged; repairs team follows up', enabled: true },
       { id: 'E4', flag: 'Other', text: 'No repair category fits', action: 'Logged as Other; repairs team sets the category', enabled: true },
       { id: 'E5', flag: 'Gas safety', text: 'Safety-critical: smell of gas', action: 'Safety advice shown at once; repairs team alerted', enabled: true }
@@ -90,7 +90,8 @@ var DEFAULT_PLATFORM = {
   disambiguation: [
     { field: 'flat_above', pair: ['roof_leak', 'leak_above'], text: 'Is there a flat above you?', why: 'Tells a roof leak from a leak from the flat above', options: { Yes: 'leak_above', No: 'roof_leak' } }
   ],
-  model: { live: false, endpoint: '/api/triage', modelId: 'claude-sonnet-5-5' },
+  // Used only when the server holds an API key (see server.js). Without one, typed reports go to the rule-based matcher.
+  model: { endpoint: 'api/triage', modelId: 'claude-opus-5-5' },
   prompt: [
     'You are Smart Triage, the repair triage assistant for {{client_name}}. A resident, or a call-centre agent acting for them, describes a repair. You read the description, any photo and the resident record, and map the repair to the client\'s own diagnostic tree.',
     '',

@@ -1,125 +1,134 @@
-// Headless check: plays every sample scenario in the browser, drives manual mode, and edits Client admin and Superadmin.
-// No errors, no sideways scrolling, wording rules. Run: node check.js [shotsDir]
+// Headless check: plays every sample scenario from the dropdown, drives typed reports, and edits the admin pages.
+// No errors, no sideways scrolling, no internals on screen, wording rules, pacing. Run: node check.js [shotsDir]
 const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path');
 const shots = process.argv[2]; if (shots) fs.mkdirSync(shots, { recursive: true });
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const srv = http.createServer((q, r) => { let f = q.url.split('?')[0]; if (f === '/') f = '/index.html';
   fs.readFile(path.join(__dirname, f), (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'text/plain' }); r.end(b); }); });
 const BANNED = [/seamless/i, /\bsimply\b/i, /leverage/i, /\butili[sz]e/i, /oops/i, /please note/i, /—/, /NaN|undefined|\bnull\b|\[object/, /\btenants?\b/i, /landlord/i, /\btiles?\b/i];
+// Internals that must never show in the portal or the work order.
+const INTERNAL = /guardrail|disambiguat|confidence|model call|\b(pass|fail)(es)?\b(?! it)|turn \d|scripted|platform default|client question|\b[PE][1-5]\b|prompt|escalat|under the hood|keyword|expected|actual/i;
+const STEPS = /\b(Describe|Interpret|Confirm|Raise)\b/; // step names, as labels
 let fails = 0; const t = (label, ok, info) => { console.log((ok ? 'PASS ' : 'FAIL ') + label + (ok || info === undefined ? '' : ' :: ' + info)); if (!ok) fails++; };
 (async () => {
   await new Promise(ok => srv.listen(0, ok)); const base = `http://localhost:${srv.address().port}/`;
-  const b = await chromium.launch();
-  const ctx = await b.newContext();
+  const b = await chromium.launch(); const ctx = await b.newContext();
   async function open(file, width, height) {
     const p = await ctx.newPage(); await p.setViewportSize({ width, height }); p.errs = [];
     p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => m.type() === 'error' && !/fonts\.g|api\/triage|404/.test(m.text()) && p.errs.push(m.text()));
     await p.goto(base + file); await p.waitForSelector('body[data-ready="1"]'); return p;
   }
-  const words = async (p, where) => { const txt = await p.evaluate(() => document.body.innerText + ' ' + [...document.querySelectorAll('textarea,input')].map(e => e.value).join(' '));
-    const bad = BANNED.filter(r => r.test(txt)); t(`wording: ${where}`, !bad.length, bad.join(', ')); };
+  const screenText = p => p.evaluate(() => [...document.querySelectorAll('body > :not(.demobar):not(script)')].map(e => e.innerText).join(' ') + ' ' + [...document.querySelectorAll('main textarea, main input')].map(e => e.value).join(' '));
+  const words = async (p, where) => { const txt = await screenText(p); const bad = BANNED.filter(r => r.test(txt)); t(`wording: ${where}`, !bad.length, bad.join(', ')); };
+  const noInternals = async (p, where) => { const txt = await screenText(p), m = txt.match(INTERNAL) || txt.match(STEPS); t(`no internals on screen: ${where}`, !m, m && m[0]); };
   const noScroll = async (p, where) => t(`no sideways scrolling: ${where}`, await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
-  const shot = async (p, name) => { if (shots) await p.screenshot({ path: path.join(shots, name + '.png'), fullPage: false }); };
-  const done = p => p.waitForSelector('body[data-done="1"]', { timeout: 30000 });
+  const shot = async (p, name) => { if (shots) await p.screenshot({ path: path.join(shots, name + '.png') }); };
+  const done = p => p.waitForSelector('body[data-done="1"]', { timeout: 60000 });
 
-  // ---------- Every scenario plays end to end and passes its check ----------
+  // ---------- Every scenario, picked from the dropdown, plays from start to finish ----------
   for (const [w, h] of [[1440, 900], [390, 844]]) {
     const p = await open('index.html?speed=0', w, h), tag = `${w}px`;
+    t(`${tag}: no phone frame, no step indicator, no side panels`, !(await p.$('.phone, .steps, .hood, .bench, #checkAll')));
     const runs = await p.evaluate(() => scenarioRuns().map(r => ({ id: r.sc.id, n: r.sc.n, vi: r.vi, raised: (r.vi > -1 ? r.sc.variants[r.vi].expected : r.sc.expected).raised })));
     for (const r of runs) {
-      if (r.vi > -1) await p.click(`[data-sv="${r.id}"][data-i="${r.vi}"]`); else await p.click(`.play[data-id="${r.id}"]`);
-      await done(p); await p.waitForSelector('#woView:not([hidden]) .check');
-      const res = await p.textContent('.check .res'), wo = await p.textContent('#woView');
-      t(`${tag} scenario ${r.n}${r.vi > -1 ? ' variant ' + (r.vi + 1) : ''} plays through and passes`, res === 'Pass', res);
-      t(`${tag} scenario ${r.n}: ${r.raised ? 'work order shown' : 'no work order'}`, r.raised ? /Work order[\s\S]*SOR code[\s\S]*Priority and SLA[\s\S]*Set by client rule/.test(wo) : /No work order/.test(wo));
+      const name = `${tag} scenario ${r.n}${r.vi > -1 ? ' variant ' + (r.vi + 1) : ''}`;
+      await p.selectOption('#scenario', `${r.id}:${r.vi}`); await done(p);
+      const res = await p.evaluate(() => ({ pass: S.job.check.pass, rows: S.job.check.rows.filter(x => !x.pass), view: S.view, log: S.log.map(m => m.text || m.html).join(' | ') }));
+      t(`${name} plays from start to finish and gives the expected result`, res.pass, JSON.stringify(res.rows));
+      t(`${name}: ends on ${r.raised ? 'the work order' : 'the resolved message'}`, r.raised ? res.view === 'wo' && await p.isVisible('.wo') : /Glad that fixed it/.test(await p.textContent('#page')));
       if (w === 1440) {
-        await p.click('#viewSeg [data-v="portal"]'); const convo = await p.textContent('#portalView'), hood = await p.textContent('.hood');
-        if (r.id === 's1') { t('s1: parts read from the photo on the work order', /Read from photo/.test(wo) && /Ceramic disc cartridge/.test(wo)); t('s1: photo shown in the conversation', !!(await p.$('.msg.me .photo svg'))); t('s1: DIY modal answered', /Still need a repair/.test(convo)); }
-        if (r.id === 's4') t('s4: hazard escalated to the repairs team', /Escalated to the repairs team/.test(wo) && /Ceiling bulging/.test(wo));
-        if (r.id === 's5') t("s5: Awaab's Law flag and rule P4", /Awaab's Law/.test(wo) && /P4/.test(wo));
-        if (r.id === 's6') { t('s6: agent console shows the resident record', !!(await p.$('.recordp')) && /Aged 75 or over/.test(convo) && /Repair history/.test(convo)); t('s6: vulnerability rule P5 from the record', /P5[\s\S]*from the resident record/.test(wo)); }
-        if (r.id === 's7') { t('s7: disambiguation asked', /Is there a flat above you\?/.test(convo) && /Two repair categories could fit/.test(convo)); t('s7: disambiguation guardrail lit', /one question told them apart/.test(hood)); }
-        if (r.id === 's8') t('s8: logged as Other for the repairs team', /log it as Other/.test(convo) && /Not in the diagnostic tree/.test(wo));
-        if (r.id === 's9') t('s9: access asked twice then flagged', (convo.match(/When can an operative get in\?/g) || []).length >= 2 && /Missing: repairs team to arrange/.test(wo));
-        if (r.id === 's10') t('s10: low confidence escalated', /Low confidence/.test(wo) && /Still unclear after asking twice/.test(convo));
-        if (r.id === 's11') t('s11: DIY modal fixed it', /That fixed it/.test(convo) && /No job raised/.test(convo));
-        if (r.id === 's12') t('s12: safety message and emergency', /could be a gas leak/.test(convo) && /Gas safety/.test(wo));
-        if (r.id === 's1') { await p.click('[data-prompt="0"]'); const pr = await p.textContent('#dlgBody'); t('prompt dialog shows the assembled prompt', /keeps dripping/.test(pr) && /Never set priority/.test(pr)); await p.click('#dlgClose'); }
-        if (r.id === 's1' || r.id === 's6') await shot(p, `${r.id}-portal`);
-        await p.click('#viewSeg [data-v="wo"]'); if (['s1', 's4', 's6'].includes(r.id)) await shot(p, `${r.id}-wo`);
+        const wo = await p.textContent('#page');
+        if (r.id === 's1') { t('s1: parts from the photo on the work order', /from resident's photo/.test(wo)); await shot(p, 's1-wo'); }
+        if (r.id === 's4') t('s4: hazard flagged for review, emergency', /For review by the repairs team/.test(wo) && /Emergency/.test(wo));
+        if (r.id === 's5') t("s5: Awaab's Law", /Awaab's Law/.test(wo));
+        if (r.id === 's6') t('s6: priority reason from the resident record', /from the resident record/.test(wo));
+        if (r.id === 's9') t('s9: access missing for the repairs team', /Not given: repairs team to arrange/.test(wo));
+        if (r.id === 's10') t('s10: flagged to check the repair type', /Check repair type/.test(wo));
+        await noInternals(p, `${name} work order`);
+        await p.click('.demobar [data-view="' + (r.id === 's6' ? 'agent' : 'resident') + '"]');
+        const convo = await p.textContent('#page');
+        if (r.id === 's1') { t('s1: photo shown in the conversation', !!(await p.$('.msg.me .photo svg'))); await shot(p, 's1-portal'); }
+        if (r.id === 's6') { t('s6: agent portal shows the resident record', /Aged 75 or over/.test(convo) && /Repair history/.test(convo)); await shot(p, 's6-agent'); }
+        if (r.id === 's7') t('s7: one question tells them apart', /Is there a flat above you\?/.test(convo));
+        if (r.id === 's8') t('s8: passed to the repairs team', /pass it to our repairs team/.test(convo));
+        if (r.id === 's12') t('s12: gas leak warning', /could be a gas leak/.test(convo));
+        await noInternals(p, `${name} portal`);
       }
-      await noScroll(p, `${tag} scenario ${r.n}`);
+      await noScroll(p, name);
     }
-    await words(p, `demo ${tag}`);
-    await p.click('#checkAll'); await p.waitForFunction(() => /pass/.test(document.querySelector('#allRes').textContent));
-    t(`${tag} Check all: all 12 pass`, /All 12 scenarios pass/.test(await p.textContent('#allRes')), await p.textContent('#allRes'));
-    t(`no errors: demo ${tag}`, !p.errs.length, p.errs.join(' | '));
+    await words(p, `portal ${tag}`);
+    t(`no errors: portal ${tag}`, !p.errs.length, p.errs.join(' | '));
     await p.close();
   }
 
-  // ---------- Autoplay at normal speed shows each stage: typing, follow-ups, confirm, work order ----------
-  { const p = await open('index.html?speed=0.3', 1440, 900);
-    await p.click('.play[data-id="s12"]'); await p.waitForSelector('#safeBtn'); t('autoplay: gas safety advice shown before anything else', /0800 111 999/.test(await p.textContent('.safety')));
-    await shot(p, 's12-safety'); await done(p);
-    await p.click('.play[data-id="s3"]'); await p.waitForFunction(() => document.querySelector('#desc') && document.querySelector('#desc').value.length > 5 && document.querySelector('#desc').value.length < 60);
-    t('autoplay: the description types itself in', true);
-    await p.waitForSelector('.qcard'); t('autoplay: a follow-up is asked', /bulging/.test(await p.textContent('.qcard')));
-    await p.click('#pause'); const before = await p.evaluate(() => S.log.length); await p.waitForTimeout(1500); t('pause holds autoplay', before === await p.evaluate(() => S.log.length));
-    await p.click('#pause'); await done(p); t('autoplay: ends on the work order', await p.isVisible('#woView .wo'));
-    t('no errors: autoplay', !p.errs.length, p.errs.join(' | ')); await p.close(); }
-
-  // ---------- Manual mode, both portals ----------
+  // ---------- Pacing at normal speed: readable typing, 2 to 3 seconds per step ----------
   { const p = await open('index.html', 1440, 900);
-    await p.click('#manual'); await p.fill('#desc', 'The extractor fan in my bathroom has stopped working'); await p.click('#go');
-    for (let i = 0; i < 6 && !(await p.$('#confirmBtn')); i++) { await p.waitForSelector('.opt, #confirmBtn'); if (await p.$('#confirmBtn')) break; await p.click('.opt'); await p.waitForTimeout(450); }
-    await p.click('#confirmBtn'); await p.waitForSelector('#diyNot'); await p.click('#diyNot'); await p.waitForSelector('#seeWO'); await p.click('#seeWO');
-    const wo = await p.textContent('#woView'); t('manual: fan raised for an electrician', /Electrician/.test(wo) && /Extractor fan not working/.test(wo));
-    t('manual: no expected result to check', /Manual run/.test(wo));
-    await p.click('#manual'); await p.click('#portalSeg [data-p="agent"]'); t('manual agent: record panel and record picker', !!(await p.$('.recordp')) && !!(await p.$('#recordSel')));
-    await p.selectOption('#recordSel', 'bell'); await p.fill('#desc', 'No heating or hot water'); await p.click('#go');
-    for (let i = 0; i < 6; i++) { await p.waitForSelector('.opt, #confirmBtn'); if (await p.$('#confirmBtn')) break; await p.click('.opt'); await p.waitForTimeout(450); }
-    await p.click('#confirmBtn'); await p.waitForSelector('#seeWO'); await p.click('#seeWO');
-    t('manual agent: vulnerability rule from the chosen record', /Emergency/.test(await p.textContent('#woView')) && /P5/.test(await p.textContent('#woView')));
-    await p.click('#manual'); await p.click('#portalSeg [data-p="resident"]'); await p.fill('#desc', 'I can smell gas near the cooker'); await p.click('#go'); await p.waitForSelector('#safeBtn');
-    t('manual: gas shows safety advice', true); await p.click('#safeBtn'); await p.waitForSelector('#confirmBtn'); await p.click('#confirmBtn'); await p.waitForSelector('#seeWO');
-    await p.click('#manual'); await p.fill('#desc', 'broken'); await p.click('#go'); await p.waitForSelector('#freeText');
-    t('manual: vague words ask for more detail in free text', /tell me a bit more/.test(await p.textContent('.qcard')));
-    await p.fill('#freeText', 'the kitchen tap drips all night'); await p.click('#sendFree'); await p.waitForFunction(() => /Tap dripping/.test(document.querySelector('#convo').textContent));
-    t('manual: the clarification finds the category', true);
-    await words(p, 'manual mode'); t('no errors: manual', !p.errs.length, p.errs.join(' | ')); await p.close(); }
+    await p.selectOption('#scenario', 's12:-1');
+    await p.waitForFunction(() => document.querySelector('#desc') && document.querySelector('#desc').value.length > 0, null, { timeout: 5000 });
+    const t0 = Date.now(); await p.waitForTimeout(1000); const typed = await p.evaluate(() => document.querySelector('#desc').value.length);
+    t('typing is readable: about 20 characters a second', typed >= 12 && typed <= 30, typed + ' characters in 1 second');
+    await shot(p, 'typing');
+    const seen = []; let last = '';
+    while (Date.now() - t0 < 30000 && !(await p.evaluate(() => document.body.dataset.done === '1'))) {
+      const k = await p.evaluate(() => S.active.t + ':' + S.log.length); if (k !== last) { seen.push([Date.now(), k]); last = k; } await p.waitForTimeout(100); }
+    const gaps = seen.slice(1).map((x, i) => x[0] - seen[i][0]);
+    t('each step stays on screen for about 2 seconds or more', gaps.length >= 3 && Math.min(...gaps) >= 1900, gaps.join(', '));
+    t('gas safety advice shown in the played journey', seen.some(x => x[1].startsWith('safety')));
+    t('no errors: pacing', !p.errs.length, p.errs.join(' | ')); await p.close(); }
 
-  // ---------- Client admin: rules are edited here and the demo uses them ----------
+  // ---------- Typing your own, as a resident and as an agent ----------
+  { const p = await open('index.html', 1440, 900);
+    t('opens ready to type a report', await p.isVisible('#desc'));
+    await p.fill('#desc', 'The extractor fan in my bathroom has stopped working'); await p.click('#go');
+    for (let i = 0; i < 6; i++) { await p.waitForSelector('.opt, #confirmBtn'); if (await p.$('#confirmBtn')) break; await p.click('.opt'); await p.waitForTimeout(500); }
+    await p.click('#confirmBtn'); await p.waitForSelector('#diyNot'); await shot(p, 'diy'); await p.click('#diyNot'); await p.waitForSelector('.done');
+    t('typed report: booked with an electrician', /Your repair is booked/.test(await p.textContent('#page')) && /Electrician/.test(await p.textContent('#page')));
+    await noInternals(p, 'typed resident report');
+    await p.click('.demobar [data-view="wo"]'); t('work order for the typed report', /Extractor fan not working/.test(await p.textContent('#page')));
+    await p.selectOption('#scenario', 'own:agent'); t('agent: resident picker and record', !!(await p.$('#recordSel')) && /Vulnerability/.test(await p.textContent('#page')));
+    await p.selectOption('#recordSel', 'bell'); await p.fill('#desc', 'No heating or hot water'); await p.click('#go');
+    for (let i = 0; i < 6; i++) { await p.waitForSelector('.opt, #confirmBtn'); if (await p.$('#confirmBtn')) break; await p.click('.opt'); await p.waitForTimeout(500); }
+    await p.click('#confirmBtn'); await p.waitForSelector('#seeWO'); await p.click('#seeWO');
+    t('agent: vulnerable resident gets an emergency', /Emergency/.test(await p.textContent('#page')));
+    await p.selectOption('#scenario', 'own:resident'); await p.fill('#desc', 'I can smell gas near the cooker'); await p.click('#go'); await p.waitForSelector('#safeBtn');
+    t('typed gas report shows safety advice first', /0800 111 999/.test(await p.textContent('.safety')));
+    await p.selectOption('#scenario', 'own:resident'); await p.fill('#desc', 'Water is coming through my hallway ceiling'); await p.click('#go');
+    await p.waitForFunction(() => /flat above you/.test(document.querySelector('.chat').textContent));
+    t('typed ceiling leak: asks whether there is a flat above', true);
+    await p.selectOption('#scenario', 'own:resident'); await p.fill('#desc', 'my front door lock is broken'); await p.click('#go');
+    for (let i = 0; i < 6; i++) { await p.waitForSelector('.opt, #confirmBtn, #freeText'); t('nothing matches: no request to describe it again', !(await p.$('#freeText'))); if (await p.$('#confirmBtn')) break; await p.click('.opt'); await p.waitForTimeout(500); }
+    await p.click('#confirmBtn'); await p.waitForFunction(() => /Your repair is booked/.test(document.querySelector('#page').textContent));
+    await p.click('.demobar [data-view="wo"]');
+    t('nothing matches: booked as Other for the repairs team', /Not in repair list/.test(await p.textContent('#page')) && /Repairs team/.test(await p.textContent('#page')));
+    await words(p, 'typed reports'); t('no errors: typed reports', !p.errs.length, p.errs.join(' | ')); await p.close(); }
+
+  // ---------- Client admin: rules edited here change what happens in the portal ----------
   { const p = await open('admin.html', 1440, 900);
-    for (const s of ['Repair categories mapped', 'DIY modals', 'Follow-up questions', 'Priority rules and SLAs', 'Escalation to the repairs team', 'Existing, unchanged', 'New for Smart Triage']) t(`admin shows: ${s}`, (await p.textContent('main')).includes(s));
-    t('admin: save is off until something changes', await p.isDisabled('#save'));
+    for (const s of ['Repair categories mapped', 'DIY modals', 'Follow-up questions', 'Priority rules and SLAs', 'Review by the repairs team']) t(`admin shows: ${s}`, (await p.textContent('main')).includes(s));
+    const main = await p.textContent('main'); t('admin: no demo labels', !/Existing, unchanged|New for Smart Triage|in the demo|the model/i.test(main));
+    t('admin: demo bar has the scenario dropdown', await p.isVisible('.demobar #scenario'));
     const idx = await p.evaluate(() => loadClient().rules.findIndex(r => r.id === 'P3'));
-    await p.selectOption(`[data-path="rules.${idx}.priority"]`, 'Urgent'); t('admin: unsaved changes shown', /Unsaved/.test(await p.textContent('#saveState')));
-    await p.click('#save'); t('admin: saved', /Saved/.test(await p.textContent('#saveState')));
+    await p.selectOption(`[data-path="rules.${idx}.priority"]`, 'Urgent'); await p.click('#save'); t('admin: saved', /Saved/.test(await p.textContent('#saveState')));
     await shot(p, 'admin'); await noScroll(p, 'admin 1440'); await words(p, 'admin');
-    const d = await open('index.html?speed=0', 1440, 900); t('demo: banner says the setup was edited', await d.isVisible('#edited'));
-    await d.click('.play[data-id="s4"]'); await done(d); t('demo: an edited rule changes the result (scenario 4 now fails)', (await d.textContent('.check .res')) === 'Fail' && /Urgent/.test(await d.textContent('.check')));
-    await p.bringToFront(); await p.click('#reset'); t('admin: reset to current setup', !(await p.evaluate(() => !!STORE.get('client'))));
-    await p.click('#addQ'); await p.click('#save');
-    await d.reload(); await d.waitForSelector('body[data-ready="1"]'); await d.click('.play[data-id="s1"]'); await done(d);
-    t('demo: a new client question is asked and, unanswered, flagged', /Missing details/.test(await d.textContent('#woView')));
+    const d = await open('index.html?speed=0', 1440, 900); await d.selectOption('#scenario', 's4:-1'); await done(d);
+    t('portal: an edited rule changes the priority', /Urgent/.test(await d.textContent('.wo .head')));
     await p.click('#reset'); await d.close();
+    await p.selectOption('#scenario', 's2:-1'); await p.waitForURL(/index\.html\?play=s2/); await p.waitForSelector('body[data-ready="1"]');
+    t('admin: choosing a scenario plays it in the portal', await p.evaluate(() => S.playing && S.sc.id === 's2'));
     const m = await open('admin.html', 390, 844); await noScroll(m, 'admin 390'); await m.close();
     t('no errors: admin', !p.errs.length, p.errs.join(' | ')); await p.close(); }
 
-  // ---------- Superadmin: the prompt is edited here and used on every model call ----------
+  // ---------- Super admin: the prompt edited here is what the model is sent ----------
   { const p = await open('superadmin.html', 1440, 900);
-    const main = await p.textContent('main'); t('superadmin sections present', ['Model prompt', 'Response contract', 'Live model', 'Platform default questions', 'Disambiguation questions'].every(s => main.includes(s)));
-    t('superadmin: preview fills the placeholders', !/\{\{\w+\}\}/.test(await p.textContent('#preview')) && /keeps dripping/.test(await p.textContent('#preview')));
-    await p.selectOption('#previewSel', 's6'); t('superadmin: preview follows the chosen scenario', /Aged 75 or over/.test(await p.textContent('#preview')));
-    await p.fill('#promptText', 'Edited prompt for {{client_name}}. Description: {{description}}'); t('superadmin: preview updates as you type', /^Edited prompt for Northgate Homes/.test(await p.textContent('#preview')));
+    const main = await p.textContent('main'); t('super admin sections', ['Model prompt', 'Response format', 'Model connection', 'Platform default questions'].every(s => main.includes(s)));
+    t('super admin: no demo labels', !/scripted|Editable|Fixed interface|the demo/i.test(main));
+    await p.fill('#promptText', 'Edited prompt for {{client_name}}. Description: {{description}}'); t('super admin: preview updates as you type', /^Edited prompt for Northgate Homes/.test(await p.textContent('#preview')));
     await p.click('#save'); await shot(p, 'superadmin');
-    const d = await open('index.html?speed=0', 1440, 900); await d.click('.play[data-id="s2"]'); await done(d); await d.click('#viewSeg [data-v="portal"]'); await d.click('[data-prompt="0"]');
-    t('demo: the edited prompt is what each model call sends', /^Edited prompt for Northgate Homes\. Description: The extractor fan/.test(await d.textContent('#dlgBody')));
-    t('demo: sample checks still pass with an edited prompt', true); await d.close();
-    await p.click('#testConn'); await p.waitForSelector('#connResult:not([hidden])'); t('superadmin: test connection reports not connected', /Not connected/.test(await p.textContent('#connResult')));
-    await p.click('#reset'); await noScroll(p, 'superadmin 1440'); await words(p, 'superadmin');
-    const m = await open('superadmin.html', 390, 844); await noScroll(m, 'superadmin 390'); await m.close();
-    t('no errors: superadmin', !p.errs.length, p.errs.join(' | ')); await p.close(); }
+    const d = await open('index.html?speed=0', 1440, 900); await d.selectOption('#scenario', 's2:-1'); await done(d);
+    t('the edited prompt is what each model call sends', await d.evaluate(() => /^Edited prompt for Northgate Homes\. Description: The extractor fan/.test(S.job.turns[0].prompt)));
+    await d.close(); await p.click('#reset'); await noScroll(p, 'super admin 1440'); await words(p, 'super admin');
+    const m = await open('superadmin.html', 390, 844); await noScroll(m, 'super admin 390'); await m.close();
+    t('no errors: super admin', !p.errs.length, p.errs.join(' | ')); await p.close(); }
 
   await b.close(); srv.close();
   console.log(fails ? `\n${fails} failing` : '\nAll checks pass'); process.exit(fails ? 1 : 0);
