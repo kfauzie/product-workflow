@@ -2,12 +2,13 @@
 const fs = require('fs'), path = require('path'), R = require('./config.js');
 let fails = 0; const t = (label, ok) => { console.log((ok ? 'PASS ' : 'FAIL ') + label); if (!ok) fails++; };
 const cfg = fs.readFileSync(path.join(__dirname, 'config.js'), 'utf8');
-for (const f of ['tenant.html', 'agent.html']) t(f + ' carries the same config as config.js', fs.readFileSync(path.join(__dirname, f), 'utf8').includes('/* CONFIG START */\n' + cfg + '/* CONFIG END */'));
+for (const f of ['tenant.html']) t(f + ' carries the same config as config.js', fs.readFileSync(path.join(__dirname, f), 'utf8').includes('/* CONFIG START */\n' + cfg + '/* CONFIG END */'));
 
 // The landing page links both prototypes
 const idx = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-t('landing page links tenant.html and agent.html, and both exist', ['tenant.html', 'agent.html'].every(f => idx.includes(`href="${f}"`) && fs.existsSync(path.join(__dirname, f))));
-for (const f of ['tenant.html', 'agent.html']) for (const part of ['ui.js', 'ui.css']) t(`${f} carries the same ${part}`, fs.readFileSync(path.join(__dirname, f), 'utf8').includes(fs.readFileSync(path.join(__dirname, part), 'utf8')));
+t('landing page links the portal as a tenant and as a call centre agent', idx.includes('href="tenant.html"') && idx.includes('href="tenant.html?as=agent"'));
+t('agent.html sends call centre agents to the same portal', fs.readFileSync(path.join(__dirname, 'agent.html'), 'utf8').includes('url=tenant.html?as=agent'));
+for (const f of ['tenant.html']) for (const part of ['ui.js', 'ui.css']) t(`${f} carries the same ${part}`, fs.readFileSync(path.join(__dirname, f), 'utf8').includes(fs.readFileSync(path.join(__dirname, part), 'utf8')));
 
 // The concept page's test cases (section 7), word for word.
 const cases = [

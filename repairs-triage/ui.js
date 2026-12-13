@@ -93,12 +93,18 @@ function runBench(cases, runOne, done) {
       sum.innerHTML = (pass === list.length ? '&#10003; All ' + list.length + ' tests pass' : pass + ' of ' + list.length + ' tests pass. ' + (list.length - pass) + ' differ from the expected result.');
       return;
     }
-    var c = list[i++], row = document.querySelector('#autorows tr[data-row="' + c.id + '"]'), act = runOne(c.id), same = JSON.stringify(c.expected) === JSON.stringify(act);
-    if (same) pass++;
-    row.querySelector('.act').innerHTML = act === 'stuck' ? '<span class="flag">Stopped before the end</span>' : '<div class="out">' + outcomeHtml(act) + '</div>';
-    row.querySelector('.res').innerHTML = same ? '<span class="verdict pass">&#10003; Pass</span>' : '<span class="verdict diff">Differs</span>';
-    if (i < list.length) sum.textContent = 'Running test ' + (i + 1) + ' of ' + list.length;
-    setTimeout(next, 120);
+    var c = list[i++], row = document.querySelector('#autorows tr[data-row="' + c.id + '"]');
+    row.querySelector('.res').innerHTML = '<span class="verdict wait">Running</span>';
+    // runOne may return the outcome, or a promise of it when it waits for the AI.
+    Promise.resolve(runOne(c.id)).then(function (act) {
+      if (token !== BENCH.run) return;
+      var same = JSON.stringify(c.expected) === JSON.stringify(act);
+      if (same) pass++;
+      row.querySelector('.act').innerHTML = act === 'stuck' ? '<span class="flag">Stopped before the end</span>' : '<div class="out">' + outcomeHtml(act) + '</div>';
+      row.querySelector('.res').innerHTML = same ? '<span class="verdict pass">&#10003; Pass</span>' : '<span class="verdict diff">Differs</span>';
+      if (i < list.length) sum.textContent = 'Running test ' + (i + 1) + ' of ' + list.length;
+      setTimeout(next, 120);
+    });
   }
   setTimeout(next, 120);
 }
