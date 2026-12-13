@@ -70,7 +70,7 @@ let fails = 0; const t = (label, ok) => { console.log((ok ? 'PASS ' : 'FAIL ') +
     }
     // Case-specific checks, each from a fresh run
     await pick('happy'); await p.click('#sampleDesc'); await p.click('#next');
-    t(tag + ': a sure match shows one tile, no keyword list', (await p.$$('.screen .tile')).length === 1 && (await txt('.tile.best .name')) === 'Tap dripping' && !(await txt('.screen')).includes('Matched on'));
+    t(tag + (w > 700 ? ': desktop shows the 3 closest as square tiles' : ': phone shows the best match only'), (await p.$$eval('.screen .tile', ts => ts.filter(x => x.offsetParent).length)) === (w > 700 ? 3 : 1) && (w <= 700 || (await p.$$eval('.screen .tile', ts => ts.every(x => Math.abs(x.offsetWidth - x.offsetHeight) <= 2)))) && (await txt('.tile.best .name')) === 'Tap dripping' && !(await txt('.screen')).includes('Matched on'));
     await runSamples('happy'); t(tag + ': happy path: Plumber, Routine, Mon 11 Jan 2027', (await txt('.status')).includes('Plumber') && (await txt('.status .prio')) === 'Routine' && (await txt('.due')) === 'Mon 11 Jan 2027');
     await runSamples('vague'); await p.click('#stepout'); t(tag + ': not enough information: the flow shows the AI asked for more', (await txt('#flow')).includes('Asked for more detail') && (await txt('#flow')).includes('water is dripping from the pipe under the sink')); await p.click('#tabTenant');
     await runSamples('multitrade'); t(tag + ': more than one trade: Roofer then Plasterer', (await txt('.status')).includes('Roofer') && (await txt('.status')).includes('Plasterer'));
@@ -147,7 +147,7 @@ let fails = 0; const t = (label, ok) => { console.log((ok ? 'PASS ' : 'FAIL ') +
     const r1 = await last();
     t(tag + ': one call, Claude Opus 5.5, JSON schema, low effort, fallbacks on, browser key from the bench', r1.model === 'claude-opus-5-5' && r1.fmt === 'json_schema' && r1.effort === 'low' && r1.fallbacks === 'default' && r1.browser === true && r1.key === 'sk-test');
     t(tag + ': the prompt lists the landlord\'s repair types and says the AI never sets priority', r1.sys.includes('roof_leak: Roof leak') && r1.sys.includes('never set the priority') && r1.text.includes('Tenant record:'));
-    t(tag + ': Claude\'s match is shown with its reason, and only one tile when it is sure', (await txt('.tile.best .name')) === 'Roof leak' && (await txt('.tile.best')).includes('Rain coming through a top floor ceiling') && (await p.$$('.screen .tile')).length === 1 && !(await txt('.screen')).includes('Matched on'));
+    t(tag + ': Claude\'s match is shown with its reason, then the 2 nearest tiles (flat above first)', (await txt('.tile.best .name')) === 'Roof leak' && (await txt('.tile.best')).includes('Rain coming through a top floor ceiling') && (await p.$$eval('.screen .tile', ts => ts.map(x => x.dataset.id).join(','))) === 'roof_leak,leak_above,damp_mould' && !(await txt('.screen')).includes('Matched on'));
     await p.click('.tile.best');
     t(tag + ': its answer is pre-filled for the tenant to check; an answer outside the options is dropped', (await txt('.screen')).includes('From what you wrote. Check it is right.') && (await p.$$('.chip.on[data-q="bulging"][data-a="Yes"]')).length === 1 && (await p.$$('.chip.on[data-q="plaster"]')).length === 0);
     await p.click('[data-q="plaster"][data-a="No"]'); await p.click('#next'); await p.click('[data-day="Mon"]'); await p.click('#next'); await p.click('#submit');

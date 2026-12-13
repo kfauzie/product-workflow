@@ -166,6 +166,14 @@ textarea:focus, input:focus { outline:2px solid var(--green); border-color:var(-
 .tile.off { opacity:.45; }
 .tile .name { font-weight:600; font-size:16px; }
 .tile .path, .tile .why { font-size:12px; color:var(--muted); }
+.tiles { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; }
+.tiles .tile { aspect-ratio:1 / 1; justify-content:flex-start; overflow:hidden; }
+.tiles .tile:not(.best) .pill { background:var(--grey); }
+@media (max-width: 700px) {
+  .tiles { grid-template-columns:minmax(0, 1fr); }
+  .tiles .tile { aspect-ratio:auto; }
+  .tiles .tile.extra { display:none; }
+}
 .tile .pill { align-self:flex-start; font-size:11px; font-weight:600; background:var(--green); color:var(--navy); border-radius:999px; padding:2px 8px; }
 .card { background:var(--grey); border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:8px; }
 .card ol { margin:0; padding-left:20px; display:flex; flex-direction:column; gap:6px; }
@@ -397,7 +405,7 @@ var REPAIRS = (function () {
     var decider = null;
     if (state === 'unsure' && second) DECIDERS.forEach(function (d) {
       if (!decider && d.pair.indexOf(top.id) > -1 && d.pair.indexOf(second.id) > -1 && !(deciderAnswers && deciderAnswers[d.id])) decider = d; });
-    return { state: state, ranked: scored.slice(0, 2), decider: decider, issues: state === 'multiple' ? issues.slice(0, 3) : [] };
+    return { state: state, ranked: scored.slice(0, 3), decider: decider, issues: state === 'multiple' ? issues.slice(0, 3) : [] };
   }
 
   function vulnerabilityCues(text) {
@@ -706,12 +714,12 @@ var VIEWS = {
       (sample ? sampleBtn('sampleDecide') : '') + '<div class="spacer"></div>';
   },
   match: function () {
-    var res = m(), r = res.state === 'unsure' ? res.ranked : res.ranked.slice(0, 1);
-    return '<h2>Is this the problem?</h2><div class="said">' + highlight(fullText(), hitsOf(r.slice(0, 1))) + '</div>' +
-      r.map(function (x, i) { var p = R.byId(x.id); return '<button class="tile' + (i === 0 ? ' best' : '') + '" data-id="' + p.id + '">' +
-        (i === 0 ? '<span class="pill">Best match</span>' : '') + '<span class="name">' + p.name + '</span><span class="path">' + p.path.join(' &rsaquo; ') + '</span>' +
+    var res = m(), r = closest3(res), shown = res.state === 'unsure' ? 2 : 1;
+    return '<h2>Is this the problem?</h2><div class="said">' + highlight(fullText(), hitsOf(r.slice(0, 1))) + '</div><div class="tiles">' +
+      r.map(function (x, i) { var p = R.byId(x.id); return '<button class="tile' + (i === 0 ? ' best' : '') + (i >= shown ? ' extra' : '') + '" data-id="' + p.id + '">' +
+        '<span class="pill">' + (i === 0 ? 'Best match' : 'Also close') + '</span><span class="name">' + p.name + '</span><span class="path">' + p.path.join(' &rsaquo; ') + '</span>' +
         '<span>' + trade(p.trade) + '</span>' + (x.why ? '<span class="why">' + esc(x.why) + '</span>' : '') + '</button>'; }).join('') +
-      '<button class="btn link" id="nonefit">None of these</button>';
+      '</div><button class="btn link" id="nonefit">None of these</button>';
   },
   multiple: function () {
     var issues = m().issues;
@@ -928,6 +936,27 @@ function aiHazards() { var r = aiResult(fullText()); return r ? r.hazards : []; 
 function aiNote() {
   return AI.busy ? '<p class="busy">' + W('Reading what you wrote', 'Reading the description') + (photoObj() ? ' and the photo' : '') + '.</p>' : '';
 }
+// The 3 closest tiles: the matches first, then the landlord's tiles nearest the best match in its tree
+// (a deciding-question pair, the same branch, the same category, the same trade). Never a safety tile, never one a deciding answer ruled out.
+function closest3(res) {
+  var r = res.ranked.slice(0, 3), out = {}, top = r[0] && R.byId(r[0].id);
+  if (!top) return r;
+  r.forEach(function (x) { out[x.id] = 1; });
+  R.DECIDERS.forEach(function (d) { var a = S.deciders[d.id], e = a && d.effects[a]; if (e) for (var k in e) if (e[k] < 0) out[k] = 1; });
+  function near(p, q) { return (R.isPair(p.id, q.id) ? 5 : 0) + (p.path[0] === q.path[0] ? 4 : 0) + (p.category === q.category ? 2 : 0) + (p.trade === q.trade ? 1 : 0); }
+  while (r.length < 3) {
+    var best = null;
+    R.PROBLEMS.forEach(function (p) {
+      if (out[p.id] || p.safety) return;
+      // Nearest to the best match first; then nearest to any tile already shown.
+      var s = Math.max.apply(null, r.map(function (x, i) { return near(p, R.byId(x.id)) * (i === 0 ? 10 : 1); }));
+      if (s > 0 && (!best || s > best.s)) best = { id: p.id, s: s };
+    });
+    if (!best) break;
+    out[best.id] = 1; r.push({ id: best.id, hits: [], score: 0 });
+  }
+  return r;
+}
 // The deciding questions are the landlord's own, with set effects, so their answers are applied in code, not by a second call.
 function withDeciders(res, deciders) {
   var adj = {}, any = false;
@@ -959,7 +988,7 @@ function aiSystem() {
     .concat(R.DECIDERS.map(function (d) { return '- ' + d.id + ': "' + d.text + '" separates ' + d.pair.join(' and '); }))
     .concat(['', 'Return:',
       '- state: "safety" if it may be a gas leak or other immediate danger matching a SAFETY repair type; "confident" if one repair type clearly fits; "unsure" if two repair types that a deciding question separates both fit (set decider to that question\'s id); "multiple" if two or more separate problems are described (one match each); "vague" if it is too short or unclear to match; "none" if it is clear but no repair type fits. When unsure between types no deciding question separates, list both and use "unsure".',
-      '- matches: best first, at most 3. Add a second only when you are genuinely unsure between them. why: one short plain sentence the tenant will see, as an experienced tradesperson would put it (for example "A dripping mixer tap with a stiff handle: usually a worn cartridge, one plumber visit."). evidence: short phrases copied word for word from the description that point to it, or "photo: ..." for what the photo shows.',
+      '- matches: the 3 closest repair types, best first (fewer only if fewer are at all close); for "multiple", one per problem. The tenant sees all 3 as tiles and picks one. why: one short plain sentence the tenant will see, as an experienced tradesperson would put it (for example "A dripping mixer tap with a stiff handle: usually a worn cartridge, one plumber visit."). evidence: short phrases copied word for word from the description that point to it, or "photo: ..." for what the photo shows.',
       '- answers: only where the description, the photo or the tenant record clearly answers one of the landlord\'s questions for a matched repair type. Use the exact option text. A person checks every answer.',
       '- hazards: possible safety or health risks you notice, in plain words (for example a ceiling bulging near a light, or a child with asthma near mould). These go to the landlord\'s repairs team for review; they do not set the priority.',
       '- reason: one plain sentence on why.',

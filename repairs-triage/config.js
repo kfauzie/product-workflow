@@ -139,7 +139,7 @@ var REPAIRS = (function () {
     var decider = null;
     if (state === 'unsure' && second) DECIDERS.forEach(function (d) {
       if (!decider && d.pair.indexOf(top.id) > -1 && d.pair.indexOf(second.id) > -1 && !(deciderAnswers && deciderAnswers[d.id])) decider = d; });
-    return { state: state, ranked: scored.slice(0, 2), decider: decider, issues: state === 'multiple' ? issues.slice(0, 3) : [] };
+    return { state: state, ranked: scored.slice(0, 3), decider: decider, issues: state === 'multiple' ? issues.slice(0, 3) : [] };
   }
 
   function vulnerabilityCues(text) {
