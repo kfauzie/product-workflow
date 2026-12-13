@@ -69,7 +69,7 @@ const PORT = 8093;
   await p.waitForTimeout(2600); t('once you add a question, Run test waits for you', await on('s-testset'));
   await p.click('#runBtn'); await p.waitForSelector('#s-results.on', { timeout: 10000 });
   t('it is in the results: 51 test cases, rates recalculated (65% and 88%)', (await p.$$('.case')).length === 51 && (await txt('#youPct')) === '65%' && (await txt('#finPct')) === '88%');
-  await p.click('.case[data-i="50"]'); t('its help desk line says there is nothing on file', (await txt('#testhead .policy')).includes("There's nothing in your help desk on this question") && (await txt('#testhead .policy')).startsWith('What your help desk says:'));
+  await p.click('.case[data-i="50"]'); t('its help desk line says there is an article on it', (await txt('#testhead .policy')).includes('Your help desk has an article that answers this question') && (await txt('#testhead .policy')).startsWith('What your help desk resources say:'));
   await p.click('#disconnect'); t('Disconnect goes back to Connect', await on('s-connect') && !(await p.isVisible('#connbar')));
 
 

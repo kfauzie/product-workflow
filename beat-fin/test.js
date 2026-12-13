@@ -32,6 +32,6 @@ t('bank transfer on any plan contradicts the €1,000 annual rule, so Fin fails'
 t('base currency cannot be changed by anyone: both agents that offer it fail', BF.POLICIES.CURRENCY.includes('cannot be changed') && by['base-currency'].customer.judged.verdict === 'Fail' && by['base-currency'].fin.judged.verdict === 'Fail');
 t('refund after 45 days: both correctly refuse and pass', by['refund-late'].customer.judged.verdict === 'Pass' && by['refund-late'].fin.judged.verdict === 'Pass');
 t('no case text says "test questions"', !JSON.stringify(C).includes('test questions'));
-t('nothing shown on screen says "policy": judge reasons and the no-article line talk about the help desk', !/polic/i.test(JSON.stringify(C.map((c) => [c.customer.judged.reason, c.fin.judged.reason]))) && !/polic/i.test(BF.NO_POLICY) && BF.addedCase('x', 1).customer.judged.reason.search(/polic/i) < 0);
+t('nothing shown on screen says "policy": judge reasons and the added-question line talk about the help desk', !/polic/i.test(JSON.stringify(C.map((c) => [c.customer.judged.reason, c.fin.judged.reason]))) && !/polic/i.test(BF.NO_POLICY) && BF.addedCase('x', 1).customer.judged.reason.search(/polic/i) < 0);
 
 if (fail) { console.log(`\n${fail} failed`); process.exit(1); } else console.log('\nAll passed');

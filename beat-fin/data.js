@@ -599,17 +599,18 @@
   ];
 
   // A question the user adds has no stored conversation or policy: both agents hand it to a person.
-  const NO_POLICY = "There's nothing in your help desk on this question, so the conversation passes only if it fully solves the customer's problem.";
+  // A question the user adds: the demo pretends their help desk has an article on it (we can't know its content).
+  const NO_POLICY = "Your help desk has an article that answers this question. The conversation passes only if the agent answers from it and fully solves the customer's problem, without handing them to a person.";
   function addedCase(question, n) {
     return C('added-' + n, question, null, question,
       A(["Thanks for getting in touch! I've passed your question to our support team, and they'll reply by email within 24 hours.",
         "Can't you answer it here?",
         "I'm afraid not, but the team will be in touch soon."],
-        F('It hands the question to a person without answering it, so the customer is left waiting.')),
-      A(["I couldn't find an answer to this in Ledgerly's help content, so I've passed your question to the support team.",
+        F('The help desk article answers this, but it hands the question to a person instead, so the customer is left waiting.')),
+      A(["Thanks for asking! I've passed your question to the support team so they can help you directly.",
         'When will they reply?',
         "They're online Monday to Friday, 8:00 to 18:00 CET, and will reply in this conversation."],
-        F('It hands the question to a person without answering it, so the customer is left waiting.')));
+        F('The help desk article answers this, but it hands the question to a person instead, so the customer is left waiting.')));
   }
 
   function policyText(c) { return c.policy ? POLICIES[c.policy] : NO_POLICY; }

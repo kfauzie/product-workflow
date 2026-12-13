@@ -456,7 +456,8 @@ function showTest(cases, i) {
       <div><div class="who"><span class="dot fin"></span>Fin's answer</div><div class="a fin">${esc(c.fin.convo[0])}</div></div>
     </div></div>`;
 }
-const pace = (i) => i < 3 ? 950 : i < 7 ? 380 : 75; // the first few slowly enough to read, then speed through the rest
+const RUN_SPEED = 0.85; // the run screen, a further 15% faster
+const pace = (i) => Math.round((i < 3 ? 950 : i < 7 ? 380 : 75) * RUN_SPEED); // the first few slowly enough to read, then speed through the rest
 
 async function run() {
   const flow = ++state.flow, cases = state.cases.slice();
@@ -508,7 +509,7 @@ function openCase(i) {
   state.open = i;
   const c = state.ran[i], v = state.verdicts[c.id];
   document.querySelectorAll('.case').forEach((b) => b.classList.toggle('open', +b.dataset.i === i));
-  $('#testhead').innerHTML = `<div class="swap"><div class="label">Test ${i + 1}</div><h2>${esc(c.title)}</h2><div class="policy"><b>What your help desk says:</b> ${esc(BF.policyText(c))}</div></div>`;
+  $('#testhead').innerHTML = `<div class="swap"><div class="label">Test ${i + 1}</div><h2>${esc(c.title)}</h2><div class="policy"><b>What your help desk resources say:</b> ${esc(BF.policyText(c))}</div></div>`;
   $('#youArea').innerHTML = `<div class="ch">Your agent</div><div class="swap">${thread(c, 'customer', 'Your agent')}${verdictBlock(v.customer)}</div>`;
   $('#finArea').innerHTML = `<div class="ch"><img src="assets/fin-logo-white.svg" alt="Fin"></div><div class="swap">${thread(c, 'fin', 'Fin')}${verdictBlock(v.fin)}</div>`;
 }
