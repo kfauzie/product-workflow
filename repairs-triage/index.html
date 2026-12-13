@@ -194,7 +194,7 @@ function playState() { $('#playBtn').hidden = S.playing; $('#stopBtn').hidden = 
 function photoHtml(p) { return p ? (p.svg || `<img src="${esc(p.url)}" alt="${esc(p.name)}">`) : ''; }
 function msgHtml(m, i) {
   const n = i >= S.seen ? ' new' : '', agent = S.view === 'agent';
-  if (m.t === 'me') return `<div class="msg me${n}${agent ? ' agent' : ''}">${agent ? `<span class="by">${m.first ? 'Agent notes' : 'Agent'}</span>` : ''}${esc(m.text)}${m.photo ? `<span class="photo">${photoHtml(m.photo)}</span>` : ''}</div>`;
+  if (m.t === 'me') return `<div class="msg me${n}${agent ? ' agent' : ''}">${agent ? '<span class="by">Your note</span>' : ''}${esc(m.text)}${m.photo ? `<span class="photo">${photoHtml(m.photo)}</span>` : ''}</div>`;
   if (m.t === 'ai') return `<div class="msg ai${n}"><span class="by">${I('spark')}Repairs assistant</span>${m.html}</div>`;
   if (m.t === 'note') return `<div class="note${n}">${esc(m.text)}</div>`;
   return '';
