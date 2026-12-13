@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Triage client admin</title>
+<meta name="claude:search" content="The client admin page of a repair triage demo, where a housing client configures their business rules: repair categories mapped to their diagnostic tree, SOR codes, default priorities, SLAs, DIY modals, follow-up questions and escalation rules. Editable tables with a save bar.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg></span><span>Smart Triage</span></a>
+  <nav><a href="index.html">Demo</a><a class="on" href="admin.html">Client admin</a><a href="superadmin.html">Superadmin</a></nav>
+  <span class="tag">Synthetic client: Northgate Homes</span>
+</header>
+<main class="adminwrap">
+  <header>
+    <h1>Client admin: business rules</h1>
+    <p>Everything the client configures for Smart Triage. Their existing setup carries over unchanged: the diagnostic tree, SOR codes, default priorities, SLAs, DIY modals and priority rules. Smart Triage adds three things: a repair category for each leaf of the tree, follow-up questions on top of the platform defaults, and escalation rules.</p>
+    <div class="legend"><span><span class="badge existing">Existing, unchanged</span> carried over from the client's current setup</span><span><span class="badge new">New for Smart Triage</span> added during onboarding</span></div>
+    <nav class="toc" aria-label="Sections"><a href="#cats">Repair categories</a><a href="#diy">DIY modals</a><a href="#qs">Follow-up questions</a><a href="#rules">Priority rules and SLAs</a><a href="#esc">Escalation</a></nav>
+  </header>
+  <div id="form" style="display:flex;flex-direction:column;gap:18px"></div>
+</main>
+<div class="savebar" id="savebar"><span id="saveState"></span><button class="btn ghost" id="reset">Reset to current setup</button><button class="btn ghost" id="discard">Discard</button><button class="btn" id="save">Save</button></div>
+
+<script src="config.js"></script>
+<script src="ui.js"></script>
+<script src="admin.js"></script>
+<script>
+{
+const esc = UI.esc, P = loadPlatform();
+const PRIOS = Object.keys(DEFAULT_CLIENT.priorities);
+const sel = (path, opts, cls) => `<select data-path="${path}"${cls ? ` class="${cls}"` : ''} aria-label="${esc(path)}">${opts.map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('')}</select>`;
+const pair = a => a.map(x => [x, x]);
+function scopeName(c, s) { return s === 'general' ? 'General, every repair' : (s || []).map(id => (catById(c, id) || { name: id }).name).join(', '); }
+function when(c, r) {
+  if (r.kind === 'default') return 'Always: the default priority of the repair category';
+  const cats = r.categories.map(id => (catById(c, id) || { name: id }).name).join(', ');
+  if (r.record) return cats + ' and the resident record shows a vulnerability';
+  const q = questionByField(r.field, r.categories[0], c, P);
+  return `${cats} and "${q ? q.text : r.field}" is ${r.equals}`;
+}
+function render(c) {
+  const trades = Object.keys(c.trades);
+  return `
+  <section class="card section" id="cats"><header><h2>Repair categories mapped to the diagnostic tree</h2><span class="badge new">Mapping new</span><span class="badge existing">Tree, SOR and priority existing</span>
+    <p>Each repair category the model can choose points at one leaf of the client's existing diagnostic tree. The model picks the category. Trade, SOR code and default priority come from here.</p></header>
+    <div class="tw"><table><thead><tr><th>Repair category</th><th>Diagnostic tree path</th><th>Service · Category</th><th>Trade</th><th>SOR code</th><th>SOR description</th><th>Default priority</th></tr></thead><tbody>
+    ${c.categories.map((x, i) => `<tr><td><b>${esc(x.name)}</b>${x.safety ? '<div class="small muted">Safety-critical</div>' : ''}${x.other ? '<div class="small muted">When nothing fits</div>' : ''}</td>
+      <td>${esc(x.path.join(' › '))}</td><td>${esc(x.service)} · ${esc(x.category)}</td>
+      <td>${sel(`categories.${i}.trade`, pair(trades))}</td>
+      <td>${x.sor ? `<input type="text" class="mono" style="min-width:90px" data-path="categories.${i}.sor.code" aria-label="SOR code for ${esc(x.name)}">` : '<span class="muted small">Set by the repairs team</span>'}</td>
+      <td>${x.sor ? `<input type="text" data-path="categories.${i}.sor.text" aria-label="SOR description for ${esc(x.name)}" style="min-width:220px">` : ''}</td>
+      <td>${sel(`categories.${i}.priority`, pair(PRIOS))}</td></tr>`).join('')}</tbody></table></div></section>
+
+  <section class="card section" id="diy"><header><h2>DIY modals</h2><span class="badge existing">Existing, unchanged</span>
+    <p>Shown at Confirm, before an operative is booked. If the resident says it fixed the problem, no job is raised.</p></header>
+    <div class="diy-edit">${c.categories.map((x, i) => x.diy ? `<div class="card"><label class="switch"><input type="checkbox" data-type="bool" data-path="categories.${i}.diy.on"> <b>${esc(x.name)}</b></label>
+      <div class="field"><label for="diyt${i}">Title</label><input type="text" id="diyt${i}" data-path="categories.${i}.diy.title"></div>
+      <div class="field"><label for="diys${i}">Steps, one per line</label><textarea id="diys${i}" data-type="lines" data-path="categories.${i}.diy.steps"></textarea></div></div>` : '').join('')}</div></section>
+
+  <section class="card section" id="qs"><header><h2>Follow-up questions</h2><span class="badge new">New for Smart Triage</span>
+    <p>The model asks until nothing required is missing. Questions come from the platform defaults plus the client's own, and each is either general or for a repair category. Every question here is required. A new question is asked in the demo straight away.</p></header>
+    <h3>The client's questions</h3>
+    <div class="tw"><table><thead><tr><th>Asked for</th><th>Question</th><th>Why we ask</th><th>Answer options, comma separated</th><th></th></tr></thead><tbody>
+    ${c.questions.map((q, i) => `<tr><td>${sel(`questions.${i}.scope`, [['general', 'General, every repair']].concat(c.categories.filter(x => !x.safety).map(x => [x.id, x.name])), '')}<div class="small muted mono" style="margin-top:4px">${esc(q.field)}</div></td>
+      <td><input type="text" data-path="questions.${i}.text" aria-label="Question ${i + 1}" style="min-width:220px"></td>
+      <td><input type="text" data-path="questions.${i}.why" aria-label="Why question ${i + 1}" style="min-width:180px"></td>
+      <td><input type="text" data-type="list" data-path="questions.${i}.options" aria-label="Options for question ${i + 1}" style="min-width:200px"></td>
+      <td><button class="rm" data-act="rmQ" data-i="${i}">Remove</button></td></tr>`).join('')}</tbody></table></div>
+    <div><button class="btn ghost" data-act="addQ" id="addQ">Add a question</button></div>
+    <h3>Platform defaults <span class="muted small" style="font-weight:400">managed in Superadmin, shown for reference</span></h3>
+    <div class="tw"><table><thead><tr><th>Asked for</th><th>Question</th><th>Answer options</th></tr></thead><tbody>
+    ${P.questions.map(q => `<tr class="muted-row"><td>${esc(scopeName(c, q.scope))}${q.optional ? '<div class="small">Only when the category is unclear</div>' : ''}</td><td>${esc(q.text)}</td><td>${esc(q.free ? 'Free text' : (q.options || []).join(', '))}</td></tr>`).join('')}
+    ${P.disambiguation.map(d => `<tr class="muted-row"><td>Disambiguation: ${esc(d.pair.map(id => (catById(c, id) || { name: id }).name).join(' or '))}</td><td>${esc(d.text)}</td><td>${esc(Object.keys(d.options).map(k => k + ' → ' + (catById(c, d.options[k]) || { name: '' }).name).join(', '))}</td></tr>`).join('')}</tbody></table></div></section>
+
+  <section class="card section" id="rules"><header><h2>Priority rules and SLAs</h2><span class="badge existing">Existing, unchanged</span>
+    <p>Run in code after the model, from the repair category, the answers and the resident record. The highest priority that applies wins. The model never sets priority.</p></header>
+    <div class="tw"><table><thead><tr><th>On</th><th>Rule</th><th>Applies when</th><th>Sets priority</th></tr></thead><tbody>
+    ${c.rules.map((r, i) => `<tr><td>${r.kind === 'default' ? '<span class="muted small">Always</span>' : `<input type="checkbox" class="switch" data-type="bool" data-path="rules.${i}.enabled" aria-label="Rule ${r.id} on">`}</td>
+      <td><span class="mono"><b>${esc(r.id)}</b></span> ${esc(r.text)}${r.flag ? ` <span class="flag info">${esc(r.flag)}</span>` : ''}</td><td>${esc(when(c, r))}</td>
+      <td>${r.kind === 'default' ? '<span class="muted small">Category default</span>' : sel(`rules.${i}.priority`, pair(PRIOS))}</td></tr>`).join('')}</tbody></table></div>
+    <h3>SLAs</h3>
+    <div class="fieldrow">${PRIOS.map(p => `<div class="field"><label for="sla${p}">${p}: attend within, in hours</label><input type="number" min="1" id="sla${p}" data-type="number" data-path="priorities.${p}.hours"><span class="hint" id="slaH${p}">${esc(fmtHours(c.priorities[p].hours))}</span></div>`).join('')}</div></section>
+
+  <section class="card section" id="esc"><header><h2>Escalation to the repairs team</h2><span class="badge new">New for Smart Triage</span>
+    <p>Human in the loop. The job is always raised and the resident is never blocked. When a rule applies, the work order carries the flag and the repairs team reviews it.</p></header>
+    <div class="fieldrow">
+      <div class="field"><label for="conf">Confidence threshold, %</label><input type="number" min="0" max="100" id="conf" data-type="pct" data-path="escalation.confidence"><span class="hint">Below this, the model asks for more detail, then escalates</span></div>
+      <div class="field"><label for="asks">Times to ask before flagging</label><input type="number" min="1" max="5" id="asks" data-type="number" data-path="escalation.maxAsks"><span class="hint">Then the job is raised with the gap flagged</span></div>
+    </div>
+    <div class="tw"><table><thead><tr><th>On</th><th>Flag</th><th>When</th><th>Then</th></tr></thead><tbody>
+    ${c.escalation.rules.map((r, i) => `<tr><td><input type="checkbox" data-type="bool" data-path="escalation.rules.${i}.enabled" aria-label="${esc(r.flag)} on"></td><td>${UI.flag(r.flag)}</td><td>${esc(r.text)}</td><td>${esc(r.action)}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
+ADMIN.page({ root: 'form', load: loadClient, render: render,
+  save: d => STORE.set('client', d), reset: () => STORE.clear('client'), isEdited: () => !!STORE.get('client'),
+  onInput: (d, el) => { const m = el.dataset.path.match(/^priorities\.(\w+)\.hours$/); if (m) document.getElementById('slaH' + m[1]).textContent = fmtHours(d.priorities[m[1]].hours); },
+  actions: {
+    addQ: d => { let n = 1; while (d.questions.some(q => q.field === 'client_q' + n)) n++; d.questions.push({ field: 'client_q' + n, scope: 'general', text: 'New question', why: '', options: ['Yes', 'No'] }); },
+    rmQ: (d, b) => { d.questions.splice(+b.dataset.i, 1); }
+  } });
+}
+</script>
+</body>
+</html>

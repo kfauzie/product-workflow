@@ -1,181 +1,168 @@
-// Mock landlord configuration and the rules behind both prototypes (tenant app and agent assist).
-// SYNTHETIC: invented problems, SOR codes and rules. The keyword matcher stands in for a language model.
-// sync.js copies this file into both HTML files, so the same rules sit behind every channel.
-var REPAIRS = (function () {
-  var PRIORITY = {
-    Routine:   { rank: 0, hours: 28 * 24, label: 'Routine',   window: 'within 28 days' },
-    Urgent:    { rank: 1, hours: 7 * 24,  label: 'Urgent',    window: 'within 7 days' },
-    Emergency: { rank: 2, hours: 24,      label: 'Emergency', window: 'within 24 hours' }
-  };
+// Smart Triage: the client's configuration and the platform defaults.
+// SYNTHETIC: an invented client, tree, SOR codes and rules. Plain data, so Client admin and Superadmin can edit and save it.
+var CONFIG_VERSION = 3;
 
-  // Who can come: each trade has its own icon and colour, used wherever a trade is shown.
-  var TRADES = {
-    'Plumber':                 { icon: '\uD83D\uDD27', color: '#2F6DB5' },
-    'Electrician':             { icon: '\u26A1',       color: '#B7791F' },
-    'Roofer':                  { icon: '\uD83C\uDFE0', color: '#8B5E3C' },
-    'Gas engineer':            { icon: '\uD83D\uDD25', color: '#A23B72' },
-    'Damp and mould surveyor': { icon: '\uD83D\uDD0D', color: '#2E7D6B' },
-    'Plasterer':               { icon: '\uD83E\uDDF1', color: '#5E5FA8' }
-  };
-
-  // Each problem is a tile at the end of the landlord's tree. Signals are what the mock AI matches on.
-  var PROBLEMS = [
-    { id: 'tap_dripping', name: 'Tap dripping', path: ['Tap', 'Mixer tap', 'Tap dripping'],
-      service: 'Tap installation', category: 'Plumbing', trade: 'Plumber',
+var DEFAULT_CLIENT = {
+  name: 'Northgate Homes',
+  // Existing setup, carried over unchanged: priorities and SLAs.
+  priorities: {
+    Routine:   { rank: 0, hours: 672 },
+    Urgent:    { rank: 1, hours: 168 },
+    Emergency: { rank: 2, hours: 24 }
+  },
+  trades: {
+    'Plumber':             { icon: 'wrench', color: '#2563EB' },
+    'Electrician':         { icon: 'bolt',   color: '#B45309' },
+    'Roofer':              { icon: 'roof',   color: '#7C5A3A' },
+    'Gas engineer':        { icon: 'flame',  color: '#BE185D' },
+    'Damp and mould team': { icon: 'drop',   color: '#0F766E' },
+    'Repairs team':        { icon: 'team',   color: '#475569' }
+  },
+  // Repair categories, each mapped to a leaf of the client's existing diagnostic tree.
+  categories: [
+    { id: 'tap_dripping', name: 'Tap dripping', path: ['Tap', 'Mixer tap', 'Tap dripping'], service: 'Tap installation', category: 'Plumbing', trade: 'Plumber',
       sor: { code: '631011', text: 'Rewasher or renew cartridge to mixer tap' }, priority: 'Routine',
-      signals: [['\\btaps?\\b', 3], ['drip\\w*', 3], ['handle', 1], ['stiff', 1], ['mixer', 1]],
-      diy: { title: 'Try this first',
-        steps: ['Turn the tap off firmly, without forcing it.',
-                'If it still drips, find the small valve on the pipe under the sink. Turn the slot a quarter turn with a flat screwdriver to stop the water to the tap.',
-                'This stops the drip until a plumber visits. It does not fix it.'] },
-      questions: [
-        { id: 'make', text: 'What make is the tap?', why: 'So the plumber brings the right parts', options: ['Bristan', 'Grohe', 'Franke', 'Other', "Don't know"] },
-        { id: 'leak_floor', text: 'Is water leaking under the sink or onto the floor?', why: 'This changes how soon we come', options: ['Yes', 'No'],
-          floor: { answer: 'Yes', priority: 'Urgent', reason: 'Water leaking under the sink or onto the floor' } }
-      ] },
-    { id: 'leak_under_sink', name: 'Leak under sink', path: ['Sink', 'Pipes', 'Leak under sink'],
-      service: 'Waste and supply pipes', category: 'Plumbing', trade: 'Plumber',
-      sor: { code: '631205', text: 'Trace and repair leak to waste or supply pipe under sink' }, priority: 'Urgent',
-      signals: [['\\bsink\\b', 3], ['\\bleak\\w*', 2], ['\\bpipes?\\b', 2], ['kitchen', 1], ['drip\\w*', 1], ['cupboard', 1]],
-      questions: [] },
-    { id: 'extractor_fan', name: 'Extractor fan not working', path: ['Bathroom', 'Extractor fan', 'Fan not working'],
-      service: 'Ventilation', category: 'Electrical', trade: 'Electrician',
+      diy: { on: true, title: 'Try this before we book an operative', steps: ['Turn the tap off firmly, without forcing the handle.', 'Find the small valve on the pipe under the sink and turn the slot a quarter turn to stop the water to the tap.', 'This stops the drip until the plumber visits. It does not fix the tap.'] } },
+    { id: 'extractor_fan', name: 'Extractor fan not working', path: ['Bathroom', 'Extractor fan', 'Fan not working'], service: 'Ventilation', category: 'Electrical', trade: 'Electrician',
       sor: { code: '703417', text: 'Repair or renew bathroom extractor fan, up to 150 mm' }, priority: 'Routine',
-      signals: [['\\bfan\\b', 3], ['extractor', 3], ['bathroom', 1], ['stopped|not working|broken', 1], ['steam', 1]],
-      diy: { title: 'Try this first',
-        steps: ['Check the fan switch outside the bathroom (a small switch near the door frame) is on.',
-                'If the fan runs with the light, switch the light on and wait one minute.'] },
-      questions: [
-        { id: 'noise', text: 'Does the fan make any sound when it should be on?', why: 'So the electrician knows whether to bring a new motor', options: ['Yes, a hum or rattle', 'No sound at all'] }
-      ] },
-    { id: 'roof_leak', name: 'Roof leak', path: ['Roof', 'Leak', 'Water coming through ceiling'],
-      service: 'Roof repairs', category: 'Roofing', trade: 'Roofer',
-      sor: { code: '205113', text: 'Trace and repair roof leak, pitched roof, up to 2 m²' }, priority: 'Urgent',
-      signals: [['heavy rain|\\brain\\w*', 3], ['\\broof\\b', 3], ['ceiling', 1], ['stain\\w*', 1], ['\\bloft\\b', 1]],
-      questions: [
-        { id: 'bulging', text: 'Is the ceiling bulging or near a light?', why: 'Decides whether it is an emergency', options: ['Yes', 'No'],
-          floor: { answer: 'Yes', priority: 'Emergency', reason: 'Ceiling bulging or water near a light' } },
-        { id: 'plaster', text: 'Is the ceiling plaster cracked or coming away?', why: 'Decides whether a plasterer is needed after the roofer', options: ['Yes', 'No'],
-          adds: { answer: 'Yes', trade: 'Plasterer', sor: { code: '307126', text: 'Hack off and replaster ceiling, up to 4 m\u00B2' }, priority: 'Routine', note: 'Booked after the roofer has fixed the leak' },
-          prefill: { pattern: "plaster\\w*\\W+(is |'s |s )?(cracked|coming|falling|damaged)|ceiling\\W+(is |'s )?(cracked|coming down)", answer: 'Yes' } }
-      ] },
-    { id: 'leak_above', name: 'Leak from flat above', path: ['Walls and ceilings', 'Leak', 'Leak from flat above'],
-      service: 'Leak investigation', category: 'Plumbing', trade: 'Plumber',
-      sor: { code: '631302', text: 'Trace leak from flat above and make safe' }, priority: 'Urgent',
-      signals: [['ceiling', 2], ['stain\\w*', 1], ['upstairs|flat above', 3], ['drip\\w*', 1]],
-      questions: [] },
-    { id: 'damp_mould', name: 'Damp and mould', path: ['Walls and ceilings', 'Damp or mould', 'Mould on walls or ceiling'],
-      service: 'Damp and mould', category: 'Damp and mould', trade: 'Damp and mould surveyor', team: 'Damp and mould team', compliance: "Awaab's Law",
-      sor: { code: '490012', text: 'Damp and mould inspection by surveyor' }, priority: 'Urgent',
-      signals: [['\\bmou?ld\\w*', 3], ['\\bdamp\\w*', 3], ['\\bblack\\b', 1], ['condensation', 2], ['\\bfan\\b', 2], ['bathroom', 1]],
-      questions: [
-        { id: 'health', text: 'Is a child, or anyone with a health condition, affected?', why: "Awaab's Law: this changes how soon we must act", options: ['Yes', 'No'],
-          floor: { answer: 'Yes', priority: 'Emergency', reason: "Damp or mould affecting a child or someone with a health condition (Awaab's Law)" },
-          prefill: { pattern: '\\b(son|daughter|boy|girl|baby|child|kids?|toddler|asthma|cough\\w*|copd|pregnan\\w*)\\b', answer: 'Yes' } }
-      ] },
-    { id: 'no_heating', name: 'No heating or hot water', path: ['Heating', 'Boiler', 'No heating or hot water'],
-      service: 'Boiler and heating', category: 'Gas', trade: 'Gas engineer',
-      sor: { code: '812044', text: 'Gas boiler breakdown: diagnose and repair' }, priority: 'Urgent',
-      signals: [['heating', 3], ['hot water', 3], ['boiler', 2], ['radiators?', 1], ['\\bcold\\b', 1]],
-      questions: [
-        { id: 'error', text: 'Is there a code or a red light on the boiler?', why: 'So the engineer brings the right part', options: ['Yes', 'No', "Can't see the boiler"] }
-      ] }
-    ,
-    { id: 'gas_smell', name: 'Smell of gas', path: ['Heating', 'Gas', 'Smell of gas'],
-      service: 'Gas safety', category: 'Gas', trade: 'Gas engineer', compliance: 'Gas safety',
-      sor: { code: '812007', text: 'Attend reported gas escape, make safe and test' }, priority: 'Emergency',
-      signals: [['smell\\w*( of)? gas|gas smell', 8], ['cooker|hob|meter', 1]],
-      safety: { title: 'Leave your home and call the gas emergency line now', phone: '0800 111 999',
-        steps: ["Don't use light switches, plugs or anything with a flame.", 'Open doors and windows.', 'Turn the gas off at the meter if you can do it safely.', 'Go outside and call 0800 111 999. The line is free and open all day and night.'] },
-      questions: [] }
-  ];
-
-  // A deciding question separates two close matches. Effects add to each problem's score.
-  var DECIDERS = [
-    { id: 'flat_above', pair: ['roof_leak', 'leak_above'], text: 'Is there a flat above you?', why: 'Decides the trade: roofer or plumber',
-      options: ['Yes', 'No'], effects: { Yes: { leak_above: 5, roof_leak: -5 }, No: { roof_leak: 5, leak_above: -5 } },
-      fromRecord: function (rec) { return rec && rec.topFloor ? { answer: 'No', source: 'Property record: ' + rec.floorText } : null; } },
-    { id: 'tap_or_pipe', pair: ['tap_dripping', 'leak_under_sink'], text: 'Where is the water coming from?', why: 'Decides the job: a new washer or a pipe repair',
-      options: ['The tap itself', 'Under the sink'], effects: { 'The tap itself': { tap_dripping: 5, leak_under_sink: -5 }, 'Under the sink': { leak_under_sink: 5, tap_dripping: -5 } } },
-    { id: 'bathroom_mould', pair: ['extractor_fan', 'damp_mould'], text: 'Is there any damp or mould in the bathroom?', why: 'Decides the trade: electrician or damp and mould team',
-      options: ['Yes', 'No'], effects: { Yes: { damp_mould: 4 }, No: { damp_mould: -10 } } }
-  ];
-
-  // Vulnerability: the AI spots cues, the agent asks, the answers feed a code rule.
-  var VULNERABILITY = {
-    cues: [['blanket', "Said they're managing with a blanket"], ["i'm alright|i'm fine|don't want to be a bother", 'Plays the problem down'],
-           ['on my own|by myself|live alone', 'Mentions living alone'], ['\\bcold\\b|freezing', 'Says it is cold']],
-    questions: [{ id: 'age75', text: 'Ask their age', label: 'Aged 75 or over' },
-                { id: 'alone', text: "Ask who's at home", label: 'Lives alone' },
-                { id: 'health', text: 'Ask about health conditions', label: 'Health condition made worse by cold' }],
-    rule: { problems: ['no_heating'], priority: 'Emergency', reason: 'No heating or hot water and a vulnerable resident' }
-  };
-
-  // confident: score and lead needed to show one match. minimum: below this, nothing matched.
-  // vagueWords: an unmatched description shorter than this asks for more detail once, rather than going to a person.
-  var MATCH = { confident: 4, gap: 3, minimum: 2, vagueWords: 7 };
-  function isPair(a, b) { return DECIDERS.some(function (d) { return d.pair.indexOf(a) > -1 && d.pair.indexOf(b) > -1; }); }
-
-  function byId(id) { for (var i = 0; i < PROBLEMS.length; i++) if (PROBLEMS[i].id === id) return PROBLEMS[i]; return null; }
-
-  // Mock AI: score every tile on the words used, plus any deciding answers.
-  function match(text, deciderAnswers) {
-    var t = (text || '').toLowerCase(), adj = {};
-    DECIDERS.forEach(function (d) { var a = deciderAnswers && deciderAnswers[d.id]; if (a && d.effects[a]) for (var k in d.effects[a]) adj[k] = (adj[k] || 0) + d.effects[a][k]; });
-    var scored = PROBLEMS.map(function (p) {
-      var s = 0, hits = [];
-      p.signals.forEach(function (sg) { var m = t.match(new RegExp(sg[0], 'i')); if (m) { s += sg[1]; hits.push(m[0]); } });
-      return { id: p.id, score: s + (adj[p.id] || 0), words: s, hits: hits };
-    }).filter(function (x) { return x.words > 0 && x.score > 0; }).sort(function (a, b) { return b.score - a.score; });
-    var top = scored[0], second = scored[1];
-    var words = t.split(/\s+/).filter(Boolean).length;
-    var safety = scored.filter(function (x) { return byId(x.id).safety && x.score >= MATCH.minimum; })[0];
-    // Two or more separate problems: each strong on its own, and not two readings of the same problem.
-    var issues = [];
-    scored.forEach(function (x) { if (x.score >= MATCH.confident && issues.every(function (y) { return !isPair(x.id, y.id); })) issues.push(x); });
-    var state = safety ? 'safety'
-      : !top || top.score < MATCH.minimum ? (words < MATCH.vagueWords ? 'vague' : 'none')
-      : issues.length > 1 ? 'multiple'
-      : (top.score >= MATCH.confident && (!second || top.score - second.score >= MATCH.gap)) ? 'confident' : 'unsure';
-    if (state === 'safety') scored = [safety].concat(scored.filter(function (x) { return x !== safety; }));
-    var decider = null;
-    if (state === 'unsure' && second) DECIDERS.forEach(function (d) {
-      if (!decider && d.pair.indexOf(top.id) > -1 && d.pair.indexOf(second.id) > -1 && !(deciderAnswers && deciderAnswers[d.id])) decider = d; });
-    return { state: state, ranked: scored.slice(0, 2), decider: decider, issues: state === 'multiple' ? issues.slice(0, 3) : [] };
+      diy: { on: true, title: 'Try this before we book an operative', steps: ['Check the fan isolator switch, a small switch near the bathroom door frame, is on.', 'If the fan runs with the light, switch the light on and wait one minute.'] } },
+    { id: 'roof_leak', name: 'Roof leak', path: ['Roof', 'Leak', 'Water coming through ceiling'], service: 'Roof repairs', category: 'Roofing', trade: 'Roofer',
+      sor: { code: '205113', text: 'Trace and repair roof leak, pitched roof, up to 2 m²' }, priority: 'Urgent' },
+    { id: 'leak_above', name: 'Leak from flat above', path: ['Walls and ceilings', 'Leak', 'Leak from flat above'], service: 'Leak investigation', category: 'Plumbing', trade: 'Plumber',
+      sor: { code: '631302', text: 'Trace leak from flat above and make safe' }, priority: 'Urgent' },
+    { id: 'damp_mould', name: 'Damp and mould', path: ['Walls and ceilings', 'Damp or mould', 'Mould on walls or ceiling'], service: 'Damp and mould', category: 'Damp and mould', trade: 'Damp and mould team',
+      sor: { code: '490012', text: 'Damp and mould inspection by surveyor' }, priority: 'Urgent', compliance: "Awaab's Law" },
+    { id: 'no_heating', name: 'No heating or hot water', path: ['Heating', 'Boiler', 'No heating or hot water'], service: 'Boiler and heating', category: 'Gas', trade: 'Gas engineer',
+      sor: { code: '812044', text: 'Gas boiler breakdown: diagnose and repair' }, priority: 'Urgent' },
+    { id: 'gas_smell', name: 'Smell of gas', path: ['Heating', 'Gas', 'Smell of gas'], service: 'Gas safety', category: 'Gas', trade: 'Gas engineer',
+      sor: { code: '812007', text: 'Attend reported gas escape, make safe and test' }, priority: 'Emergency', safety: true },
+    { id: 'toilet_running', name: 'Toilet keeps running', path: ['Toilet', 'Cistern', 'Keeps running after flush'], service: 'Toilet and cistern', category: 'Plumbing', trade: 'Plumber',
+      sor: { code: '631118', text: 'Renew fill valve or flush valve to cistern' }, priority: 'Routine' },
+    { id: 'power_trip', name: 'No power to some sockets or lights', path: ['Electrics', 'Power', 'Some sockets or lights off'], service: 'Electrical faults', category: 'Electrical', trade: 'Electrician',
+      sor: { code: '703102', text: 'Trace and repair electrical fault, one circuit' }, priority: 'Urgent',
+      diy: { on: true, title: 'Try this before we book an operative', steps: ['Find your fuse box, also called the consumer unit, usually near the front door.', 'Look for a switch pointing down. Unplug everything on that circuit, then push the switch back up.', 'If it stays up, plug things back in one at a time. If it trips again, stop and tell us.'] } },
+    { id: 'other', name: 'Other', path: ['Other', 'Not in the diagnostic tree'], service: 'Repairs team triage', category: 'Other', trade: 'Repairs team',
+      sor: null, priority: 'Routine', other: true }
+  ],
+  // The client's own follow-up questions, on top of the platform defaults. Scope: 'general' or a list of repair categories.
+  questions: [
+    { field: 'access', scope: 'general', text: 'When can an operative get in?', why: 'So the job is booked when someone is home', options: ['Weekday mornings', 'Weekday afternoons', 'Any time'] },
+    { field: 'make', scope: ['tap_dripping'], text: 'What make is the tap?', why: 'So the plumber brings the right cartridge', options: ['Bristan', 'Grohe', 'Franke', 'Other'] },
+    { field: 'fan_noise', scope: ['extractor_fan'], text: 'Does the fan make any sound when it should be on?', why: 'Tells the electrician whether to bring a new motor', options: ['Yes, a hum or rattle', 'No sound at all'] },
+    { field: 'boiler_code', scope: ['no_heating'], text: 'Is there a code or a red light on the boiler?', why: 'So the engineer brings the right part', options: ['Yes', 'No', "Can't see the boiler"] }
+  ],
+  // Priority rules: the client's existing rules, run by code after the model. The highest priority that applies wins.
+  rules: [
+    { id: 'P1', kind: 'default', text: 'Default priority for the repair category', enabled: true },
+    { id: 'P2', text: 'Water leaking onto the floor', categories: ['tap_dripping'], field: 'leak_floor', equals: 'Yes', priority: 'Urgent', enabled: true },
+    { id: 'P3', text: 'Ceiling bulging or water near a light', categories: ['roof_leak', 'leak_above'], field: 'bulging', equals: 'Yes', priority: 'Emergency', enabled: true },
+    { id: 'P4', text: "Damp or mould affecting a child or someone with a health condition (Awaab's Law)", categories: ['damp_mould'], field: 'health', equals: 'Yes', priority: 'Emergency', enabled: true },
+    { id: 'P5', text: 'No heating or hot water and the resident record shows a vulnerability', categories: ['no_heating'], record: 'vulnerable', priority: 'Emergency', flag: 'Vulnerable resident', enabled: true }
+  ],
+  // Escalation to the client's repairs team. The job is always raised; the resident is never blocked.
+  escalation: {
+    confidence: 0.6,
+    maxAsks: 2,
+    rules: [
+      { id: 'E1', flag: 'Hazard', text: 'The model reports a possible hazard', action: 'Repairs team reviews the job', enabled: true },
+      { id: 'E2', flag: 'Low confidence', text: 'Repair category confidence below the threshold', action: 'Raised on the best match; repairs team checks the category', enabled: true },
+      { id: 'E3', flag: 'Missing details', text: 'A required detail is still missing after asking the maximum number of times', action: 'Raised with the gaps flagged; repairs team follows up', enabled: true },
+      { id: 'E4', flag: 'Other', text: 'No repair category fits', action: 'Logged as Other; repairs team sets the category', enabled: true },
+      { id: 'E5', flag: 'Gas safety', text: 'Safety-critical: smell of gas', action: 'Safety advice shown at once; repairs team alerted', enabled: true }
+    ]
   }
+};
 
-  function vulnerabilityCues(text) {
-    var t = (text || '').toLowerCase();
-    return VULNERABILITY.cues.filter(function (c) { return new RegExp(c[0]).test(t); }).map(function (c) { return c[1]; });
-  }
+var DEFAULT_PLATFORM = {
+  // Platform default questions. Scope: 'general' or a list of repair categories. A hazard marks an answer the model reports as a hazard signal.
+  questions: [
+    { field: 'clarify', scope: 'general', free: true, optional: true, text: 'Can you tell me a bit more? What can you see, hear or smell?', why: 'Asked when the repair category is unclear' },
+    { field: 'room', scope: ['tap_dripping', 'roof_leak', 'leak_above', 'damp_mould'], text: 'Which room is it in?', why: 'So the operative goes to the right place', options: ['Kitchen', 'Bathroom', 'Bedroom', 'Living room', 'Hallway'] },
+    { field: 'leak_floor', scope: ['tap_dripping'], text: 'Is water leaking onto the floor or into a cupboard?', why: 'Can change how soon someone comes', options: ['Yes', 'No'] },
+    { field: 'bulging', scope: ['roof_leak', 'leak_above'], text: 'Is the ceiling bulging, or is water near a light?', why: 'A safety check for any leak through a ceiling', options: ['Yes', 'No'],
+      hazard: { equals: 'Yes', text: 'Ceiling bulging or water near a light' } },
+    { field: 'health', scope: ['damp_mould'], text: 'Is a child, or anyone with a health condition, affected?', why: "Awaab's Law: changes how soon the client must act", options: ['Yes', 'No'],
+      hazard: { equals: 'Yes', text: 'Damp or mould affecting a child or someone with a health condition' } },
+    { field: 'overflow', scope: ['toilet_running'], text: 'Is water running out of an overflow pipe outside?', why: 'Tells the plumber which valve to bring', options: ['Yes', 'No'] },
+    { field: 'whole_home', scope: ['power_trip'], text: 'Is the power off in the whole home, or only part of it?', why: 'Whole-home outages go to the network operator', options: ['Whole home', 'Only part of it'] }
+  ],
+  // One question that tells two close repair categories apart.
+  disambiguation: [
+    { field: 'flat_above', pair: ['roof_leak', 'leak_above'], text: 'Is there a flat above you?', why: 'Tells a roof leak from a leak from the flat above', options: { Yes: 'leak_above', No: 'roof_leak' } }
+  ],
+  model: { live: false, endpoint: '/api/triage', modelId: 'claude-sonnet-5-5' },
+  prompt: [
+    'You are Smart Triage, the repair triage assistant for {{client_name}}. A resident, or a call-centre agent acting for them, describes a repair. You read the description, any photo and the resident record, and map the repair to the client\'s own diagnostic tree.',
+    '',
+    'Rules',
+    '- Choose exactly one repair category id from the list below, or "other" if none fits. Never invent a category.',
+    '- Give a confidence from 0 to 1. If a second category is close, return it in alternatives so one question can tell them apart.',
+    '- Report hazard signals: smell of gas, water near electrics, a bulging ceiling, damp or mould affecting a child or someone with a health condition. Mark gas as safety-critical.',
+    '- Read any detail already given, in the words or the photo, so it is not asked again. From a photo, list the parts you can identify.',
+    '- List the required details that are still missing, using the field names below.',
+    '- Never set priority, SLA or SOR code. The client\'s rules set those after you.',
+    '',
+    'Repair categories (the client\'s diagnostic tree)',
+    '{{categories}}',
+    '',
+    'Required details, by repair category (platform defaults and the client\'s own questions)',
+    '{{questions}}',
+    '',
+    'Resident record',
+    '{{record}}',
+    '',
+    'Description: {{description}}',
+    'Photo: {{photo}}',
+    'Answers so far: {{answers}}',
+    '',
+    'Reply with JSON only, in this shape:',
+    '{{schema}}'
+  ].join('\n')
+};
 
-  // Code, not AI: priority = the highest of the default and every floor that applies. Nothing lowers it.
-  function triage(problemId, answers, vulnerable, reportedAt) {
-    var p = byId(problemId), prio = p.priority, reasons = [];
-    p.questions.forEach(function (q) {
-      if (q.floor && answers && answers[q.id] === q.floor.answer && PRIORITY[q.floor.priority].rank > PRIORITY[prio].rank) { prio = q.floor.priority; reasons.push(q.floor.reason); }
-    });
-    if (vulnerable && VULNERABILITY.rule.problems.indexOf(problemId) > -1 && PRIORITY[VULNERABILITY.rule.priority].rank > PRIORITY[prio].rank) {
-      prio = VULNERABILITY.rule.priority; reasons.push(VULNERABILITY.rule.reason); }
-    var hazard = reasons.length > 0 || !!p.safety;
-    var due = reportedAt ? addHours(reportedAt, PRIORITY[prio].hours) : null;
-    var visits = [{ trade: p.trade, sor: p.sor, priority: prio, due: due }];
-    p.questions.forEach(function (q) { if (q.adds && answers && answers[q.id] === q.adds.answer) visits.push({ trade: q.adds.trade, sor: q.adds.sor, priority: q.adds.priority, due: null, note: q.adds.note, reason: q.text.replace(/\?$/, '') + ': ' + q.adds.answer }); });
-    return { problem: p, priority: prio, defaultPriority: p.priority, raised: prio !== p.priority, reasons: reasons, due: due, visits: visits,
-      highRisk: prio === 'Emergency', compliance: p.compliance || null,
-      toPerson: hazard, contactBy: hazard && reportedAt ? addHours(reportedAt, 24) : null };
-  }
+// The interface every model answers to: scripted responses, the keyword stand-in and a live LLM.
+var RESPONSE_SCHEMA = {
+  category: { id: 'repair category id, or "other"', confidence: '0 to 1' },
+  alternatives: [{ id: 'repair category id', confidence: '0 to 1' }],
+  hazards: [{ text: 'what was seen or said', safety: 'true if safety-critical' }],
+  extracted: { field: 'value read from the words, the photo or the record' },
+  photo: { parts: ['part identified in the photo'] },
+  missing: ['required field still missing']
+};
 
-  function addHours(d, h) { return new Date(d.getTime() + h * 3600 * 1000); }
-  function addWorkingDays(d, n) { var r = new Date(d.getTime()); while (n > 0) { r.setDate(r.getDate() + 1); var w = r.getDay(); if (w !== 0 && w !== 6) n--; } return r; }
-  var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  function pad(n) { return (n < 10 ? '0' : '') + n; }
-  function fmtDate(d, withTime) { var s = DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(); return withTime ? s + ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) : s; }
+var STORE = {
+  get: function (k) { try { var v = JSON.parse(localStorage.getItem('smartTriage.' + k)); return v && v.v === CONFIG_VERSION ? v.data : null; } catch (e) { return null; } },
+  set: function (k, data) { try { localStorage.setItem('smartTriage.' + k, JSON.stringify({ v: CONFIG_VERSION, data: data })); } catch (e) {} },
+  clear: function (k) { try { localStorage.removeItem('smartTriage.' + k); } catch (e) {} }
+};
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+function loadClient() { return STORE.get('client') || clone(DEFAULT_CLIENT); }
+function loadPlatform() { return STORE.get('platform') || clone(DEFAULT_PLATFORM); }
 
-  // Nothing fits: a repairs advisor contacts the tenant within this many working days.
-  var NO_MATCH_DAYS = 2;
+// Helpers shared by the model, the engine and the pages.
+function catById(client, id) { for (var i = 0; i < client.categories.length; i++) if (client.categories[i].id === id) return client.categories[i]; return null; }
+function inScope(q, catId) { return q.scope === 'general' || (q.scope || []).indexOf(catId) > -1; }
+// All follow-up questions for a repair category: platform defaults first, then the client's own.
+function questionsFor(catId, client, platform) {
+  return platform.questions.map(function (q) { return Object.assign({ source: 'Platform default' }, q); })
+    .concat(client.questions.map(function (q) { return Object.assign({ source: 'Client' }, q); }))
+    .filter(function (q) { return inScope(q, catId); });
+}
+function requiredFields(catId, client, platform) {
+  var c = catById(client, catId); if (!c || c.safety) return [];
+  var seen = {}, qs = questionsFor(catId, client, platform);
+  // Questions about the repair first, general ones (such as access) last.
+  qs = qs.filter(function (q) { return q.scope !== 'general'; }).concat(qs.filter(function (q) { return q.scope === 'general'; }));
+  return qs.filter(function (q) { if (q.optional || seen[q.field]) return false; seen[q.field] = 1; return true; }).map(function (q) { return q.field; });
+}
+function questionByField(field, catId, client, platform) {
+  var all = platform.questions.map(function (q) { return Object.assign({ source: 'Platform default' }, q); }).concat(client.questions.map(function (q) { return Object.assign({ source: 'Client' }, q); }));
+  return all.filter(function (q) { return q.field === field && (!catId || inScope(q, catId)); })[0] || all.filter(function (q) { return q.field === field; })[0] || null;
+}
+function isGeneralField(field, client, platform) { var q = questionByField(field, null, client, platform); return !!q && q.scope === 'general'; }
 
-  return { TRADES: TRADES, isPair: isPair, PRIORITY: PRIORITY, PROBLEMS: PROBLEMS, DECIDERS: DECIDERS, VULNERABILITY: VULNERABILITY, MATCH: MATCH, NO_MATCH_DAYS: NO_MATCH_DAYS,
-    byId: byId, match: match, triage: triage, vulnerabilityCues: vulnerabilityCues, addHours: addHours, addWorkingDays: addWorkingDays, fmtDate: fmtDate };
-})();
-if (typeof module !== 'undefined') module.exports = REPAIRS;
+function addHours(d, h) { return new Date(d.getTime() + h * 3600 * 1000); }
+var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function pad2(n) { return (n < 10 ? '0' : '') + n; }
+function fmtDate(d, withTime) { var s = DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(); return withTime ? s + ', ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) : s; }
+function fmtHours(h) { return h % 24 === 0 ? (h / 24 === 1 ? '24 hours' : h / 24 + ' days') : h + ' hours'; }

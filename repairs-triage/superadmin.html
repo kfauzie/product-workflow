@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Triage superadmin</title>
+<meta name="claude:search" content="The platform superadmin page of a repair triage demo: an editable prompt template for the language model, a live preview of the assembled prompt for any sample scenario, the response contract every model answers to, the live model connection and the platform default follow-up questions.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg></span><span>Smart Triage</span></a>
+  <nav><a href="index.html">Demo</a><a href="admin.html">Client admin</a><a class="on" href="superadmin.html">Superadmin</a></nav>
+  <span class="tag">Platform settings, every client</span>
+</header>
+<main class="adminwrap">
+  <header>
+    <h1>Superadmin: the model</h1>
+    <p>Platform settings that apply to every client. The prompt below is the one sent on every turn: the demo builds it for each model call (open "Prompt" under Model calls), and once a live model is connected, this exact text goes to it.</p>
+    <nav class="toc" aria-label="Sections"><a href="#prompt">Model prompt</a><a href="#contract">Response contract</a><a href="#conn">Live model</a><a href="#defaults">Platform default questions</a></nav>
+  </header>
+  <div id="form" style="display:flex;flex-direction:column;gap:18px"></div>
+</main>
+<div class="savebar" id="savebar"><span id="saveState"></span><button class="btn ghost" id="reset">Reset to current setup</button><button class="btn ghost" id="discard">Discard</button><button class="btn" id="save">Save</button></div>
+
+<script src="config.js"></script>
+<script src="model.js"></script>
+<script src="scenarios.js"></script>
+<script src="engine.js"></script>
+<script src="ui.js"></script>
+<script src="admin.js"></script>
+<script>
+{
+const esc = UI.esc, C = loadClient();
+const PH = [['client_name', "The client's name"], ['categories', 'Repair categories and their tree paths'], ['questions', 'Required details per category'], ['record', 'The resident record'],
+  ['description', 'What the resident or agent typed'], ['photo', 'The photo, if any'], ['answers', 'Answers so far'], ['schema', 'The response contract']];
+let previewId = 's1';
+function preview(p) {
+  const sc = scenarioById(previewId), job = ENGINE.startScenario(sc, sc.variants ? 0 : -1, C, p);
+  return MODEL.buildPrompt({ turn: 1, text: job.text, photo: job.photo, record: job.record, answers: {}, client: C, platform: p });
+}
+function render(p) {
+  return `
+  <section class="card section" id="prompt"><header><h2>Model prompt</h2><span class="badge new">Editable</span>
+    <p>The template for every model call. Placeholders in double braces are filled in each turn from the client's config and the conversation. The rule that the model never sets priority, SLA or SOR stays in the prompt, and the engine enforces it too: the response has no field for them.</p></header>
+    <div class="chipline">${PH.map(x => `<span title="${esc(x[1])}"><code>{{${x[0]}}}</code> <span class="muted small">${esc(x[1])}</span></span>`).join('')}</div>
+    <textarea class="prompt" id="promptText" data-path="prompt" spellcheck="false" aria-label="Model prompt template"></textarea>
+    <div class="fieldrow" style="align-items:flex-end"><div class="field"><label for="previewSel">Preview the assembled prompt for</label>
+      <select id="previewSel">${SCENARIOS.map(s => `<option value="${s.id}"${s.id === previewId ? ' selected' : ''}>${s.n}. ${esc(s.title)}</option>`).join('')}</select></div>
+      <span class="muted small">First turn, with the client's current config</span></div>
+    <pre class="code" id="preview"></pre></section>
+
+  <section class="card section" id="contract"><header><h2>Response contract</h2><span class="badge existing">Fixed interface</span>
+    <p>Every model answers in this shape: the scripted responses behind the sample scenarios, the keyword stand-in in manual mode, and a live LLM. So swapping in the live model changes nothing else. There is no priority field.</p></header>
+    <pre class="code">${esc(JSON.stringify(RESPONSE_SCHEMA, null, 2))}</pre></section>
+
+  <section class="card section" id="conn"><header><h2>Live model</h2><span class="badge new">Not connected</span>
+    <p>The browser never holds an API key. When on, manual mode posts the prompt to the platform's own endpoint, which calls the LLM and returns the JSON above. Sample scenarios always use scripted responses, so a live demo never surprises.</p></header>
+    <label class="switch"><input type="checkbox" data-type="bool" data-path="model.live" id="liveOn"> Use the live model in manual mode</label>
+    <div class="fieldrow">
+      <div class="field"><label for="endpoint">Endpoint</label><input type="text" id="endpoint" data-path="model.endpoint" style="width:280px"></div>
+      <div class="field"><label for="modelId">Model</label><input type="text" id="modelId" data-path="model.modelId" style="width:220px"></div>
+      <div class="field" style="justify-content:flex-end"><button class="btn ghost" data-act="test" id="testConn">Test connection</button></div>
+    </div>
+    <div class="callout warn" id="connResult" hidden></div></section>
+
+  <section class="card section" id="defaults"><header><h2>Platform default questions</h2><span class="badge new">Platform defaults</span>
+    <p>Asked for every client, before the client's own questions. General questions apply to every repair; the rest apply to their repair categories. A hazard answer becomes a hazard signal in the model's response.</p></header>
+    <div class="tw"><table><thead><tr><th>Field</th><th>Asked for</th><th>Question</th><th>Why we ask</th><th>Answer options</th></tr></thead><tbody>
+    ${p.questions.map((q, i) => `<tr><td><span class="mono">${esc(q.field)}</span>${q.hazard ? '<div><span class="flag hot">Hazard if ' + esc(q.hazard.equals) + '</span></div>' : ''}</td>
+      <td>${esc(q.scope === 'general' ? 'General' : q.scope.map(id => (catById(C, id) || { name: id }).name).join(', '))}${q.optional ? '<div class="small muted">Only when unclear</div>' : ''}</td>
+      <td><input type="text" data-path="questions.${i}.text" aria-label="Question ${esc(q.field)}" style="min-width:240px"></td>
+      <td><input type="text" data-path="questions.${i}.why" aria-label="Why ${esc(q.field)}" style="min-width:180px"></td>
+      <td>${q.free ? '<span class="muted small">Free text</span>' : `<input type="text" data-type="list" data-path="questions.${i}.options" aria-label="Options ${esc(q.field)}" style="min-width:200px">`}</td></tr>`).join('')}</tbody></table></div>
+    <h3>Disambiguation questions</h3>
+    <div class="tw"><table><thead><tr><th>Tells apart</th><th>Question</th><th>Answers</th></tr></thead><tbody>
+    ${p.disambiguation.map((d, i) => `<tr><td>${esc(d.pair.map(id => (catById(C, id) || { name: id }).name).join(' or '))}</td><td><input type="text" data-path="disambiguation.${i}.text" aria-label="Disambiguation question" style="min-width:240px"></td>
+      <td>${esc(Object.keys(d.options).map(k => k + ' → ' + (catById(C, d.options[k]) || { name: '' }).name).join(', '))}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
+const pg = ADMIN.page({ root: 'form', load: loadPlatform, render: render,
+  save: d => STORE.set('platform', d), reset: () => STORE.clear('platform'), isEdited: () => !!STORE.get('platform'),
+  after: p => { document.getElementById('preview').textContent = preview(p); },
+  onInput: p => { document.getElementById('preview').textContent = preview(p); },
+  actions: { test: (p) => {
+    const out = () => document.getElementById('connResult');
+    MODEL.live(p).interpret({ text: 'Test: my kitchen tap is dripping', photo: null, record: RECORDS.adeyemi, answers: {}, client: C, platform: p })
+      .then(r => { out().hidden = false; out().className = 'callout'; out().textContent = 'Connected. The model chose ' + r.category.id + ' at ' + UI.pct(r.category.confidence) + '.'; })
+      .catch(e => { out().hidden = false; out().className = 'callout warn'; out().textContent = 'Not connected: ' + e.message + '. Add a server endpoint that calls the LLM with this prompt and returns the response contract.'; });
+  } } });
+document.addEventListener('change', e => { if (e.target.id === 'previewSel') { previewId = e.target.value; document.getElementById('preview').textContent = preview(pg.draft()); } });
+}
+</script>
+</body>
+</html>

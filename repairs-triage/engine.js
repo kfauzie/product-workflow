@@ -1,0 +1,168 @@
+// The Smart Triage journey: Describe, Interpret (one model call per turn, looping on follow-ups), Confirm, Raise.
+// Raise runs the client's own rules in code. The model's response is an input; priority, SLA and SOR never come from it.
+// One driver runs every journey: autoplay, manual mode, "Check all" and the Node tests all go through drive().
+var ENGINE = (function () {
+  var UNKNOWN = /^(don'?t know|not sure|skip)/i;
+
+  function start(o) {
+    return { ref: o.ref || 'WO-580200', text: o.text, extra: [], photo: o.photo || null, record: o.record || null, portal: o.portal || 'resident',
+      reportedAt: o.reportedAt || new Date(), client: o.client, platform: o.platform,
+      answers: {}, asks: {}, gaps: [], turns: [], history: [], reading: null, safetyAck: false, diyDone: false, categoryId: null, overridden: false, outcome: null };
+  }
+
+  function request(job) {
+    return { turn: job.turns.length + 1, text: [job.text].concat(job.extra).join(' '), photo: job.photo ? { name: job.photo.name } : null,
+      record: job.record, answers: clone(job.answers), client: job.client, platform: job.platform };
+  }
+
+  function interpret(job, model) {
+    var req = request(job), prompt = MODEL.buildPrompt(req);
+    return model.interpret(req).then(function (res) {
+      job.turns.push({ n: req.turn, model: model.label, prompt: prompt, response: res });
+      job.reading = res; return next(job);
+    });
+  }
+
+  function cat(job) { return catById(job.client, job.categoryId || job.reading.category.id); }
+  function lowConfidence(job) { return job.reading.category.confidence < job.client.escalation.confidence || job.gaps.indexOf('clarify') > -1 || job.gaps.some(isDisambiguation(job)); }
+  function isDisambiguation(job) { return function (f) { return job.platform.disambiguation.some(function (d) { return d.field === f; }); }; }
+
+  // What happens next, decided by code from the model's response and the client's escalation settings.
+  function next(job) {
+    var r = job.reading, max = job.client.escalation.maxAsks;
+    if (r.safety) return job.safetyAck ? { type: 'confirm' } : { type: 'safety' };
+    function due(f) { if ((job.asks[f] || 0) >= max) { if (job.gaps.indexOf(f) < 0) job.gaps.push(f); return false; } return job.gaps.indexOf(f) < 0; }
+    if (r.disambiguation && due(r.disambiguation.field))
+      return { type: 'ask', kind: 'disambiguation', q: Object.assign({ source: 'Platform default', scope: 'disambiguation' }, r.disambiguation), attempt: (job.asks[r.disambiguation.field] || 0) + 1 };
+    var missing = r.missing.filter(due);
+    if (job.gaps.indexOf('clarify') > -1) missing = missing.filter(function (f) { return isGeneralField(f, job.client, job.platform); });
+    if (missing.length) {
+      var q = questionByField(missing[0], r.category.id, job.client, job.platform);
+      return { type: 'ask', kind: missing[0] === 'clarify' ? 'clarify' : 'detail', q: q, attempt: (job.asks[q.field] || 0) + 1 };
+    }
+    return { type: 'confirm' };
+  }
+
+  function answer(job, q, value) {
+    job.asks[q.field] = (job.asks[q.field] || 0) + 1;
+    var unknown = UNKNOWN.test(value || '') || !value;
+    job.history.push({ field: q.field, text: q.text, value: value || "Don't know", unknown: unknown, attempt: job.asks[q.field] });
+    if (unknown) return;
+    if (q.field === 'clarify') job.extra.push(value); else job.answers[q.field] = value;
+  }
+
+  function confirm(job, overrideId) {
+    job.categoryId = overrideId || job.reading.category.id; job.overridden = !!overrideId && overrideId !== job.reading.category.id;
+    var c = cat(job);
+    if (c.diy && c.diy.on && !job.diyDone) return { type: 'diy', diy: c.diy };
+    return raise(job);
+  }
+
+  function diy(job, fixed) {
+    job.diyDone = true;
+    if (!fixed) return raise(job);
+    var c = cat(job);
+    job.outcome = { raised: false, category: c.id, trade: c.trade, priority: null, flags: [], review: false };
+    return { type: 'resolved' };
+  }
+
+  // The client's existing rules, in code. The highest priority that applies wins.
+  function priorityFor(job) {
+    var c = cat(job), P = job.client.priorities, known = Object.assign({}, job.reading.extracted, job.answers);
+    var prio = c.priority, rule = { id: 'P1', text: 'Default priority for ' + c.name }, fired = [];
+    job.client.rules.forEach(function (r) {
+      if (r.kind === 'default' || !r.enabled || (r.categories && r.categories.indexOf(c.id) < 0)) return;
+      var hit = r.field ? known[r.field] === r.equals : r.record === 'vulnerable' ? !!(job.record && job.record.vulnerabilities.length) : false;
+      if (!hit) return;
+      fired.push(r);
+      if (P[r.priority].rank > P[prio].rank) { prio = r.priority; rule = r; }
+    });
+    return { priority: prio, rule: rule, fired: fired };
+  }
+
+  function raise(job) {
+    var c = cat(job), r = job.reading, esc = {}, flags = [], reasons = [];
+    job.client.escalation.rules.forEach(function (e) { esc[e.id] = e; });
+    function flag(id, why) { if (esc[id] && esc[id].enabled) { flags.push(esc[id].flag); reasons.push({ flag: esc[id].flag, why: why, action: esc[id].action }); } }
+    var pr = priorityFor(job);
+    var gaps = job.gaps.filter(function (f) { return f !== 'clarify' && !isDisambiguation(job)(f); });
+    if (r.hazards.length) flag('E1', r.hazards.map(function (h) { return h.text; }).join('; '));
+    if (lowConfidence(job) && !job.overridden && !c.other) flag('E2', 'Confidence ' + Math.round(r.category.confidence * 100) + '%, below ' + Math.round(job.client.escalation.confidence * 100) + '%');
+    if (gaps.length) flag('E3', gaps.map(function (f) { var q = questionByField(f, c.id, job.client, job.platform); return q ? q.text : f; }).join('; '));
+    if (c.other) flag('E4', 'Not in the diagnostic tree');
+    if (c.safety) flag('E5', 'Smell of gas reported');
+    var review = flags.length > 0;
+    if (c.compliance) flags.push(c.compliance);
+    pr.fired.forEach(function (x) { if (x.flag && flags.indexOf(x.flag) < 0) flags.push(x.flag); });
+    var hours = job.client.priorities[pr.priority].hours;
+    var known = Object.assign({}, r.extracted, job.answers);
+    job.workOrder = { ref: job.ref, raisedAt: job.reportedAt, category: c, trade: c.trade, problem: [job.text].concat(job.extra).join(' '),
+      sor: c.sor, priority: pr.priority, rule: pr.rule, fired: pr.fired, hours: hours, due: addHours(job.reportedAt, hours),
+      parts: r.photo && r.photo.parts ? r.photo.parts : [], photoNote: r.photo ? r.photo.note : null,
+      access: known.access || null, details: detailLines(job), flags: flags, review: review, reasons: reasons, gaps: gaps,
+      confidence: r.category.confidence, overridden: job.overridden, record: job.record, portal: job.portal };
+    job.outcome = { raised: true, category: c.id, trade: c.trade, priority: pr.priority, flags: flags.slice(), review: review };
+    return { type: 'raised' };
+  }
+
+  // What the operative learns: every detail, and where it came from.
+  function detailLines(job) {
+    var out = [], ex = job.reading.extracted || {};
+    Object.keys(ex).forEach(function (f) { var q = questionByField(f, null, job.client, job.platform); if (q) out.push({ field: f, label: q.text, value: ex[f], from: job.reading.photo && f === 'make' ? 'Read from photo' : 'Read from description' }); });
+    job.history.forEach(function (h) { if (!h.unknown && h.field !== 'clarify') out.push({ field: h.field, label: h.text, value: h.value, from: job.portal === 'agent' ? 'Agent asked' : 'Resident answered' }); });
+    return out;
+  }
+
+  // Expected against actual, for the sample scenarios.
+  function check(job, exp) {
+    var o = job.outcome || {}, C = job.client;
+    var name = function (id) { var c = catById(C, id); return c ? c.name : id; };
+    var sort = function (a) { return (a || []).slice().sort().join(', ') || 'none'; };
+    var rows = [
+      { label: 'Job raised', exp: exp.raised ? 'Yes' : 'No', act: o.raised ? 'Yes' : 'No' },
+      { label: 'Repair category', exp: name(exp.category), act: name(o.category) },
+      { label: 'Trade', exp: exp.trade, act: o.trade },
+      { label: 'Priority', exp: exp.priority || 'No job', act: o.priority || 'No job' },
+      { label: 'Flags', exp: sort(exp.flags), act: sort(o.flags) }
+    ];
+    rows.forEach(function (r) { r.pass = r.exp === r.act; });
+    return { rows: rows, pass: rows.every(function (r) { return r.pass; }) };
+  }
+
+  // Runs a journey to the end. Hooks supply the answers and any pauses; a hook may throw to cancel.
+  function drive(job, model, h) {
+    function step(act) {
+      if (h.onAct) h.onAct(job, act);
+      if (act.type === 'safety') return Promise.resolve(h.safety(job)).then(function () { job.safetyAck = true; return step(next(job)); });
+      if (act.type === 'ask') return Promise.resolve(h.answer(job, act)).then(function (v) { answer(job, act.q, v); return turn(); });
+      if (act.type === 'confirm') return Promise.resolve(h.confirm(job)).then(function (o) { return step(confirm(job, o)); });
+      if (act.type === 'diy') return Promise.resolve(h.diy(job, act)).then(function (f) { return step(diy(job, f)); });
+      return Promise.resolve(act);
+    }
+    function turn() { return Promise.resolve(h.thinking && h.thinking(job)).then(function () { return interpret(job, model); }).then(function (act) {
+      return Promise.resolve(h.turn && h.turn(job, act)).then(function () { return step(act); }); }); }
+    return turn();
+  }
+
+  // Scripted answers for a sample scenario.
+  function scriptedHooks(sc, vi) {
+    var ans = Object.assign({}, sc.answers, vi > -1 ? sc.variants[vi].answers : {});
+    return {
+      answer: function (job, act) { var v = ans[act.q.field]; if (Array.isArray(v)) v = v[Math.min(act.attempt, v.length) - 1]; return v === undefined ? "Don't know" : v; },
+      safety: function () {}, confirm: function () { return null; }, diy: function () { return !!sc.diyFixed; }
+    };
+  }
+
+  function startScenario(sc, vi, client, platform) {
+    return start({ ref: 'WO-5801' + pad2(sc.n) + (vi > 0 ? 'B' : ''), text: sc.text, photo: sc.photo ? PHOTOS[sc.photo] : null, record: RECORDS[sc.record],
+      portal: sc.portal, reportedAt: sc.reportedAt || DEMO_TIME, client: client, platform: platform });
+  }
+
+  function runScenario(sc, vi, client, platform) {
+    var job = startScenario(sc, vi, client, platform);
+    return drive(job, MODEL.scripted(sc.script), scriptedHooks(sc, vi)).then(function () { job.check = check(job, expectedOf(sc, vi)); return job; });
+  }
+
+  return { start: start, startScenario: startScenario, interpret: interpret, next: next, answer: answer, confirm: confirm, diy: diy, raise: raise,
+    check: check, drive: drive, scriptedHooks: scriptedHooks, runScenario: runScenario, priorityFor: priorityFor, lowConfidence: lowConfidence };
+})();

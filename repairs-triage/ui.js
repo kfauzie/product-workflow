@@ -1,68 +1,28 @@
-// Shared by both prototypes: labels, highlighting, the test bench and the admin view.
-function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-function trade(name) { var t = R.TRADES[name] || { icon: '', color: '#5B6578' }; return '<span class="trade" style="--c:' + t.color + '"><span aria-hidden="true">' + t.icon + '</span>' + esc(name) + '</span>'; }
-function prio(p) { return '<span class="prio ' + p + '">' + p + '</span>'; }
-function highlight(text, words) {
-  var out = esc(text);
-  words.slice().sort(function (a, b) { return b.length - a.length; }).forEach(function (w) {
-    out = out.replace(new RegExp('(^|[^\\w>])(' + esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')(?![^<]*<\/mark>)', 'i'), '$1<mark>$2</mark>'); });
-  return out;
-}
-function hitsOf(list) { var h = []; list.forEach(function (r) { r.hits.forEach(function (w) { if (h.indexOf(w) < 0) h.push(w); }); }); return h; }
-function step(n, who, body, cls, label) {
-  return '<div class="fstep ' + (cls || '') + '"><span class="n">' + n + '</span><span class="who">' + who + '</span><div class="what">' + (label ? '<span class="decides-label">' + label + '</span>' : '') + body + '</div></div>';
-}
-function typesHtml() {
-  return '<div class="tablewrap"><table class="types" id="types"><thead><tr><th>Repair type</th><th>Path in the tree</th><th>Who comes</th><th>Usually</th><th>What raises the priority</th><th>Adds a trade when</th></tr></thead><tbody>' +
-    R.PROBLEMS.map(function (p) {
-      var floors = p.questions.filter(function (q) { return q.floor; }).map(function (q) { return esc(q.floor.reason) + ' &rarr; ' + prio(q.floor.priority); });
-      if (R.VULNERABILITY.rule.problems.indexOf(p.id) > -1) floors.push('Resident is vulnerable (agent asks) &rarr; ' + prio(R.VULNERABILITY.rule.priority));
-      var raisesUrgent = [];
-      var adds = p.questions.filter(function (q) { return q.adds; }).map(function (q) { return esc(q.text.replace(/\?$/, '')) + ': ' + trade(q.adds.trade); });
-      return '<tr><td><b>' + p.name + '</b>' + (p.compliance ? ' <span class="compliance">' + esc(p.compliance) + '</span>' : '') + '</td><td>' + p.path.join(' &rsaquo; ') + '</td><td>' + trade(p.trade) + '</td><td>' + prio(p.priority) + '</td><td>' +
-        (p.priority === 'Emergency' ? 'Always an emergency' : floors.concat(raisesUrgent).join('<br>') || '<span class="muted">Never</span>') + '</td><td>' + (adds.join('<br>') || '<span class="muted">No</span>') + '</td></tr>'; }).join('') +
-    '</tbody></table></div>';
-}
-
-function outcomeHtml(o) {
-  if (o === 'person') return 'Sent to a repairs advisor (no repair type matched)';
-  if (o === 'fixed') return 'No job: fixed with the DIY step';
-  return o.map(function (j) { return j.trades.map(trade).join(' then ') + ' ' + prio(j.priority); }).join('<span class="muted"> &middot; and &middot; </span>');
-}
-
-// Expected against actual, for the test bench. who: "tenant" or "agent".
-function resultHtml(exp, act, who) {
-  var same = exp !== null && JSON.stringify(exp) === JSON.stringify(act);
-  return '<div class="result ' + (exp === null ? 'none' : same ? 'pass' : 'diff') + '" id="result">' +
-    (exp === null ? '<div class="line"><b>Result</b>' + outcomeHtml(act) + '</div><span class="note">Your own case has no expected answer to check against.</span>'
-      : '<div class="line"><b>Expected</b>' + outcomeHtml(exp) + '</div><div class="line"><b>Actual</b>' + outcomeHtml(act) + '</div><div class="line"><b>' + (same ? '&#10003; Matches' : 'Differs') + '</b>' +
-        (same ? '' : '<span class="note">The ' + who + '\'s answers led somewhere else. The flow below shows where.</span>') + '</div>') + '</div>';
-}
-function outcomeOf(results) { return results.map(function (t) { return { trades: t.visits.map(function (v) { return v.trade; }), priority: t.priority }; }); }
-// Job cards, high risk first. extra(t) returns more facts rows for a job.
-function jobsHtml(results, extra) {
-  return '<div class="jobs">' + results.slice().sort(function (a, b) { return b.highRisk - a.highRisk; }).map(function (t) {
-    var p = t.problem;
-    return '<div class="job' + (t.highRisk ? ' high' : '') + '"><div class="top">' + (t.highRisk ? '<span class="risk-badge">HIGH RISK</span>' : '') +
-      '<span class="name">' + p.name + '</span>' + prio(t.priority) + (t.compliance ? '<span class="compliance">' + esc(t.compliance) + '</span>' : '') + '</div>' +
-      (t.highRisk ? '<p class="flag">' + esc(t.reasons.length ? t.reasons.join('; ') : 'Emergency by default for this repair type') + '</p>' : '') +
-      '<div class="visits">' + t.visits.map(function (v, i) { return '<div class="visit"><b>Visit ' + (i + 1) + '</b>' + trade(v.trade) + prio(v.priority) +
-        '<span class="muted">' + (v.due ? 'by ' + R.fmtDate(v.due, t.highRisk) : esc(v.note)) + '</span></div>'; }).join('') + '</div>' +
-      '<dl class="facts"><dt>Path</dt><dd>' + p.path.join(' &rsaquo; ') + '</dd><dt>SOR</dt><dd>' + t.visits.map(function (v) { return v.sor.code + ': ' + esc(v.sor.text); }).join('<br>') + '</dd>' +
-      '<dt>Contact</dt><dd>' + (t.toPerson ? 'A person calls the tenant by ' + R.fmtDate(t.contactBy, true) : 'Booked by text, no call needed') + '</dd>' +
-      (extra ? extra(t) : '') + '</dl></div>';
-  }).join('') + '</div>';
-}
-function personJobHtml(text, by) {
-  return '<div class="jobs"><div class="job"><div class="top"><span class="name">Needs a person</span></div><p>No repair type matched. A repairs advisor contacts the tenant by <b>' + R.fmtDate(by) + '</b>.</p><div class="said">' + esc(text) + '</div></div></div>';
-}
-// Test bench cards and the trades key.
-function benchHtml(cases) {
-  return cases.map(function (c) {
-    var risk = c.expected && c.expected !== 'person' && c.expected.some(function (j) { return j.priority === 'Emergency'; });
-    var exp = c.expected === null ? 'You decide' : c.expected === 'person' ? 'Expected: a person reads it' :
-      'Expected: ' + c.expected.map(function (j) { return j.trades.map(trade).join(' + ') + ' ' + prio(j.priority); }).join(' and ');
-    return '<button class="case' + (risk ? ' risk' : '') + '" data-id="' + c.id + '"><span class="type">' + (risk ? '<span class="risk-badge">HIGH RISK</span>' : esc(c.type)) + '</span><span class="title">' + c.title + '</span><span class="exp">' + exp + '</span></button>';
-  }).join('');
-}
-function legendHtml() { return Object.keys(R.TRADES).map(trade).join(''); }
+// Small UI helpers shared by the demo, Client admin and Superadmin.
+var UI = (function () {
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  var ICONS = {
+    wrench: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+    bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+    roof: '<path d="M3 11 12 4l9 7M5 10v10h14V10"/>',
+    flame: '<path d="M12 3c3 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 3 3 3 0-3-1-5 0-7z"/>',
+    drop: '<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>',
+    team: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M18 15c2 .5 3 2.5 3 5"/>',
+    spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
+    loop: '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
+    check: '<path d="M5 12l5 5L20 7"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    play: '<path d="M7 4l13 8-13 8z"/>', pause: '<path d="M7 4h3v16H7zM14 4h3v16h-3z"/>',
+    camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+    alert: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17.5v.5"/>'
+  };
+  function icon(name, cls) { return '<svg class="' + (cls || 'ic') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || '') + '</svg>'; }
+  function trade(client, name) {
+    var t = client.trades[name] || { icon: 'team', color: '#475569' };
+    return '<span class="trade" style="--c:' + t.color + '"><i>' + icon(t.icon, 'ti').replace('class="ti"', '') + '</i>' + esc(name) + '</span>';
+  }
+  function pill(p) { return p ? '<span class="pill ' + esc(p) + '">' + esc(p) + '</span>' : '<span class="pill">No job</span>'; }
+  var HOT = { 'Hazard': 1, 'Gas safety': 1, "Awaab's Law": 1 };
+  function flag(f) { return '<span class="flag' + (HOT[f] ? ' hot' : f === 'Vulnerable resident' ? ' info' : '') + '">' + esc(f) + '</span>'; }
+  function pct(x) { return Math.round(x * 100) + '%'; }
+  return { esc: esc, icon: icon, trade: trade, pill: pill, flag: flag, pct: pct };
+})();

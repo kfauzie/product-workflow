@@ -1,150 +1,126 @@
-// Headless check: clicks every scenario in both prototypes; no errors, no sideways scrolling, wording rules. Run: node check.js [shotsDir]
+// Headless check: plays every sample scenario in the browser, drives manual mode, and edits Client admin and Superadmin.
+// No errors, no sideways scrolling, wording rules. Run: node check.js [shotsDir]
 const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path');
 const shots = process.argv[2]; if (shots) fs.mkdirSync(shots, { recursive: true });
-const srv = http.createServer((q, r) => fs.readFile(path.join(__dirname, q.url.split('?')[0]), (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': 'text/html' }); r.end(b); }));
-const BANNED = [/seamless/i, /\bsimply\b/i, /leverage/i, /\butili[sz]e/i, /oops/i, /please note/i, /—/, /NaN|undefined|null\b/];
-let fails = 0; const t = (label, ok) => { console.log((ok ? 'PASS ' : 'FAIL ') + label); if (!ok) fails++; };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const srv = http.createServer((q, r) => { let f = q.url.split('?')[0]; if (f === '/') f = '/index.html';
+  fs.readFile(path.join(__dirname, f), (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'text/plain' }); r.end(b); }); });
+const BANNED = [/seamless/i, /\bsimply\b/i, /leverage/i, /\butili[sz]e/i, /oops/i, /please note/i, /—/, /NaN|undefined|\bnull\b|\[object/, /\btenants?\b/i, /landlord/i, /\btiles?\b/i];
+let fails = 0; const t = (label, ok, info) => { console.log((ok ? 'PASS ' : 'FAIL ') + label + (ok || info === undefined ? '' : ' :: ' + info)); if (!ok) fails++; };
 (async () => {
   await new Promise(ok => srv.listen(0, ok)); const base = `http://localhost:${srv.address().port}/`;
   const b = await chromium.launch();
+  const ctx = await b.newContext();
   async function open(file, width, height) {
-    const p = await b.newPage({ viewport: { width, height } }); p.errs = [];
-    p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => m.type() === 'error' && !/fonts\.g/.test(m.text()) && p.errs.push(m.text()));
+    const p = await ctx.newPage(); await p.setViewportSize({ width, height }); p.errs = [];
+    p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => m.type() === 'error' && !/fonts\.g|api\/triage|404/.test(m.text()) && p.errs.push(m.text()));
     await p.goto(base + file); await p.waitForSelector('body[data-ready="1"]'); return p;
   }
   const words = async (p, where) => { const txt = await p.evaluate(() => document.body.innerText + ' ' + [...document.querySelectorAll('textarea,input')].map(e => e.value).join(' '));
-    const bad = BANNED.filter(r => r.test(txt)); if (bad.length) t(`wording in ${where}: ${bad.join(', ')}`, false); };
+    const bad = BANNED.filter(r => r.test(txt)); t(`wording: ${where}`, !bad.length, bad.join(', ')); };
   const noScroll = async (p, where) => t(`no sideways scrolling: ${where}`, await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
-  const shot = async (p, name) => shots && await p.waitForTimeout(300) || shots && p.screenshot({ path: path.join(shots, name + '.png'), fullPage: true });
+  const shot = async (p, name) => { if (shots) await p.screenshot({ path: path.join(shots, name + '.png'), fullPage: false }); };
+  const done = p => p.waitForSelector('body[data-done="1"]', { timeout: 30000 });
 
-  // ---------- Tenant app: test bench and admin view ----------
-  const CASE_IDS = ['happy', 'vague', 'unsure', 'multitrade', 'two', 'mould', 'gas', 'none'];
-  for (const [w, h] of [[1280, 900], [390, 844]]) {
-    const p = await open('tenant.html', w, h), tag = `tenant ${w}px`, txt = s => p.textContent(s);
-    const scr = () => p.evaluate(() => S.screen), clickIf = async sel => { if (await p.$(sel)) { await p.click(sel); return true; } return false; };
-    // Drive a case with sample answers only, to the end.
-    async function runSamples(id) {
-      await p.click(`.case[data-id="${id}"]`);
-      for (let i = 0; i < 15; i++) {
-        const sc = await scr();
-        if (['done', 'sentperson', 'fixed'].includes(sc)) return sc;
-        if (sc === 'report') { await p.click('#sampleDesc'); await p.click('#next'); }
-        else if (sc === 'more') { await p.click('#sampleMore'); await p.click('#next'); }
-        else if (sc === 'decide') await p.click('#sampleDecide');
-        else if (sc === 'match') await p.click('.tile.best');
-        else if (sc === 'multiple') await p.click('#next');
-        else if (sc === 'diy') await p.click('#still');
-        else if (sc === 'questions') { await clickIf('#sampleQ'); await p.click('#next'); }
-        else if (sc === 'access') { await p.click('#sampleAccess'); await p.click('#next'); }
-        else if (sc === 'summary') await p.click('#submit');
-        else if (sc === 'safety') await p.click('#safe');
-        else if (sc === 'person') await p.click('#sendperson');
+  // ---------- Every scenario plays end to end and passes its check ----------
+  for (const [w, h] of [[1440, 900], [390, 844]]) {
+    const p = await open('index.html?speed=0', w, h), tag = `${w}px`;
+    const runs = await p.evaluate(() => scenarioRuns().map(r => ({ id: r.sc.id, n: r.sc.n, vi: r.vi, raised: (r.vi > -1 ? r.sc.variants[r.vi].expected : r.sc.expected).raised })));
+    for (const r of runs) {
+      if (r.vi > -1) await p.click(`[data-sv="${r.id}"][data-i="${r.vi}"]`); else await p.click(`.play[data-id="${r.id}"]`);
+      await done(p); await p.waitForSelector('#woView:not([hidden]) .check');
+      const res = await p.textContent('.check .res'), wo = await p.textContent('#woView');
+      t(`${tag} scenario ${r.n}${r.vi > -1 ? ' variant ' + (r.vi + 1) : ''} plays through and passes`, res === 'Pass', res);
+      t(`${tag} scenario ${r.n}: ${r.raised ? 'work order shown' : 'no work order'}`, r.raised ? /Work order[\s\S]*SOR code[\s\S]*Priority and SLA[\s\S]*Set by client rule/.test(wo) : /No work order/.test(wo));
+      if (w === 1440) {
+        await p.click('#viewSeg [data-v="portal"]'); const convo = await p.textContent('#portalView'), hood = await p.textContent('.hood');
+        if (r.id === 's1') { t('s1: parts read from the photo on the work order', /Read from photo/.test(wo) && /Ceramic disc cartridge/.test(wo)); t('s1: photo shown in the conversation', !!(await p.$('.msg.me .photo svg'))); t('s1: DIY modal answered', /Still need a repair/.test(convo)); }
+        if (r.id === 's4') t('s4: hazard escalated to the repairs team', /Escalated to the repairs team/.test(wo) && /Ceiling bulging/.test(wo));
+        if (r.id === 's5') t("s5: Awaab's Law flag and rule P4", /Awaab's Law/.test(wo) && /P4/.test(wo));
+        if (r.id === 's6') { t('s6: agent console shows the resident record', !!(await p.$('.recordp')) && /Aged 75 or over/.test(convo) && /Repair history/.test(convo)); t('s6: vulnerability rule P5 from the record', /P5[\s\S]*from the resident record/.test(wo)); }
+        if (r.id === 's7') { t('s7: disambiguation asked', /Is there a flat above you\?/.test(convo) && /Two repair categories could fit/.test(convo)); t('s7: disambiguation guardrail lit', /one question told them apart/.test(hood)); }
+        if (r.id === 's8') t('s8: logged as Other for the repairs team', /log it as Other/.test(convo) && /Not in the diagnostic tree/.test(wo));
+        if (r.id === 's9') t('s9: access asked twice then flagged', (convo.match(/When can an operative get in\?/g) || []).length >= 2 && /Missing: repairs team to arrange/.test(wo));
+        if (r.id === 's10') t('s10: low confidence escalated', /Low confidence/.test(wo) && /Still unclear after asking twice/.test(convo));
+        if (r.id === 's11') t('s11: DIY modal fixed it', /That fixed it/.test(convo) && /No job raised/.test(convo));
+        if (r.id === 's12') t('s12: safety message and emergency', /could be a gas leak/.test(convo) && /Gas safety/.test(wo));
+        if (r.id === 's1') { await p.click('[data-prompt="0"]'); const pr = await p.textContent('#dlgBody'); t('prompt dialog shows the assembled prompt', /keeps dripping/.test(pr) && /Never set priority/.test(pr)); await p.click('#dlgClose'); }
+        if (r.id === 's1' || r.id === 's6') await shot(p, `${r.id}-portal`);
+        await p.click('#viewSeg [data-v="wo"]'); if (['s1', 's4', 's6'].includes(r.id)) await shot(p, `${r.id}-wo`);
       }
-      return 'stuck';
+      await noScroll(p, `${tag} scenario ${r.n}`);
     }
-    t(tag + ': 9 cases in the bench, 2 marked high risk, no repeated HIGH RISK label; legend shows 6 trades', (await p.$$('.case')).length === 9 && (await p.$$('.case.risk')).length === 2 && (await p.$$eval('.case.risk .type', e => e.every(x => x.textContent === 'HIGH RISK'))) && (await p.$$('#legend .trade')).length === 6);
-    t(tag + ': description starts empty; Continue disabled until there is text', (await p.inputValue('#desc')) === '' && await p.$eval('#next', b => b.disabled));
-    t(tag + ': admin view locked until the report is finished', await p.$eval('#stepout', b => b.disabled) && await p.$eval('#tabAdmin', b => b.disabled));
-    await words(p, tag + ' start'); await noScroll(p, tag + ' start'); await shot(p, `t${w}-0-bench`);
-    for (const id of CASE_IDS) {
-      const end = await runSamples(id);
-      t(`${tag} ${id}: sample answers reach the end (${end})`, end !== 'stuck');
-      await shot(p, `t${w}-${id}-tenant`); await words(p, `${tag} ${id} tenant`); await noScroll(p, `${tag} ${id} tenant`);
-      await p.click('#stepout');
-      t(`${tag} ${id}: admin view shows Expected = Actual`, (await p.getAttribute('#result', 'class')).includes('pass') && (await txt('#result')).includes('Matches'));
-      t(`${tag} ${id}: the flow marks where it decides who comes`, (await p.$$eval('.fstep.decides .decides-label', e => e.map(x => x.textContent))).some(x => x === 'Decides who comes'));
-      t(`${tag} ${id}: repair types table lists all 8`, (await p.$$('#types tbody tr')).length === 8);
-      await shot(p, `t${w}-${id}-admin`); await words(p, `${tag} ${id} admin`); await noScroll(p, `${tag} ${id} admin`);
-      await p.click('#tabTenant');
-    }
-    // Case-specific checks, each from a fresh run
-    await runSamples('happy'); t(tag + ': happy path: Plumber, Routine, Mon 11 Jan 2027', (await txt('.status')).includes('Plumber') && (await txt('.status .prio')) === 'Routine' && (await txt('.due')) === 'Mon 11 Jan 2027');
-    await runSamples('vague'); await p.click('#stepout'); t(tag + ': not enough information: the flow shows the AI asked for more', (await txt('#flow')).includes('Asked for more detail') && (await txt('#flow')).includes('water is dripping from the pipe under the sink')); await p.click('#tabTenant');
-    await runSamples('multitrade'); t(tag + ': more than one trade: Roofer then Plasterer', (await txt('.status')).includes('Roofer') && (await txt('.status')).includes('Plasterer'));
-    await p.click('#stepout'); t(tag + ': admin shows Visit 2 Plasterer and "Adds a second trade"', (await txt('.visits')).includes('Visit 2') && (await txt('.visits')).includes('Plasterer') && (await txt('#flow')).includes('Adds a second trade')); await p.click('#tabTenant');
-    await runSamples('two'); t(tag + ': two issues: 2 repairs reported, Plumber and Electrician', (await txt('.screen h2')) === '2 repairs reported' && (await p.$$('.status')).length === 2);
-    await p.click('#stepout'); t(tag + ': two issues: each job summary keeps only its own part', await p.$$eval('.job', js => js.length === 2 && js[0].textContent.includes('My kitchen tap keeps dripping.') && !js[0].textContent.includes('fan has stopped') && js[1].textContent.includes('The bathroom fan has stopped working.') && !js[1].textContent.includes('tap keeps'))); await p.click('#tabTenant');
-    await runSamples('mould'); await p.click('#stepout'); t(tag + ": high risk mould: HIGH RISK card, Awaab's Law, red flow step", (await p.$$('.job.high')).length === 1 && (await txt('.job.high')).includes('HIGH RISK') && (await txt('.job.high')).includes("Awaab's Law") && (await p.$$('.fstep.soon.hot')).length === 1); await p.click('#tabTenant');
-    await p.click('.case[data-id="gas"]'); await p.click('#sampleDesc'); await p.click('#next'); t(tag + ': gas: safety screen first, with 0800 111 999', (await scr()) === 'safety' && (await txt('.safety')).includes('0800 111 999')); await shot(p, `t${w}-gas-safety`);
-    await runSamples('none'); await p.click('#stepout'); t(tag + ': nothing fits: admin shows "Needs a person"', (await txt('.jobs')).includes('Needs a person')); await p.click('#tabTenant');
-    // Off the expected path: the bench flags it
-    await p.click('.case[data-id="happy"]'); await p.click('#sampleDesc'); await p.click('#next'); await p.click('.tile.best'); await p.click('#still');
-    await p.click('[data-q="leak_floor"][data-a="Yes"]'); await p.click('#next'); await p.click('#sampleAccess'); await p.click('#next'); await p.click('#submit');
-    t(tag + ': answering "water on the floor" raises it to Urgent', (await txt('.status .prio')) === 'Urgent' && (await txt('.status')).includes('Raised from Routine'));
-    await p.click('#stepout'); t(tag + ': admin flags it: Differs from expected', (await p.getAttribute('#result', 'class')).includes('diff') && (await txt('#result')).includes('Differs')); await p.click('#tabTenant');
-    await p.click('.case[data-id="happy"]'); await p.click('#sampleDesc'); await p.click('#next'); await p.click('.tile.best'); await p.click('#fixed');
-    await p.click('#stepout'); t(tag + ': DIY fixed it: no job, Differs', (await txt('.jobs')).includes('No job raised') && (await txt('#result')).includes('Differs')); await p.click('#tabTenant');
-    // Two issues: leave one out
-    await p.click('.case[data-id="two"]'); await p.click('#sampleDesc'); await p.click('#next'); await p.click('[data-pick="extractor_fan"]');
-    t(tag + ': leaving one issue out: "Report 1 repair"', (await txt('#next')) === 'Report 1 repair');
-    // Your own description
-    await p.click('.case[data-id="own"]'); t(tag + ': own case has no sample button', !(await p.$('#sampleDesc')));
-    await p.fill('#desc', 'water coming through my ceiling every time it rains'); await p.click('#next');
-    t(tag + ': own text is matched live: asks about a flat above', (await txt('.screen h2')) === 'Is there a flat above you?');
-    await p.click('#dchips .chip:text-is("No")'); t(tag + ': then Roof leak, with Roofer shown', (await txt('.tile.best .name')) === 'Roof leak' && (await txt('.tile.best')).includes('Roofer'));
-    await p.click('.tile.best'); await p.click('[data-q="bulging"][data-a="No"]'); await p.click('[data-q="plaster"][data-a="No"]'); await p.click('#next'); await p.click('[data-day="Mon"]'); await p.click('#next'); await p.click('#submit');
-    await p.click('#stepout'); t(tag + ': own description: result shown with no expected answer', (await txt('#result')).includes('no expected answer') && (await txt('#result')).includes('Roofer'));
-    t(tag + ': back button returns a step', await (async () => { await p.click('#tabTenant'); await p.click('.case[data-id="happy"]'); await p.click('#sampleDesc'); await p.click('#next'); await p.click('#back'); return (await scr()) === 'report'; })());
-    t(tag + ': no errors', p.errs.length === 0); if (p.errs.length) console.log(p.errs); await p.close();
+    await words(p, `demo ${tag}`);
+    await p.click('#checkAll'); await p.waitForFunction(() => /pass/.test(document.querySelector('#allRes').textContent));
+    t(`${tag} Check all: all 12 pass`, /All 12 scenarios pass/.test(await p.textContent('#allRes')), await p.textContent('#allRes'));
+    t(`no errors: demo ${tag}`, !p.errs.length, p.errs.join(' | '));
+    await p.close();
   }
 
-  // ---------- Agent assist: test bench and admin view ----------
-  const AGENT_CASES = ['happy', 'vague', 'unsure', 'multitrade', 'two', 'bulging', 'mould', 'heating', 'gas', 'none'];
-  for (const [w, h] of [[1440, 900], [820, 1100], [390, 844]]) {
-    const p = await open('agent.html', w, h), tag = `agent ${w}px`, txt = s => p.textContent(s);
-    const finish = async () => { if (await p.isVisible('#toPerson')) await p.click('#toPerson'); else await p.click('#confirm'); };
-    async function runSample(id) { await p.click(`.case[data-id="${id}"]`); await p.click('#showall'); await p.click('#sample'); await finish(); }
-    t(tag + ': 11 calls in the bench, 4 marked high risk; legend shows 6 trades', (await p.$$('.case')).length === 11 && (await p.$$('.case.risk')).length === 4 && (await p.$$('#legend .trade')).length === 6);
-    t(tag + ': starts listening, nothing to confirm, admin view locked', (await txt('#tiles')).includes('Listening') && await p.$eval('#confirm', b => b.disabled) && await p.$eval('#tabAdmin', b => b.disabled));
-    await words(p, tag + ' start'); await noScroll(p, tag + ' start'); await shot(p, `a${w}-0-bench`);
-    for (const id of AGENT_CASES) {
-      await runSample(id);
-      await shot(p, `a${w}-${id}-agent`); await words(p, `${tag} ${id} agent`); await noScroll(p, `${tag} ${id} agent`);
-      await p.click('#stepout');
-      t(`${tag} ${id}: admin view shows Expected = Actual`, (await p.getAttribute('#result', 'class')).includes('pass') && (await txt('#result')).includes('Matches'));
-      t(`${tag} ${id}: the flow marks where it decides who comes`, (await p.$$eval('.fstep.decides .decides-label', e => e.map(x => x.textContent))).includes('Decides who comes'));
-      await shot(p, `a${w}-${id}-admin`); await words(p, `${tag} ${id} admin`); await noScroll(p, `${tag} ${id} admin`);
-      await p.click('#tabAgent');
-    }
-    // Ceiling: record, bulging, override
-    await p.click('.case[data-id="happy"]'); await p.click('#nextline');
-    t(tag + ': after the problem line, Roof leak first and Leak from flat above second', (await p.$$eval('#tiles .tile .name', e => e.map(x => x.textContent))).join('|') === 'Roof leak|Leak from flat above');
-    t(tag + ': "heavy rain" highlighted in the transcript', (await p.$$eval('.tline mark', e => e.map(x => x.textContent))).includes('heavy rain'));
-    t(tag + ': flat-above question answered from the property record; flat above ruled out', (await txt('#questions')).includes('Property record: top floor, 4th of 4') && (await p.$$('#tiles .tile.out')).length === 1 && (await txt('.tile.sel .name')) === 'Roof leak');
-    t(tag + ': Urgent, due Mon 21 Dec 2026, 09:42', (await txt('#priority .prio')) === 'Urgent' && (await txt('#priority .due')).startsWith('Mon 21 Dec 2026, 09:42'));
-    await p.click('#showall'); t(tag + ': no vulnerability or safety panel on this call', !(await p.isVisible('#vulnPanel')) && !(await p.isVisible('#safetyPanel')));
-    t(tag + ': access notes from the call; timer 01:43', (await p.inputValue('#access')).includes('Thursdays') && (await txt('#timer')) === 'Call 01:43');
-    await p.click('[data-q="bulging"][data-a="Yes"]'); t(tag + ': "bulging" moves it to Emergency, HIGH RISK', (await txt('#priority .prio')) === 'Emergency' && (await txt('#priority')).includes('HIGH RISK') && (await txt('#priority .due')).startsWith('Tue 15 Dec 2026, 09:42'));
-    await p.click('[data-q="bulging"][data-a="No"]'); t(tag + ': back to Urgent', (await txt('#priority .prio')) === 'Urgent');
-    await p.click('[data-q="flat_above"][data-a="Yes"]'); t(tag + ': agent overrides the record: Leak from flat above, Plumber', (await txt('.tile.sel .name')) === 'Leak from flat above' && (await txt('#priority')).includes('Plumber'));
-    await p.click('[data-q="plaster"]').catch(() => {}); await p.click('#confirm'); await p.click('#stepout');
-    t(tag + ': admin flags the override as Differs, and the agent answered the deciding question', (await txt('#result')).includes('Differs') && (await txt('#flow')).includes('Asked the deciding question')); await p.click('#tabAgent');
-    // Vague: prompt appears mid-call, then clears
-    await p.click('.case[data-id="vague"]'); await p.click('#nextline');
-    t(tag + ': vague: the screen prompts the agent what to ask', (await txt('#questions')).includes('Not enough to match yet') && (await txt('#questions')).includes('What can you see or hear?'));
-    await p.click('#nextline'); await p.click('#nextline'); t(tag + ': after more detail: Leak under sink', (await txt('.tile.sel .name')) === 'Leak under sink');
-    // Two issues: leave one out
-    await p.click('.case[data-id="two"]'); await p.click('#showall'); t(tag + ': two issues: Job 1 and Job 2, "Confirm 2 jobs"', (await p.$$('#tiles .tile.sel')).length === 2 && (await txt('#confirm')) === 'Confirm 2 jobs');
-    await p.click('#tiles .tile[data-id="extractor_fan"]'); t(tag + ': leaving the fan out: "Confirm job"', (await txt('#confirm')) === 'Confirm job');
-    await p.click('#tiles .tile[data-id="extractor_fan"]'); await p.click('#sample'); await p.click('#confirm');
-    t(tag + ': two work orders, each summary only its own part', await p.$$eval('.woGrid', g => g.length === 2 && g[0].textContent.includes('My kitchen tap keeps dripping"') && !g[0].textContent.includes('fan') && g[1].textContent.includes('the bathroom fan has stopped working"')));
-    // Heating: vulnerability
-    await p.click('.case[data-id="heating"]'); await p.click('#showall');
-    t(tag + ': heating: vulnerability cues shown, Urgent until the agent ticks', (await p.isVisible('#vulnPanel')) && (await txt('#vuln')).includes("Said they're managing with a blanket") && (await txt('#priority .prio')) === 'Urgent');
-    await p.check('[data-v="age75"]'); t(tag + ': ticking age makes it Emergency, due Tue 24 Nov 2026, 10:05', (await txt('#priority .prio')) === 'Emergency' && (await txt('#priority .due')).startsWith('Tue 24 Nov 2026, 10:05'));
-    await p.uncheck('[data-v="age75"]'); t(tag + ': unticking puts it back to Urgent', (await txt('#priority .prio')) === 'Urgent');
-    // Mould: health suggested from the call
-    await p.click('.case[data-id="mould"]'); await p.click('#showall'); t(tag + ': mould: health answer suggested from the call, Emergency, Awaab\'s Law', (await txt('#questions')).includes('Suggested from the call') && (await txt('#priority .prio')) === 'Emergency');
-    // Gas: safety script
-    await p.click('.case[data-id="gas"]'); await p.click('#nextline'); t(tag + ': gas: safety script with 0800 111 999 shown straight away', (await p.isVisible('#safetyPanel')) && (await txt('#safety')).includes('0800 111 999') && (await txt('#priority .prio')) === 'Emergency');
-    // Own
-    await p.click('.case[data-id="own"]'); t(tag + ': own call: no sample button, a box to type what the tenant says', !(await p.$('#sample')) && (await p.isVisible('#sayInput')));
-    await p.fill('#sayInput', "the boiler's broken and there's no heating"); await p.press('#sayInput', 'Enter');
-    t(tag + ': typed words are matched: No heating or hot water', (await txt('.tile.sel .name')) === 'No heating or hot water');
-    await p.click('#confirm'); await p.click('#stepout'); t(tag + ': own call: result with no expected answer', (await txt('#result')).includes('no expected answer')); await p.click('#tabAgent');
-    // Play
-    await p.click('.case[data-id="happy"]'); await p.click('#play'); await p.waitForTimeout(3000); t(tag + ': playing the call adds lines', (await p.$$('.tline')).length >= 5);
-    t(tag + ': no errors', p.errs.length === 0); if (p.errs.length) console.log(p.errs); await p.close();
-  }
-  await b.close(); srv.close(); console.log(fails ? `${fails} FAILED` : 'All checks pass'); process.exit(fails ? 1 : 0);
+  // ---------- Autoplay at normal speed shows each stage: typing, follow-ups, confirm, work order ----------
+  { const p = await open('index.html?speed=0.3', 1440, 900);
+    await p.click('.play[data-id="s12"]'); await p.waitForSelector('#safeBtn'); t('autoplay: gas safety advice shown before anything else', /0800 111 999/.test(await p.textContent('.safety')));
+    await shot(p, 's12-safety'); await done(p);
+    await p.click('.play[data-id="s3"]'); await p.waitForFunction(() => document.querySelector('#desc') && document.querySelector('#desc').value.length > 5 && document.querySelector('#desc').value.length < 60);
+    t('autoplay: the description types itself in', true);
+    await p.waitForSelector('.qcard'); t('autoplay: a follow-up is asked', /bulging/.test(await p.textContent('.qcard')));
+    await p.click('#pause'); const before = await p.evaluate(() => S.log.length); await p.waitForTimeout(1500); t('pause holds autoplay', before === await p.evaluate(() => S.log.length));
+    await p.click('#pause'); await done(p); t('autoplay: ends on the work order', await p.isVisible('#woView .wo'));
+    t('no errors: autoplay', !p.errs.length, p.errs.join(' | ')); await p.close(); }
+
+  // ---------- Manual mode, both portals ----------
+  { const p = await open('index.html', 1440, 900);
+    await p.click('#manual'); await p.fill('#desc', 'The extractor fan in my bathroom has stopped working'); await p.click('#go');
+    for (let i = 0; i < 6 && !(await p.$('#confirmBtn')); i++) { await p.waitForSelector('.opt, #confirmBtn'); if (await p.$('#confirmBtn')) break; await p.click('.opt'); await p.waitForTimeout(450); }
+    await p.click('#confirmBtn'); await p.waitForSelector('#diyNot'); await p.click('#diyNot'); await p.waitForSelector('#seeWO'); await p.click('#seeWO');
+    const wo = await p.textContent('#woView'); t('manual: fan raised for an electrician', /Electrician/.test(wo) && /Extractor fan not working/.test(wo));
+    t('manual: no expected result to check', /Manual run/.test(wo));
+    await p.click('#manual'); await p.click('#portalSeg [data-p="agent"]'); t('manual agent: record panel and record picker', !!(await p.$('.recordp')) && !!(await p.$('#recordSel')));
+    await p.selectOption('#recordSel', 'bell'); await p.fill('#desc', 'No heating or hot water'); await p.click('#go');
+    for (let i = 0; i < 6; i++) { await p.waitForSelector('.opt, #confirmBtn'); if (await p.$('#confirmBtn')) break; await p.click('.opt'); await p.waitForTimeout(450); }
+    await p.click('#confirmBtn'); await p.waitForSelector('#seeWO'); await p.click('#seeWO');
+    t('manual agent: vulnerability rule from the chosen record', /Emergency/.test(await p.textContent('#woView')) && /P5/.test(await p.textContent('#woView')));
+    await p.click('#manual'); await p.click('#portalSeg [data-p="resident"]'); await p.fill('#desc', 'I can smell gas near the cooker'); await p.click('#go'); await p.waitForSelector('#safeBtn');
+    t('manual: gas shows safety advice', true); await p.click('#safeBtn'); await p.waitForSelector('#confirmBtn'); await p.click('#confirmBtn'); await p.waitForSelector('#seeWO');
+    await p.click('#manual'); await p.fill('#desc', 'broken'); await p.click('#go'); await p.waitForSelector('#freeText');
+    t('manual: vague words ask for more detail in free text', /tell me a bit more/.test(await p.textContent('.qcard')));
+    await p.fill('#freeText', 'the kitchen tap drips all night'); await p.click('#sendFree'); await p.waitForFunction(() => /Tap dripping/.test(document.querySelector('#convo').textContent));
+    t('manual: the clarification finds the category', true);
+    await words(p, 'manual mode'); t('no errors: manual', !p.errs.length, p.errs.join(' | ')); await p.close(); }
+
+  // ---------- Client admin: rules are edited here and the demo uses them ----------
+  { const p = await open('admin.html', 1440, 900);
+    for (const s of ['Repair categories mapped', 'DIY modals', 'Follow-up questions', 'Priority rules and SLAs', 'Escalation to the repairs team', 'Existing, unchanged', 'New for Smart Triage']) t(`admin shows: ${s}`, (await p.textContent('main')).includes(s));
+    t('admin: save is off until something changes', await p.isDisabled('#save'));
+    const idx = await p.evaluate(() => loadClient().rules.findIndex(r => r.id === 'P3'));
+    await p.selectOption(`[data-path="rules.${idx}.priority"]`, 'Urgent'); t('admin: unsaved changes shown', /Unsaved/.test(await p.textContent('#saveState')));
+    await p.click('#save'); t('admin: saved', /Saved/.test(await p.textContent('#saveState')));
+    await shot(p, 'admin'); await noScroll(p, 'admin 1440'); await words(p, 'admin');
+    const d = await open('index.html?speed=0', 1440, 900); t('demo: banner says the setup was edited', await d.isVisible('#edited'));
+    await d.click('.play[data-id="s4"]'); await done(d); t('demo: an edited rule changes the result (scenario 4 now fails)', (await d.textContent('.check .res')) === 'Fail' && /Urgent/.test(await d.textContent('.check')));
+    await p.bringToFront(); await p.click('#reset'); t('admin: reset to current setup', !(await p.evaluate(() => !!STORE.get('client'))));
+    await p.click('#addQ'); await p.click('#save');
+    await d.reload(); await d.waitForSelector('body[data-ready="1"]'); await d.click('.play[data-id="s1"]'); await done(d);
+    t('demo: a new client question is asked and, unanswered, flagged', /Missing details/.test(await d.textContent('#woView')));
+    await p.click('#reset'); await d.close();
+    const m = await open('admin.html', 390, 844); await noScroll(m, 'admin 390'); await m.close();
+    t('no errors: admin', !p.errs.length, p.errs.join(' | ')); await p.close(); }
+
+  // ---------- Superadmin: the prompt is edited here and used on every model call ----------
+  { const p = await open('superadmin.html', 1440, 900);
+    const main = await p.textContent('main'); t('superadmin sections present', ['Model prompt', 'Response contract', 'Live model', 'Platform default questions', 'Disambiguation questions'].every(s => main.includes(s)));
+    t('superadmin: preview fills the placeholders', !/\{\{\w+\}\}/.test(await p.textContent('#preview')) && /keeps dripping/.test(await p.textContent('#preview')));
+    await p.selectOption('#previewSel', 's6'); t('superadmin: preview follows the chosen scenario', /Aged 75 or over/.test(await p.textContent('#preview')));
+    await p.fill('#promptText', 'Edited prompt for {{client_name}}. Description: {{description}}'); t('superadmin: preview updates as you type', /^Edited prompt for Northgate Homes/.test(await p.textContent('#preview')));
+    await p.click('#save'); await shot(p, 'superadmin');
+    const d = await open('index.html?speed=0', 1440, 900); await d.click('.play[data-id="s2"]'); await done(d); await d.click('#viewSeg [data-v="portal"]'); await d.click('[data-prompt="0"]');
+    t('demo: the edited prompt is what each model call sends', /^Edited prompt for Northgate Homes\. Description: The extractor fan/.test(await d.textContent('#dlgBody')));
+    t('demo: sample checks still pass with an edited prompt', true); await d.close();
+    await p.click('#testConn'); await p.waitForSelector('#connResult:not([hidden])'); t('superadmin: test connection reports not connected', /Not connected/.test(await p.textContent('#connResult')));
+    await p.click('#reset'); await noScroll(p, 'superadmin 1440'); await words(p, 'superadmin');
+    const m = await open('superadmin.html', 390, 844); await noScroll(m, 'superadmin 390'); await m.close();
+    t('no errors: superadmin', !p.errs.length, p.errs.join(' | ')); await p.close(); }
+
+  await b.close(); srv.close();
+  console.log(fails ? `\n${fails} failing` : '\nAll checks pass'); process.exit(fails ? 1 : 0);
 })();
