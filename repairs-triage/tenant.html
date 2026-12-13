@@ -127,8 +127,16 @@ body { margin:0; font-family: Inter, Arial, sans-serif; color:var(--navy); backg
 /* Main */
 main { padding:18px 24px 40px; display:flex; flex-direction:column; gap:14px; min-width:0; }
 .stage { display:flex; flex-direction:column; align-items:center; gap:14px; }
-.phone { width:390px; min-height:780px; border:10px solid #111; border-radius:44px; overflow:hidden; background:#fff; display:flex; flex-direction:column; }
-.bar { height:44px; display:flex; align-items:center; justify-content:space-between; padding:0 22px; font-size:13px; font-weight:600; }
+.phone { width:min(820px, 100%); min-height:560px; border:1px solid var(--line); border-radius:14px; box-shadow:0 6px 24px rgba(27,42,74,.08); overflow:hidden; background:#fff; display:grid; grid-template-columns:minmax(0, 1fr); grid-template-rows:auto 1fr; }
+.apphead { grid-column:1 / -1; }
+.screen { grid-column:1; grid-row:2; }
+.stage.agent .phone { width:min(1120px, 100%); grid-template-columns:minmax(0, 1fr) 300px; }
+.stage.agent .record { grid-column:2; grid-row:2; flex-direction:column; flex-wrap:nowrap; gap:10px; padding:18px; border-left:1px solid var(--line); font-size:14px; }
+.record h3 { margin:0; font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+.record .k { display:block; font-size:12px; }
+.record .v { display:block; color:var(--navy); }
+.screen > .btn { align-self:flex-end; width:auto; min-width:240px; }
+.screen > .btn.link { min-width:0; }
 .apphead { display:flex; align-items:center; gap:10px; padding:6px 18px 12px; border-bottom:1px solid var(--grey); }
 .apphead .back { border:0; background:none; font-size:20px; color:var(--navy); cursor:pointer; padding:0 4px; visibility:hidden; }
 .apphead .back.show { visibility:visible; }
@@ -179,9 +187,14 @@ label.lab { font-weight:600; font-size:14px; }
 .stepout:disabled { opacity:.4; cursor:default; }
 .login { display:inline-flex; align-items:center; gap:6px; font-size:14px; color:var(--muted); }
 .login select { font:inherit; font-size:14px; color:var(--navy); border:1px solid var(--line); border-radius:999px; padding:6px 10px; background:#fff; max-width:100%; }
-.stage.agent .phone { width:min(760px, 100%); min-height:620px; border:1px solid var(--line); border-radius:14px; box-shadow:0 6px 24px rgba(27,42,74,.08); }
-.stage.agent .bar { display:none; }
 .record { display:flex; flex-wrap:wrap; gap:4px 16px; padding:8px 18px; background:var(--grey); font-size:13px; color:var(--muted); }
+@media (max-width: 900px) {
+  .stage.agent .phone { grid-template-columns:minmax(0, 1fr); grid-template-rows:auto auto 1fr; }
+  .stage.agent .record { grid-column:1; grid-row:2; flex-direction:row; flex-wrap:wrap; gap:4px 16px; padding:8px 18px; border-left:0; font-size:13px; }
+  .stage.agent .screen { grid-row:3; }
+  .record h3 { display:none; }
+  .record .k, .record .v { display:inline; }
+}
 .record b { color:var(--navy); font-weight:600; }
 .aibox { border:1px solid var(--line); border-radius:12px; padding:12px 14px; display:flex; flex-wrap:wrap; gap:8px 10px; align-items:center; margin-bottom:16px; }
 .aibox input { flex:1; min-width:220px; font:inherit; font-size:14px; border:1px solid var(--line); border-radius:8px; padding:7px 10px; color:var(--navy); }
@@ -189,9 +202,9 @@ label.lab { font-weight:600; font-size:14px; }
 .aistate { font-size:12px; font-weight:700; border-radius:6px; padding:2px 8px; background:var(--grey); }
 .aistate.on { background:var(--tint); box-shadow: inset 0 0 0 1px var(--green); }
 @media (max-width: 700px) { main { padding:14px 12px 30px; } }
+@media (max-width: 700px) { .screen > .btn { align-self:stretch; width:100%; min-width:0; } }
 @media (max-width: 430px) {
-  .phone { width:100%; border:0; border-radius:0; min-height:auto; }
-  .bar { display:none; }
+  .phone { width:100%; border:0; border-radius:0; min-height:auto; box-shadow:none; }
 }
 </style>
 </head>
@@ -207,7 +220,6 @@ label.lab { font-weight:600; font-size:14px; }
     </div>
     <div class="stage" id="tenantView">
       <div class="phone">
-        <div class="bar"><span>09:42</span><span>&#9679;&#9679;&#9679;</span></div>
         <div class="apphead"><button class="back" id="back" aria-label="Back">&larr;</button><h1 id="appTitle">Report a repair</h1></div>
         <div class="record" id="record" hidden></div>
         <input type="file" id="photoFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
@@ -842,7 +854,8 @@ function render() {
   document.getElementById('tenantView').classList.toggle('agent', LOGIN.as === 'agent');
   document.getElementById('appTitle').textContent = W('Report a repair', 'Log a repair for ' + t.name);
   var rec = document.getElementById('record'); rec.hidden = LOGIN.as !== 'agent';
-  rec.innerHTML = '<span><b>' + esc(t.address) + '</b></span><span>' + esc(t.home) + '</span><span>Vulnerability: ' + esc(t.vulnerability) + '</span><span>Last repair: ' + esc(t.past[0] || 'None') + '</span>';
+  rec.innerHTML = '<h3>Tenant record</h3><span><b>' + esc(t.name) + '</b></span><span><b>' + esc(t.address) + '</b></span><span>' + esc(t.home) + '</span>' +
+    '<span><span class="k">Vulnerability: </span><span class="v">' + esc(t.vulnerability) + '</span></span><span><span class="k">Last repair: </span><span class="v">' + esc(t.past[0] || 'None') + '</span></span>';
   el.innerHTML = (AI.error && aiOn() && !AI.busy && !finished() ? '<p class="note" id="aiWarn"><span class="flag">AI unavailable</span> (' + esc(AI.error) + '). Keyword matching was used instead.</p>' : '') + VIEWS[S.screen]();
   el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
   document.getElementById('back').classList.toggle('show', S.stack.length > 0 && !finished());
