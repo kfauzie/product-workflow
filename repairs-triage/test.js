@@ -39,7 +39,7 @@ t('a hazard routes the job to a person; a routine job does not', R.triage('damp_
 
 // Matching
 const m = (s, d) => R.match(s, d);
-t('tap text: confident, Tap dripping first, Leak under sink second', (x => x.state === 'confident' && x.ranked[0].id === 'tap_dripping' && x.ranked[1].id === 'leak_under_sink')(m("kitchen tap keeps dripping and the handle's stiff")));
+t('tap text: confident Tap dripping', (x => x.state === 'confident' && x.ranked[0].id === 'tap_dripping')(m("kitchen tap keeps dripping and the handle's stiff")));
 t('fan text: unsure, deciding question is bathroom mould', (x => x.state === 'unsure' && x.decider.id === 'bathroom_mould')(m('bathroom fan stopped working')));
 t('fan text + no mould: confident Extractor fan', (x => x.state === 'confident' && x.ranked[0].id === 'extractor_fan')(m('bathroom fan stopped working', { bathroom_mould: 'No' })));
 t('fan text + mould: Damp and mould first', m('bathroom fan stopped working', { bathroom_mould: 'Yes' }).ranked[0].id === 'damp_mould');
@@ -57,7 +57,8 @@ t('short unmatched text asks for more detail', m("something's wrong in the kitch
 t('long unmatched text goes to a person', m('the bird netting on my balcony has come loose').state === 'none');
 t('vague + more detail: confident Leak under sink, Plumber, Urgent', (x => x.state === 'confident' && x.ranked[0].id === 'leak_under_sink')(m("something's wrong in the kitchen. water is dripping from the pipe under the sink")) && R.triage('leak_under_sink', {}).priority === 'Urgent');
 t('two issues split into Tap dripping + Extractor fan', (x => x.state === 'multiple' && x.issues.map(i => i.id).join('+') === 'tap_dripping+extractor_fan')(m('my kitchen tap keeps dripping and the bathroom fan has stopped working')));
-t('two readings of one problem are not split (tap vs pipe asks instead)', (x => x.state === 'unsure' && x.decider.id === 'tap_or_pipe')(m('kitchen sink tap dripping')));
+t('two readings of one problem are not split (roof vs flat above asks instead)', (x => x.state === 'unsure' && x.decider.id === 'flat_above')(m('rain is coming through the ceiling from upstairs')));
+t('unsure case: water through the ceiling asks "Is there a flat above you?", No gives Roof leak', (x => x.state === 'unsure' && x.decider.id === 'flat_above')(m("there's water coming through my hallway ceiling")) && m("there's water coming through my hallway ceiling", { flat_above: 'No' }).ranked[0].id === 'roof_leak');
 t('fan + mould "Yes" is not split into two jobs (same decider pair)', m('bathroom fan stopped working', { bathroom_mould: 'Yes' }).state !== 'multiple');
 t('gas smell stops the flow, Emergency, high risk, a person calls', (x => x.state === 'safety' && x.ranked[0].id === 'gas_smell')(m('I can smell gas in the kitchen near the cooker')) && (r => r.priority === 'Emergency' && r.highRisk && r.toPerson)(R.triage('gas_smell', {})));
 t('roof leak + cracked plaster: Roofer then Plasterer', R.triage('roof_leak', { plaster: 'Yes' }).visits.map(v => v.trade).join(' then ') === 'Roofer then Plasterer' && R.triage('roof_leak', { plaster: 'No' }).visits.length === 1);

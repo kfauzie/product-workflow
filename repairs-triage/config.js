@@ -36,7 +36,7 @@ var REPAIRS = (function () {
     { id: 'leak_under_sink', name: 'Leak under sink', path: ['Sink', 'Pipes', 'Leak under sink'],
       service: 'Waste and supply pipes', category: 'Plumbing', trade: 'Plumber',
       sor: { code: '631205', text: 'Trace and repair leak to waste or supply pipe under sink' }, priority: 'Urgent',
-      signals: [['\\bsink\\b', 3], ['\\bleak\\w*', 2], ['\\bpipes?\\b', 2], ['kitchen', 1], ['drip\\w*', 1], ['cupboard', 1]],
+      signals: [['\\bsink\\b', 3], ['\\bleak\\w*', 2], ['\\bpipes?\\b', 2], ['kitchen', 1], ['cupboard', 1]],
       questions: [] },
     { id: 'extractor_fan', name: 'Extractor fan not working', path: ['Bathroom', 'Extractor fan', 'Fan not working'],
       service: 'Ventilation', category: 'Electrical', trade: 'Electrician',
@@ -95,8 +95,6 @@ var REPAIRS = (function () {
     { id: 'flat_above', pair: ['roof_leak', 'leak_above'], text: 'Is there a flat above you?', why: 'Decides the trade: roofer or plumber',
       options: ['Yes', 'No'], effects: { Yes: { leak_above: 5, roof_leak: -5 }, No: { roof_leak: 5, leak_above: -5 } },
       fromRecord: function (rec) { return rec && rec.topFloor ? { answer: 'No', source: 'Property record: ' + rec.floorText } : null; } },
-    { id: 'tap_or_pipe', pair: ['tap_dripping', 'leak_under_sink'], text: 'Where is the water coming from?', why: 'Decides the job: a new washer or a pipe repair',
-      options: ['The tap itself', 'Under the sink'], effects: { 'The tap itself': { tap_dripping: 5, leak_under_sink: -5 }, 'Under the sink': { leak_under_sink: 5, tap_dripping: -5 } } },
     { id: 'bathroom_mould', pair: ['extractor_fan', 'damp_mould'], text: 'Is there any damp or mould in the bathroom?', why: 'Decides the trade: electrician or damp and mould team',
       options: ['Yes', 'No'], effects: { Yes: { damp_mould: 4 }, No: { damp_mould: -10 } } }
   ];

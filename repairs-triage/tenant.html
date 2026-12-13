@@ -282,7 +282,7 @@ var REPAIRS = (function () {
     { id: 'leak_under_sink', name: 'Leak under sink', path: ['Sink', 'Pipes', 'Leak under sink'],
       service: 'Waste and supply pipes', category: 'Plumbing', trade: 'Plumber',
       sor: { code: '631205', text: 'Trace and repair leak to waste or supply pipe under sink' }, priority: 'Urgent',
-      signals: [['\\bsink\\b', 3], ['\\bleak\\w*', 2], ['\\bpipes?\\b', 2], ['kitchen', 1], ['drip\\w*', 1], ['cupboard', 1]],
+      signals: [['\\bsink\\b', 3], ['\\bleak\\w*', 2], ['\\bpipes?\\b', 2], ['kitchen', 1], ['cupboard', 1]],
       questions: [] },
     { id: 'extractor_fan', name: 'Extractor fan not working', path: ['Bathroom', 'Extractor fan', 'Fan not working'],
       service: 'Ventilation', category: 'Electrical', trade: 'Electrician',
@@ -341,8 +341,6 @@ var REPAIRS = (function () {
     { id: 'flat_above', pair: ['roof_leak', 'leak_above'], text: 'Is there a flat above you?', why: 'Decides the trade: roofer or plumber',
       options: ['Yes', 'No'], effects: { Yes: { leak_above: 5, roof_leak: -5 }, No: { roof_leak: 5, leak_above: -5 } },
       fromRecord: function (rec) { return rec && rec.topFloor ? { answer: 'No', source: 'Property record: ' + rec.floorText } : null; } },
-    { id: 'tap_or_pipe', pair: ['tap_dripping', 'leak_under_sink'], text: 'Where is the water coming from?', why: 'Decides the job: a new washer or a pipe repair',
-      options: ['The tap itself', 'Under the sink'], effects: { 'The tap itself': { tap_dripping: 5, leak_under_sink: -5 }, 'Under the sink': { leak_under_sink: 5, tap_dripping: -5 } } },
     { id: 'bathroom_mould', pair: ['extractor_fan', 'damp_mould'], text: 'Is there any damp or mould in the bathroom?', why: 'Decides the trade: electrician or damp and mould team',
       options: ['Yes', 'No'], effects: { Yes: { damp_mould: 4 }, No: { damp_mould: -10 } } }
   ];
@@ -556,8 +554,8 @@ var CASES = [
     answers: { tap_dripping: { make: 'Bristan', leak_floor: 'No' } }, expected: [{ trades: ['Plumber'], priority: 'Routine' }] },
   { id: 'vague', type: 'Not enough information', title: '"Something\'s wrong in the kitchen"', text: "something's wrong in the kitchen", more: 'water is dripping from the pipe under the sink',
     answers: {}, expected: [{ trades: ['Plumber'], priority: 'Urgent' }] },
-  { id: 'unsure', type: 'Unsure match', title: 'Bathroom fan stopped', text: 'bathroom fan stopped working', deciders: { bathroom_mould: 'No' },
-    answers: { extractor_fan: { noise: 'No sound at all' } }, expected: [{ trades: ['Electrician'], priority: 'Routine' }] },
+  { id: 'unsure', type: 'Unsure match', title: 'Water coming through the ceiling', text: "there's water coming through my hallway ceiling", deciders: { flat_above: 'No' },
+    answers: { roof_leak: { bulging: 'No', plaster: 'No' } }, expected: [{ trades: ['Roofer'], priority: 'Urgent' }] },
   { id: 'multitrade', type: 'More than one trade', title: 'Roof leak that damaged the ceiling', text: "water coming through my bedroom ceiling when it rains, and the plaster's cracked and coming away", photo: 'ceiling',
     deciders: { flat_above: 'No' }, answers: { roof_leak: { bulging: 'No', plaster: 'Yes' } }, expected: [{ trades: ['Roofer', 'Plasterer'], priority: 'Urgent' }] },
   { id: 'two', type: 'Two issues at once', title: 'Tap and fan in one report', text: 'my kitchen tap keeps dripping and the bathroom fan has stopped working',
