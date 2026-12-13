@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Triage model</title>
+<title>Smart Triage</title>
+<link rel="icon" type="image/png" href="assets/logo.png">
 <meta name="claude:search" content="A platform admin page for a repair triage model: an editable prompt template for the language model, a preview of the assembled prompt for a sample report, the JSON response format, the model connection and the default follow-up questions. A thin demo bar at the top picks a sample scenario.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -11,12 +12,11 @@
 </head>
 <body>
 <div class="demobar"><div class="dwrap">
-  <span class="dt">Demo <span>· synthetic data</span></span>
+  <span class="dt"><img class="dlogo" src="assets/logo.png" alt="">Smart Triage <span>· demo, synthetic data</span></span>
   <select id="scenario" aria-label="Sample scenario"></select>
-  <nav><a href="index.html">Resident portal</a><a href="index.html?own=agent">Agent portal</a><a href="admin.html">Client admin</a><a href="superadmin.html" class="on">Super admin</a></nav>
-</div></div>
+</div><div class="dwrap dtabs"><nav class="tabs" aria-label="Views"><a href="index.html">Resident</a><a href="index.html?own=agent">Call-centre Agent</a><a href="admin.html">Client</a><a href="superadmin.html" class="on">Superadmin (Plentific)</a></nav></div></div>
 <header class="top">
-  <span class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg></span><span>Smart Triage</span></span>
+  <span class="brand"><img class="logo" src="assets/logo.png" alt=""><span>Smart Triage</span></span>
   <nav><a class="on">Super admin</a></nav>
   <span class="tag">Platform</span>
 </header>

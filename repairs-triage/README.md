@@ -39,7 +39,8 @@ Then open http://localhost:8080. GitHub Pages has no server, so the hosted demo 
 - `server.js`: serves the folder. It calls the live model only when it has a key.
 - `engine.js`: the journey, the follow-up loop, the review rules and the client's rules, in code.
 - `scenarios.js`: the 12 scenarios, with their known steps and expected results.
-- `ui.js`, `admin.js`, `app.css`: shared UI. `DESIGN.md` is the UI case study behind the look.
+- `assets/logo.png`: the Smart Triage logo, also the tab icon.
+- `ui.js`, `admin.js`, `app.css`: shared UI, in the logo green (#14C59C), with a darker shade for text and buttons. `DESIGN.md` is the UI case study behind the look.
 - `test.js`: rule, matcher and scenario tests. `check.js`: a headless browser run (Playwright) that plays every scenario at desktop and phone widths and checks the pacing, the typed reports and both admin pages.
 
 ```bash

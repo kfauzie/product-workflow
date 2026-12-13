@@ -84,7 +84,7 @@ let fails = 0; const t = (label, ok, info) => { console.log((ok ? 'PASS ' : 'FAI
     await p.click('#confirmBtn'); await p.waitForSelector('#diyNot'); await shot(p, 'diy'); await p.click('#diyNot'); await p.waitForSelector('.done');
     t('typed report: booked with an electrician', /Your repair is booked/.test(await p.textContent('#page')) && /Electrician/.test(await p.textContent('#page')));
     await noInternals(p, 'typed resident report');
-    await p.click('.demobar [data-view="wo"]'); t('work order for the typed report', /Extractor fan not working/.test(await p.textContent('#page')));
+    await p.click('#seeWO'); t('work order for the typed report', /Extractor fan not working/.test(await p.textContent('#page')));
     await p.selectOption('#scenario', 'own:agent'); t('agent: resident picker and record', !!(await p.$('#recordSel')) && /Vulnerability/.test(await p.textContent('#page')));
     await p.selectOption('#recordSel', 'bell'); await p.fill('#desc', 'No heating or hot water'); await p.click('#go');
     for (let i = 0; i < 6; i++) { await p.waitForSelector('.opt, #confirmBtn'); if (await p.$('#confirmBtn')) break; await p.click('.opt'); await p.waitForTimeout(500); }
@@ -98,7 +98,7 @@ let fails = 0; const t = (label, ok, info) => { console.log((ok ? 'PASS ' : 'FAI
     await p.selectOption('#scenario', 'own:resident'); await p.fill('#desc', 'my front door lock is broken'); await p.click('#go');
     for (let i = 0; i < 6; i++) { await p.waitForSelector('.opt, #confirmBtn, #freeText'); t('nothing matches: no request to describe it again', !(await p.$('#freeText'))); if (await p.$('#confirmBtn')) break; await p.click('.opt'); await p.waitForTimeout(500); }
     await p.click('#confirmBtn'); await p.waitForFunction(() => /Your repair is booked/.test(document.querySelector('#page').textContent));
-    await p.click('.demobar [data-view="wo"]');
+    await p.click('#seeWO');
     t('nothing matches: booked as Other for the repairs team', /Not in repair list/.test(await p.textContent('#page')) && /Repairs team/.test(await p.textContent('#page')));
     await words(p, 'typed reports'); t('no errors: typed reports', !p.errs.length, p.errs.join(' | ')); await p.close(); }
 

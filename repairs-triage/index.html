@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Report a repair</title>
+<title>Smart Triage</title>
+<link rel="icon" type="image/png" href="assets/logo.png">
 <meta name="claude:search" content="A demo of a housing repairs web portal with AI triage. Residents and call-centre agents describe a repair in their own words, answer a few follow-up questions, confirm, and a work order is raised. A thin demo bar at the top picks a sample scenario that plays end to end by itself.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -138,11 +139,10 @@ body { background:#F4F5F7; }
 </head>
 <body>
 <div class="demobar"><div class="wrap">
-  <span class="dt">Demo <span>· synthetic data</span></span>
+  <span class="dt"><img class="dlogo" src="assets/logo.png" alt="">Smart Triage <span>· demo, synthetic data</span></span>
   <select id="scenario" aria-label="Sample scenario"></select>
-  <nav><button data-view="resident">Resident portal</button><button data-view="agent">Agent portal</button><button data-view="wo">Work order</button><a href="admin.html">Client admin</a><a href="superadmin.html">Super admin</a></nav>
   <span class="edited" id="edited" hidden>Setup edited <button id="resetAll">Reset</button></span>
-</div></div>
+</div><div class="wrap dtabs"><nav class="tabs" aria-label="Views"><button data-view="resident">Resident</button><button data-view="agent">Call-centre Agent</button><a href="admin.html">Client</a><a href="superadmin.html">Superadmin (Plentific)</a></nav></div></div>
 <header class="site" id="site"></header>
 <main class="wrap page" id="page"></main>
 
@@ -219,7 +219,7 @@ function activeHtml() {
     return `<div class="composer done"><div class="ref"><b>${agent ? 'Repair booked' : 'Your repair is booked'}</b><span class="mono">${esc(w.ref)}</span></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">${UI.trade(CLIENT, w.trade)}${UI.pill(w.priority)}</div>
       <span>${agent ? 'Tell the resident: a' : 'A'}n operative will come by <b>${esc(fmtDate(w.due, w.priority === 'Emergency'))}</b>.${w.review ? ' Our repairs team will also look at this and contact you if we need anything else.' : " We'll text you to confirm the time."}</span>
-      ${agent ? '<button class="btn ghost" id="seeWO">Open work order</button>' : ''}</div>`; }
+      <button class="btn ghost" id="seeWO">Open work order</button></div>`; }
   if (a.t === 'resolved') return `<div class="composer done"><b>Glad that fixed it</b><span>We haven't booked a repair. If it happens again, report it here.</span></div>`;
   return '';
 }
@@ -295,12 +295,12 @@ function woPage() {
 
 function render() {
   $('#site').innerHTML = siteHeader();
-  document.querySelectorAll('.demobar nav [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === S.view));
+  const tab = S.view === 'wo' ? (S.job && S.job.portal) || 'resident' : S.view; // a work order sits under the portal that raised it
+  document.querySelectorAll('.demobar nav [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === tab));
   const html = S.view === 'resident' ? residentPage() : S.view === 'agent' ? agentPage() : woPage();
   $('#page').innerHTML = html + diyModal();
   S.seen = S.log.length; S.modalSeen = S.active.t === 'diy';
   const c = $('#convo'); if (c) c.scrollTop = c.scrollHeight;
-  document.title = S.view === 'wo' ? 'Work order' : S.view === 'agent' ? 'New repair call' : 'Report a repair';
   document.body.dataset.ready = '1';
 }
 
@@ -393,7 +393,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.view) {
     const v = t.dataset.view;
-    if (v === 'wo' || !S.playing && (!S.job || S.job.portal === v)) { S.view = v; return render(); }
+    if (!S.playing && (!S.job || S.job.portal === v)) { S.view = v; return render(); }
     $('#scenario').value = ''; reset(v); S.sc = null; return render();
   }
   if (t.id === 'resetAll') { STORE.clear('client'); STORE.clear('platform'); return location.reload(); }

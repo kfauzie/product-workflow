@@ -1,6 +1,6 @@
 /* Smart Triage: shared styles for the demo, Client admin and Superadmin. See DESIGN.md. */
 :root { color-scheme: light; --bg:#F5F6F8; --surface:#fff; --ink:#0B1220; --ink2:#344054; --muted:#667085; --line:#E4E7EC; --line2:#D0D5DD;
-  --accent:#0E7C66; --accent-ink:#075E4D; --accent-tint:#E6F4F0; --red:#D92D20; --red-tint:#FEF3F2; --amber:#B54708; --amber-tint:#FFF6E5;
+  --brand:#14C59C; --accent:#0D8565; --accent-ink:#0A6B51; --accent-tint:#E8F9F4; --red:#D92D20; --red-tint:#FEF3F2; --amber:#B54708; --amber-tint:#FFF6E5;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; --r:12px; --shadow: 0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.06); }
 * { box-sizing:border-box; min-width:0; }
 [hidden] { display:none !important; }
@@ -12,7 +12,7 @@ h2 { font-size:15px; font-weight:600; }
 h3 { font-size:13px; font-weight:600; color:var(--ink2); }
 button, input, select, textarea { font:inherit; color:inherit; }
 button { cursor:pointer; }
-:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+:focus-visible { outline:2px solid var(--brand); outline-offset:2px; }
 .mono { font-family:var(--mono); font-size:12.5px; }
 .muted { color:var(--muted); }
 .small { font-size:12px; }
@@ -20,8 +20,7 @@ button { cursor:pointer; }
 /* Top bar */
 .top { position:relative; z-index:20; display:flex; align-items:center; gap:20px; padding:0 20px; height:56px; background:var(--surface); border-bottom:1px solid var(--line); }
 .brand { display:flex; align-items:center; gap:10px; font-weight:700; color:var(--ink); text-decoration:none; font-size:15px; white-space:nowrap; }
-.logo { width:28px; height:28px; border-radius:8px; background:var(--accent); color:#fff; display:grid; place-items:center; }
-.logo svg { width:16px; height:16px; }
+.logo { width:28px; height:28px; display:block; }
 .top nav { display:flex; gap:4px; overflow-x:auto; }
 .top nav a { color:var(--ink2); text-decoration:none; padding:7px 12px; border-radius:8px; font-weight:500; white-space:nowrap; }
 .top nav a:hover { background:var(--bg); }
@@ -124,10 +123,14 @@ pre.code { margin:0; padding:14px 16px; background:#0B1220; color:#E4E7EC; borde
 /* Demo bar: the only thing out of character */
 .demobar { background:#0B1220; color:#CBD2DC; font-size:13px; position:sticky; top:0; z-index:40; }
 .demobar .wrap, .demobar .dwrap { max-width:1200px; margin:0 auto; padding-left:24px; padding-right:24px; display:flex; align-items:center; gap:12px; min-height:46px; flex-wrap:wrap; padding-top:6px; padding-bottom:6px; }
-.demobar .dt { font-weight:600; color:#fff; white-space:nowrap; }
+.demobar .dt { font-weight:600; color:#fff; white-space:nowrap; display:flex; align-items:center; gap:8px; }
+.demobar .dlogo { width:22px; height:22px; display:block; }
 .demobar .dt span { color:#8A94A6; font-weight:400; }
 .demobar select { flex:1 1 360px; min-height:34px; background:#1A2333; color:#fff; border:1px solid #344054; border-radius:8px; font-size:14px; padding:4px 10px; }
-.demobar nav { display:flex; gap:2px; flex-wrap:wrap; }
-.demobar nav button, .demobar nav a { border:0; background:none; color:#CBD2DC; text-decoration:none; padding:5px 9px; border-radius:6px; font-size:13px; white-space:nowrap; }
+.demobar nav button, .demobar nav a { border:0; cursor:pointer; background:none; color:#CBD2DC; text-decoration:none; padding:5px 9px; border-radius:6px; font-size:13px; white-space:nowrap; }
 .demobar nav .on { background:#243049; color:#fff; }
+.demobar .dtabs { min-height:0; padding-top:0; padding-bottom:0; }
+.demobar nav.tabs { display:flex; gap:4px; flex-wrap:wrap; }
+.demobar nav.tabs button, .demobar nav.tabs a { border-radius:0; padding:9px 12px 8px; border-bottom:2px solid transparent; font-weight:500; }
+.demobar nav.tabs .on { background:none; color:#fff; border-bottom-color:var(--brand); }
 .demobar .edited { color:#FEC84B; white-space:nowrap; } .demobar .edited button { background:none; border:0; color:#FEC84B; text-decoration:underline; padding:0 2px; }
