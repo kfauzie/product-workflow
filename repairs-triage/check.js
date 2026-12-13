@@ -244,24 +244,52 @@ let fails = 0; const t = (label, ok, info) => { console.log((ok ? 'PASS ' : 'FAI
     t('typed gas report shows safety advice first', /0800 111 999/.test(await p.textContent('.safety')));
     await p.click('.roles a[data-role="agent"]'); await p.click('.roles a[data-role="resident"]');
     await p.fill('#desc', 'Water is coming through my hallway ceiling'); await p.click('#go');
-    await p.waitForFunction(() => /flat above you/.test(document.querySelector('.chat').textContent));
-    t('typed ceiling leak: asks whether there is a flat above', true);
+    await p.waitForFunction(() => /It sounds like/.test(document.querySelector('.chat').textContent));
+    const fl = await p.evaluate(() => S.job.record.property.floor), want = /top floor/i.test(fl) ? 'roof leak' : 'leak from flat above';
+    t(`typed ceiling leak: the record (${fl}) settles it as ${want}, no flat-above question`, new RegExp(want, 'i').test(await p.textContent('.chat')) && !/flat above you/.test(await p.textContent('.chat')));
+    // The summary can be corrected before confirming: the repair and every detail.
+    await answerAll(p); await p.click('#editSum'); await p.waitForSelector('#editCat');
+    t('summary edit: the repair and each detail are editable', await p.$$eval('.sumcard [data-field]', x => x.length) >= 3);
+    await p.selectOption('#editCat', 'damp_mould'); await p.selectOption('#ed_room', 'Bathroom'); await p.click('#editSave'); await p.waitForSelector('#confirmBtn');
+    t('summary edit: the summary shows the corrections', /Damp and mould/.test(await p.textContent('.sumcard')) && /Bathroom/.test(await p.textContent('.sumcard')));
+    await p.click('#confirmBtn'); await p.waitForSelector('.done');
+    t('summary edit: the booking uses the corrected repair and room', await p.evaluate(() => S.job.workOrder.category.id === 'damp_mould' && S.job.workOrder.details.some(d => d.field === 'room' && d.value === 'Bathroom')));
     await words(p, 'typed reports'); t('no errors: typed reports', !p.errs.length, p.errs.join(' | ')); await p.close(); }
 
   // ---------- 7. Client admin: one tab at a time ----------
   const visible = p => p.$$eval('#form > section', s => s.filter(x => x.offsetParent !== null).map(x => x.querySelector('h2').innerText));
   { const p = await open('admin.html');
     const tabs = await p.$$eval('.ctabs [data-tab]', b => b.map(x => x.innerText.trim()));
-    t('client admin tabs: Repair categories, Follow-up questions, Priority & SLA, DIY modals (no AI model, no Review rules)', JSON.stringify(tabs) === JSON.stringify(['Repair categories', 'Follow-up questions', 'Priority & SLA', 'DIY modals']), tabs.join(','));
+    t('client admin tabs: Repair categories, Follow-up questions, Priority & SLA, Review rules, DIY modals (no AI model)', JSON.stringify(tabs) === JSON.stringify(['Repair categories', 'Follow-up questions', 'Priority & SLA', 'Review rules', 'DIY modals']), tabs.join(','));
     t('first tab open by default, one tab shown at a time', JSON.stringify(await visible(p)) === JSON.stringify(['Repair categories mapped to the diagnostic tree']), (await visible(p)).join(','));
     t('Repair categories: no DIY settings left there', !(await p.$('#cats [data-path*="diy"]')));
-    const want = { 'Follow-up questions': 'Follow-up questions', 'Priority & SLA': 'Priority & SLA', 'DIY modals': 'DIY modals', 'Repair categories': 'Repair categories mapped to the diagnostic tree' };
+    const want = { 'Follow-up questions': 'Follow-up questions', 'Priority & SLA': 'Priority & SLA', 'Review rules': 'Review rules', 'DIY modals': 'DIY modals', 'Repair categories': 'Repair categories mapped to the diagnostic tree' };
     for (const name of Object.keys(want)) {
       await p.click(`.ctabs button:has-text("${name}")`); const v = await visible(p);
       t(`client admin: ${name} tab shows only its own settings`, JSON.stringify(v) === JSON.stringify([want[name]]) && await p.$eval(`.ctabs button:has-text("${name}")`, b => b.getAttribute('aria-selected') === 'true'), v.join(','));
       await shot(p, 'admin-' + name.replace(/\W+/g, '-').toLowerCase());
     }
-    t('no review rules or AI model settings in the client admin', !(await p.$('[data-path^="review"], [data-path^="escalation"], #promptText, [data-path^="limits"]')) && !/Review rules|AI model/.test(await p.textContent('main')));
+    t('no AI model settings in the client admin', !(await p.$('#promptText, [data-path^="escalation"]')) && !/AI model/.test(await p.textContent('main')));
+    // Review rules: Plentific's until the client changes them; then every rule and limit is editable, gas safety stays on.
+    await p.click('.ctabs button:has-text("Review rules")');
+    t('Review rules: Plentific\'s shown, read-only, until changed', !(await p.$('#review [data-path]')) && /Change these rules/.test(await p.textContent('#review')));
+    await p.click('#ownReview');
+    const rv = await p.evaluate(() => ({ boxes: document.querySelectorAll('#review [data-path$=".enabled"]').length, inputs: document.querySelectorAll('#review [data-path]').length, text: document.querySelector('#review').innerText }));
+    t('Review rules: every rule editable, both limits editable, gas safety always on', rv.boxes === 4 && rv.inputs === 2 + 4 + 15 && /Always on/.test(rv.text), rv);
+    await p.fill('[data-path="review.limits.maxAsks"]', '3'); await p.uncheck('#review [data-path="review.rules.0.enabled"]'); await p.click('#save');
+    let d = await open('index.html?speed=0');
+    t('portal: the client\'s own review rules and ask limit are used', await d.evaluate(() => { const P = forClient(loadPlatform(), loadClient()); return P.limits.maxAsks === 3 && !P.review.rules.find(r => r.id === 'E1').enabled && P.review.rules.find(r => r.id === 'E5').enabled; })); await d.close();
+    await p.click('#reset');
+    // Plentific defaults: the client can reword one, change its answers or turn it off; safety checks stay on.
+    await p.click('.ctabs button:has-text("Follow-up questions")');
+    await p.click('tr[data-def="access"] [data-act="editDef"]'); await p.fill('[data-path="defaultEdits.access.text"]', 'When is a good time to visit?');
+    await p.click('tr[data-def="leak_floor"] [data-act="editDef"]'); await p.uncheck('[data-path="defaultEdits.leak_floor.on"]');
+    await p.click('tr[data-def="bulging"] [data-act="editDef"]');
+    t('Plentific defaults: a safety check can be reworded but has no off switch', !(await p.$('[data-path="defaultEdits.bulging.on"]')) && /Safety check: always asked/.test(await p.textContent('tr[data-def="bulging"]')));
+    await p.click('#save');
+    d = await open('index.html?speed=0'); await playIt(d, 's1');
+    t('portal: the client\'s wording is asked and the turned-off default is not', await d.evaluate(() => S.job.history.some(h => h.text === 'When is a good time to visit?') && !S.job.history.some(h => h.field === 'leak_floor'))); await d.close();
+    await p.click('#reset');
     // Follow-up questions: Plentific defaults first, then a few of the client's own.
     await p.click('.ctabs button:has-text("Follow-up questions")');
     const q = await p.evaluate(() => { const s = document.querySelector('#qs'), h3 = [...s.querySelectorAll('h3')].map(x => x.innerText), tabs = s.querySelectorAll('table');
@@ -278,7 +306,7 @@ let fails = 0; const t = (label, ok, info) => { console.log((ok ? 'PASS ' : 'FAI
     t('Priority & SLA: no "Applies when" column or scenario questions', !/Applies when|bulging\?|flat above you/i.test(pr.text));
     t('Priority & SLA: a target time for Emergency, Urgent and Routine', pr.hours === 3);
     await p.uncheck('[data-path="priorityRules.hazard.on"]'); await p.fill('[data-path="priorities.Urgent.hours"]', '48'); await p.click('#save'); t('admin: saved', /Saved/.test(await p.textContent('#saveState')));
-    let d = await open('index.html?speed=0'); await playIt(d, 's4');
+    d = await open('index.html?speed=0'); await playIt(d, 's4');
     t('portal: hazard rule off, the bulging ceiling is no longer an emergency', await d.evaluate(() => S.job.workOrder.priority === 'Urgent'));
     t('portal: the edited target time sets the due date', await d.evaluate(() => S.job.workOrder.hours === 48)); await d.close();
     await p.click('#reset');

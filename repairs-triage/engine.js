@@ -38,6 +38,8 @@ var ENGINE = (function () {
     if (job.gaps.indexOf('clarify') > -1) missing = missing.filter(function (f) { return isGeneralField(f, job.client, job.platform); });
     if (missing.length) {
       var q = questionByField(missing[0], r.category.id, job.client, job.platform);
+      // A clarifying question aimed at what is unclear ("Where is the water coming from?"), when the model gives one.
+      if (missing[0] === 'clarify' && r.ask) q = Object.assign({}, q, { text: r.ask });
       return { type: 'ask', kind: missing[0] === 'clarify' ? 'clarify' : 'detail', q: q, attempt: (job.asks[q.field] || 0) + 1 };
     }
     return { type: 'confirm' };
@@ -49,6 +51,23 @@ var ENGINE = (function () {
     job.history.push({ field: q.field, text: q.text, value: value || "Don't know", unknown: unknown, attempt: job.asks[q.field] });
     if (unknown) return;
     if (q.field === 'clarify') job.extra.push(value); else job.answers[q.field] = value;
+  }
+
+  // The resident or agent corrects the summary before confirming: the repair category and any detail.
+  // Edited answers replace what was read or answered before, fill any gap, and the hazard answers are checked again.
+  function edit(job, answers, catId) {
+    Object.keys(answers || {}).forEach(function (f) {
+      var v = answers[f]; if (v == null || v === '') return;
+      var q = questionByField(f, null, job.client, job.platform);
+      job.answers[f] = v; job.gaps = job.gaps.filter(function (g) { return g !== f; });
+      job.history.push({ field: f, text: q ? q.text : f, value: v, unknown: false, attempt: 0, edited: true });
+    });
+    var r = job.reading, id = catId || job.categoryId || r.category.id, known = Object.assign({}, r.extracted, job.answers);
+    r.hazards = (r.hazards || []).filter(function (h) { return !h.field; });
+    questionsFor(id, job.client, job.platform).forEach(function (q) {
+      if (q.hazard && q.hazard.equals && known[q.field] === q.hazard.equals) r.hazards.push({ text: q.hazard.text || q.text.replace(/\?$/, ''), safety: false, field: q.field });
+    });
+    job.edited = true;
   }
 
   function confirm(job, overrideId) {
@@ -114,9 +133,11 @@ var ENGINE = (function () {
 
   // What the operative learns: every detail, and where it came from.
   function detailLines(job) {
-    var out = [], ex = job.reading.extracted || {};
-    Object.keys(ex).forEach(function (f) { var q = questionByField(f, null, job.client, job.platform); if (q) out.push({ field: f, label: q.text, value: ex[f], from: 'Read from description' }); });
-    job.history.forEach(function (h) { if (!h.unknown && h.field !== 'clarify') out.push({ field: h.field, label: h.text, value: h.value, from: job.portal === 'agent' ? 'From the call' : 'Resident answered' }); });
+    var out = [], at = {}, ex = job.reading.extracted || {};
+    function put(d) { if (d.field in at) out[at[d.field]] = d; else { at[d.field] = out.length; out.push(d); } } // a later answer replaces an earlier one
+    Object.keys(ex).forEach(function (f) { var q = questionByField(f, null, job.client, job.platform); if (q) put({ field: f, label: q.text, value: ex[f], from: 'Read from description' }); });
+    job.history.forEach(function (h) { if (!h.unknown && h.field !== 'clarify') put({ field: h.field, label: h.text, value: h.value,
+      from: h.edited ? 'Corrected at confirmation' : job.portal === 'agent' ? 'From the call' : 'Resident answered' }); });
     return out;
   }
 
@@ -172,6 +193,6 @@ var ENGINE = (function () {
     return drive(job, MODEL.scripted(sc.script), scriptedHooks(sc, vi)).then(function () { job.check = check(job, expectedOf(sc, vi)); return job; });
   }
 
-  return { start: start, startScenario: startScenario, interpret: interpret, next: next, answer: answer, confirm: confirm, diy: diy, raise: raise,
+  return { start: start, startScenario: startScenario, interpret: interpret, next: next, answer: answer, edit: edit, confirm: confirm, diy: diy, raise: raise,
     check: check, drive: drive, scriptedHooks: scriptedHooks, runScenario: runScenario, priorityFor: priorityFor, lowConfidence: lowConfidence };
 })();

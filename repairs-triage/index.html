@@ -95,6 +95,12 @@
 .sumcard .h b { font-size:16px; font-weight:600; }
 .sumcard dl { margin:0; padding:12px 16px; display:grid; grid-template-columns: minmax(0,1fr) auto; gap:8px 16px; font-size:14px; }
 .sumcard dt { color:var(--muted); } .sumcard dd { margin:0; font-weight:500; text-align:right; }
+.sumcard .hh { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.sumcard .hh .btn.sm { padding:2px 10px; font-size:13px; gap:4px; } .sumcard .hh .btn.sm svg { width:14px; height:14px; }
+.sumcard .edrow { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1.3fr); gap:12px; align-items:center; padding:8px 16px; font-size:14px; }
+.sumcard .h .edrow { padding:8px 0 0; } .sumcard .edrow label { color:var(--muted); }
+.sumcard.editing > .edrow:first-of-type { padding-top:12px; } .sumcard.editing > .edrow:last-child { padding-bottom:12px; }
+.sumcard .edrow select, .sumcard .edrow input { width:100%; }
 .confirmrow { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
 .change { display:flex; gap:8px; align-items:center; font-size:13px; color:var(--muted); flex:1; } .change select { min-height:36px; font-size:13px; max-width:260px; border-radius:999px; }
 .safety { border:1px solid var(--red-line); background:var(--red-tint); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:8px; color:#7F1D1D; }
@@ -230,7 +236,7 @@
 <script>
 {
 const $ = s => document.querySelector(s), esc = UI.esc, I = UI.icon;
-const CLIENT = loadClient(), PLATFORM = loadPlatform();
+const CLIENT = loadClient(), PLATFORM = forClient(loadPlatform(), CLIENT);
 const qs = new URLSearchParams(location.search);
 const CANCEL = { cancel: true };
 const S = window.S = { view: 'resident', agentTab: 'new', callId: null, sc: null, vi: -1, job: null, log: [], active: { t: 'describe' }, seen: 0, modalSeen: false,
@@ -303,10 +309,21 @@ function activeHtml() {
     <span class="phone-no">0800 111 999</span><ol><li>Don't use light switches, plugs or anything with a flame.</li><li>Open doors and windows.</li><li>Turn the gas off at the meter if you can do it safely.</li><li>Go outside, then call. The line is free, day and night.</li></ol></div>
     <button class="btn danger block" id="safeBtn">${agent ? 'Safety advice given. Book the emergency repair' : "I'm safe. Book the emergency repair"}</button></div>`;
   if (a.t === 'confirm') {
-    const c = catById(CLIENT, job.reading.category.id), det = detailsFor(job);
-    return `<div class="composer"><div class="sumcard"><div class="h"><span class="muted small">${agent ? 'Read back to the resident' : 'Please check this is right'}</span><b>${esc(c.name)}</b><span class="muted small">${esc(c.path.join(' › '))}</span></div>
+    const c = catById(CLIENT, S.editCat || job.reading.category.id), det = detailsFor(job);
+    const head = `<div class="h"><div class="hh"><span class="muted small">${agent ? 'Read back to the resident' : 'Please check this is right'}</span>${S.editing ? '' : `<button class="btn ghost sm" id="editSum">${I('edit')}Edit</button>`}</div>`;
+    if (S.editing) {
+      // Every line of the summary can be corrected: the repair and each detail. A detail with set answers is a choice; the rest is typed.
+      const field = d => { const q = questionByField(d[2], null, CLIENT, PLATFORM), id = 'ed_' + d[2], v = d[3] ? '' : d[1];
+        return q && q.options && q.options.length ? `<select id="${id}" data-field="${d[2]}">${d[3] ? '<option value="">We will contact you</option>' : ''}${q.options.concat(q.options.indexOf(v) < 0 && v ? [v] : []).map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`
+          : `<input type="text" id="${id}" data-field="${d[2]}" value="${esc(v)}" placeholder="${d[3] ? 'We will contact you' : ''}">`; };
+      return `<div class="composer"><div class="sumcard editing">${head}
+        <div class="edrow"><label for="editCat">Repair</label><select id="editCat">${CLIENT.categories.map(x => `<option value="${x.id}"${x.id === c.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div></div>
+        ${det.filter(d => d[2]).map(d => `<div class="edrow"><label for="ed_${d[2]}">${esc(d[0])}</label>${field(d)}</div>`).join('')}</div>
+        <div class="confirmrow"><button class="btn ghost" id="editCancel">Cancel</button><button class="btn" id="editSave">Save changes</button></div></div>`;
+    }
+    return `<div class="composer"><div class="sumcard">${head}<b>${esc(c.name)}</b><span class="muted small">${esc(c.path.join(' › '))}</span></div>
       ${det.length ? `<dl>${det.map(d => `<dt>${esc(d[0])}</dt><dd>${esc(d[1])}</dd>`).join('')}</dl>` : ''}</div>
-      <div class="confirmrow"><div class="change"><label for="changeCat">Not right?</label><select id="changeCat"><option value="">Choose another repair</option>${CLIENT.categories.filter(x => x.id !== c.id).map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></div>
+      <div class="confirmrow"><span class="muted small">${agent ? 'Anything wrong? Edit it before the resident confirms.' : 'Anything wrong? Edit it before you confirm.'}</span>
       <button class="btn" id="confirmBtn">${agent ? 'Resident confirmed' : "Yes, that's right"}</button></div></div>`;
   }
   if (a.t === 'raised') { const w = job.workOrder;
@@ -322,12 +339,14 @@ const LABELS = { room: 'Room', leak_floor: 'Leaking onto the floor', fan_noise: 
   still_leaking: 'Still leaking', mould_size: 'Size of the mould', hot_water: 'Hot water', boiler_code: 'Boiler code or red light', overflow: 'Overflow running', whole_home: 'Power off in',
   access: 'When to visit', location: 'Where', entry: 'How to get in', pets: 'Pets', flat_above: 'Flat above' };
 function label(q) { return LABELS[q.field] || (q.text || '').replace(/\?$/, ''); }
+// The summary lines: [label, value, field, isGap]. A later answer (or a correction) replaces an earlier one in place.
 function detailsFor(job) {
-  const out = [], seen = {}, ex = job.reading.extracted || {};
-  Object.keys(ex).forEach(f => { const q = questionByField(f, null, CLIENT, PLATFORM); if (q && f !== 'clarify') { seen[f] = 1; out.push([label(q), ex[f]]); } });
-  job.history.forEach(h => { if (!h.unknown && h.field !== 'clarify' && !seen[h.field]) { seen[h.field] = 1; out.push([label(h), h.value]); } });
-  job.gaps.filter(f => f !== 'clarify').forEach(f => out.push([label({ field: f }), 'We will contact you']));
-  if (job.reading.photo && job.reading.photo.parts && job.reading.photo.parts.length) out.push(['From your photo', job.reading.photo.parts[0]]);
+  const out = [], at = {}, ex = job.reading.extracted || {};
+  const put = (f, l, v, gap) => { const row = [l, v, f, !!gap]; if (f in at) out[at[f]] = row; else { at[f] = out.length; out.push(row); } };
+  Object.keys(ex).forEach(f => { const q = questionByField(f, null, CLIENT, PLATFORM); if (q && f !== 'clarify') put(f, label(q), ex[f]); });
+  job.history.forEach(h => { if (!h.unknown && h.field !== 'clarify') put(h.field, label(h), h.value); });
+  job.gaps.filter(f => f !== 'clarify' && !(f in at)).forEach(f => put(f, label({ field: f }), 'We will contact you', true));
+  if (job.reading.photo && job.reading.photo.parts && job.reading.photo.parts.length) out.push(['From your photo', job.reading.photo.parts[0], null, false]);
   return out;
 }
 function diyModal() {
@@ -575,7 +594,7 @@ async function begin(auto) {
     document.body.dataset.done = '1';
   } catch (e) { if (e !== CANCEL) { console.error(e); S.playing = false; S.log.push({ t: 'note', text: 'Something went wrong. Please try again.' }); render(); } }
 }
-function reset(view) { S.token++; S.loading = false; S.job = null; S.lastCall = null; S.log = []; S.active = { t: 'describe' }; S.seen = 0; S.modalSeen = false; S.pending = null; S.desc = ''; S.photo = null; S.playing = false; if (view) S.view = view; delete document.body.dataset.done; }
+function reset(view) { S.token++; S.loading = false; S.job = null; S.lastCall = null; S.log = []; S.active = { t: 'describe' }; S.seen = 0; S.modalSeen = false; S.pending = null; S.editing = false; S.editCat = null; S.desc = ''; S.photo = null; S.playing = false; if (view) S.view = view; delete document.body.dataset.done; }
 
 // Plays a whole conversation by itself, in the view that is open.
 // A short loading screen first, then straight to the chat (resident) or the call (agent), scrolled so all of it shows.
@@ -636,7 +655,17 @@ document.addEventListener('click', e => {
   if (t.classList.contains('opt')) return done(t.dataset.v);
   if (t.id === 'sendFree') { const v = $('#freeText').value.trim(); if (v) done(v); return; }
   if (t.id === 'safeBtn') return done();
-  if (t.id === 'confirmBtn') { const v = $('#changeCat').value || null; S.log.push({ t: 'me', text: v ? 'It\'s ' + catById(CLIENT, v).name.toLowerCase() : (S.view === 'agent' ? 'Resident confirmed' : "Yes, that's right") }); return done(v); }
+  if (t.id === 'editSum') { S.editing = true; render(); return $('#editCat') && $('#editCat').focus(); }
+  if (t.id === 'editCancel') { S.editing = false; return render(); }
+  if (t.id === 'editSave') { const job = S.job, before = detailsFor(job), ch = {}, said = [];
+    const cat = $('#editCat').value, was = S.editCat || job.reading.category.id;
+    if (cat !== was) { S.editCat = cat === job.reading.category.id ? null : cat; said.push('Repair: ' + catById(CLIENT, cat).name.toLowerCase()); }
+    document.querySelectorAll('[data-field]').forEach(el => { const f = el.dataset.field, old = before.find(d => d[2] === f), v = el.value.trim();
+      if (v && (!old || old[3] || old[1] !== v)) { ch[f] = v; said.push(old[0] + ': ' + v); } });
+    ENGINE.edit(job, ch, S.editCat);
+    S.editing = false; if (said.length) S.log.push({ t: 'me', text: 'Changed. ' + said.join('; ') });
+    return render(); }
+  if (t.id === 'confirmBtn') { const v = S.editCat || null; S.editCat = null; S.log.push({ t: 'me', text: S.view === 'agent' ? 'Resident confirmed' : "Yes, that's right" }); return done(v); }
   if (t.id === 'diyFixed' || t.id === 'diyNot') { S.log.push({ t: 'me', text: t.id === 'diyFixed' ? 'That fixed it' : 'I still need a repair' }); return done(t.id === 'diyFixed'); }
 });
 document.addEventListener('keydown', e => {

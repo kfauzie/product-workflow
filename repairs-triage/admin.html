@@ -18,7 +18,7 @@
     <p>How repairs reported by Peabody residents and call-centre agents are triaged: repair categories on your diagnostic tree, follow-up questions, priorities and target times, and the self-help tips shown before a job is booked.</p>
   </header>
   <nav class="ctabs" role="tablist" aria-label="Settings">
-    <button role="tab" data-tab="cats" aria-selected="true">Repair categories</button><button role="tab" data-tab="qs" aria-selected="false">Follow-up questions</button><button role="tab" data-tab="rules" aria-selected="false">Priority &amp; SLA</button><button role="tab" data-tab="diy" aria-selected="false">DIY modals</button>
+    <button role="tab" data-tab="cats" aria-selected="true">Repair categories</button><button role="tab" data-tab="qs" aria-selected="false">Follow-up questions</button><button role="tab" data-tab="rules" aria-selected="false">Priority &amp; SLA</button><button role="tab" data-tab="review" aria-selected="false">Review rules</button><button role="tab" data-tab="diy" aria-selected="false">DIY modals</button>
   </nav>
   <div id="form" data-tab="cats" style="display:flex;flex-direction:column;gap:18px"></div>
 </main>
@@ -38,6 +38,22 @@ const sel = (path, opts, type) => `<select data-path="${path}"${type ? ` data-ty
 const pair = a => a.map(x => [x, x]);
 const catName = (c, id) => (catById(c, id) || { name: id }).name;
 function scopeName(c, s) { return s === 'general' ? 'Every repair' : (s || []).map(id => catName(c, id)).join(', '); }
+// One row of Plentific's defaults. Untouched: shown as Plentific set it, with Edit. Edited: the client's wording in inputs, with a way back.
+function defRow(c, q) {
+  const e = (c.defaultEdits || {})[q.field], locked = !!q.disamb || lockedDefault(q), f = q.field;
+  const scope = q.disamb ? 'To tell ' + q.disamb.pair.map(id => catName(c, id).toLowerCase()).join(' from ') : scopeName(c, q.scope);
+  const note = q.optional ? '<div class="small muted">Only when the repair is unclear or nothing fits</div>' : '';
+  const answers = q.free ? 'Free text' : q.disamb ? Object.keys(q.disamb.options).join(', ') : (q.options || []).join(', ');
+  const lockNote = q.disamb || q.field === 'clarify' ? 'Always asked when needed' : locked ? 'Safety check: always asked' : '';
+  if (!e) return `<tr class="muted-row" data-def="${f}"><td>${esc(scope)}${note}</td><td>${esc(q.text)}</td><td>${esc(q.why || '')}</td><td>${esc(answers)}</td>
+    <td><button class="btn ghost sm" data-act="editDef" data-f="${f}" aria-label="Edit: ${esc(q.text)}">Edit</button></td></tr>`;
+  return `<tr class="edited-row" data-def="${f}"><td>${esc(scope)}${note}<div class="small"><span class="pill soft">Edited by you</span></div>
+      ${lockNote ? `<div class="small muted">${lockNote}</div>` : `<label class="inl small"><input type="checkbox" data-type="bool" data-path="defaultEdits.${f}.on" aria-label="Ask: ${esc(q.text)}"> Ask this question</label>`}</td>
+    <td><input type="text" data-path="defaultEdits.${f}.text" aria-label="Your wording for: ${esc(q.text)}" style="min-width:180px"><div class="small muted">Plentific: ${esc(q.text)}</div></td>
+    <td><input type="text" data-path="defaultEdits.${f}.why" aria-label="Why we ask: ${esc(q.text)}" style="min-width:130px"></td>
+    <td>${locked || q.free ? `<span class="muted">${esc(answers)}</span>` : `<input type="text" data-type="list" data-path="defaultEdits.${f}.options" aria-label="Answers for: ${esc(q.text)}" style="min-width:150px">`}</td>
+    <td><button class="rm" data-act="revertDef" data-f="${f}">Use Plentific's</button></td></tr>`;
+}
 function render(c) {
   const trades = Object.keys(c.trades), byRank = PRIOS.slice().sort((a, b) => c.priorities[b].rank - c.priorities[a].rank);
   return `
@@ -56,15 +72,15 @@ function render(c) {
     <h3>Your questions <span class="muted small" style="font-weight:400">asked after the Plentific defaults</span></h3>
     <div class="tw"><table><thead><tr><th>Asked for</th><th>Question</th><th>Why we ask</th><th>Answers, comma separated</th><th></th></tr></thead><tbody>
     ${c.questions.map((q, i) => `<tr><td>${sel(`questions.${i}.scope`, [['general', 'Every repair']].concat(c.categories.filter(x => !x.safety).map(x => [x.id, x.name])), 'scope')}</td>
-      <td><input type="text" data-path="questions.${i}.text" aria-label="Question ${i + 1}" style="min-width:240px"></td>
-      <td><input type="text" data-path="questions.${i}.why" aria-label="Why question ${i + 1}" style="min-width:180px"></td>
-      <td><input type="text" data-type="list" data-path="questions.${i}.options" aria-label="Answers for question ${i + 1}" style="min-width:220px"></td>
+      <td><input type="text" data-path="questions.${i}.text" aria-label="Question ${i + 1}" style="min-width:180px"></td>
+      <td><input type="text" data-path="questions.${i}.why" aria-label="Why question ${i + 1}" style="min-width:130px"></td>
+      <td><input type="text" data-type="list" data-path="questions.${i}.options" aria-label="Answers for question ${i + 1}" style="min-width:150px"></td>
       <td><button class="rm" data-act="rmQ" data-i="${i}">Remove</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">No questions of your own</td></tr>'}</tbody></table></div>
     <div><button class="btn ghost" data-act="addQ" id="addQ">Add a question</button></div>
-    <h3>Plentific defaults <span class="muted small" style="font-weight:400">asked first, for every client. Set by Plentific in Super admin.</span></h3>
-    <div class="tw"><table><thead><tr><th>Asked for</th><th>Question</th><th>Why we ask</th><th>Answers</th></tr></thead><tbody>
-    ${P.questions.map(q => `<tr class="muted-row"><td>${esc(scopeName(c, q.scope))}${q.optional ? '<div class="small">Only when the repair is unclear or nothing fits</div>' : ''}</td><td>${esc(q.text)}</td><td>${esc(q.why || '')}</td><td>${esc(q.free ? 'Free text' : (q.options || []).join(', '))}</td></tr>`).join('')}
-    ${P.disambiguation.map(d => `<tr class="muted-row"><td>To tell ${esc(d.pair.map(id => catName(c, id).toLowerCase()).join(' from '))}</td><td>${esc(d.text)}</td><td>${esc(d.why || '')}</td><td>${esc(Object.keys(d.options).join(', '))}</td></tr>`).join('')}</tbody></table></div></section>
+    <h3>Plentific defaults <span class="muted small" style="font-weight:400">asked first, for every client. Set by Plentific; you can reword them, change the answers or turn one off.</span></h3>
+    <div class="tw"><table class="defq"><thead><tr><th>Asked for</th><th>Question</th><th>Why we ask</th><th>Answers</th><th></th></tr></thead><tbody>
+    ${P.questions.map(q => defRow(c, q)).join('')}
+    ${P.disambiguation.map(d => defRow(c, Object.assign({ disamb: d }, d))).join('')}</tbody></table></div></section>
 
   <section class="card section" id="rules" data-tab="rules"><header><h2>Priority &amp; SLA</h2>
     <p>Priority comes from the repair category, the answers given and the resident record. The highest priority that applies wins.</p></header>
@@ -82,6 +98,23 @@ function render(c) {
     <div class="tw" style="max-width:520px"><table><thead><tr><th>Priority</th><th>Attend within, in hours</th><th></th></tr></thead><tbody>
     ${byRank.map(p => `<tr><td>${UI.pill(p)}</td><td><input type="number" min="1" data-type="number" data-path="priorities.${p}.hours" aria-label="${p} target time in hours" style="width:110px"></td><td class="muted" id="slaH${p}">${esc(fmtHours(c.priorities[p].hours))}</td></tr>`).join('')}</tbody></table></div></section>
 
+  <section class="card section" id="review" data-tab="review"><header><h2>Review rules</h2>
+    <p>Jobs are always booked. When a rule applies, the work order is flagged for your repairs team. ${c.review ? 'You are using your own rules.' : 'You are using Plentific\'s rules. Change them to set your own.'}</p></header>
+    ${c.review ? `<div class="limits">
+      <label class="inl">Ask for more detail when the AI is less than <input type="number" min="50" max="99" data-type="pct" data-path="review.limits.confidence" aria-label="Confidence cut-off, percent" style="width:80px">% sure</label>
+      <label class="inl">Ask a missing detail up to <input type="number" min="1" max="5" data-type="number" data-path="review.limits.maxAsks" aria-label="Ask up to, times" style="width:70px"> times</label></div>
+    <div class="tw"><table><thead><tr><th>On</th><th>Flag</th><th>When</th><th>What happens</th></tr></thead><tbody>
+    ${c.review.rules.map((r, i) => `<tr><td>${lockedRule(r) ? '<span class="small muted">Always on</span>' : `<input type="checkbox" data-type="bool" data-path="review.rules.${i}.enabled" aria-label="${esc(r.flag)} on">`}</td>
+      <td><input type="text" data-path="review.rules.${i}.flag" aria-label="Flag name for ${esc(r.id)}" style="min-width:130px"></td>
+      <td><input type="text" data-path="review.rules.${i}.text" aria-label="When ${esc(r.flag)} applies" style="min-width:180px"></td>
+      <td><input type="text" data-path="review.rules.${i}.action" aria-label="What happens for ${esc(r.flag)}" style="min-width:180px"></td></tr>`).join('')}</tbody></table></div>
+    <div><button class="btn ghost" data-act="plentReview" id="plentReview">Use Plentific's rules</button></div>`
+    : `<div class="limits muted"><span>Ask for more detail when the AI is less than <b>${Math.round(P.limits.confidence * 100)}%</b> sure</span><span>Ask a missing detail up to <b>${P.limits.maxAsks}</b> times</span></div>
+    <div class="tw"><table><thead><tr><th>On</th><th>Flag</th><th>When</th><th>What happens</th></tr></thead><tbody>
+    ${P.review.rules.map(r => `<tr class="muted-row"><td>${r.enabled ? 'On' : 'Off'}</td><td>${esc(r.flag)}</td><td>${esc(r.text)}</td><td>${esc(r.action)}</td></tr>`).join('')}</tbody></table></div>
+    <div><button class="btn ghost" data-act="ownReview" id="ownReview">Change these rules for ${esc(c.name)}</button></div>`}
+    <p class="small muted">The gas safety rule can be reworded but stays on.</p></section>
+
   <section class="card section" id="diy" data-tab="diy"><header><h2>DIY modals</h2>
     <p>Self-help tips shown when the resident confirms the repair, before an operative is booked. If the tips fix the problem, no job is raised.</p></header>
     <div class="diy-edit">${c.categories.map((x, i) => x.diy ? `<div class="card"><label class="switch"><input type="checkbox" data-type="bool" data-path="categories.${i}.diy.on"> <b>${esc(x.name)}</b></label>
@@ -94,7 +127,12 @@ ADMIN.page({ root: 'form', load: loadClient, render: render,
   onInput: (d, el) => { const m = el.dataset.path.match(/^priorities\.(\w+)\.hours$/); if (m) document.getElementById('slaH' + m[1]).textContent = fmtHours(d.priorities[m[1]].hours || 0); },
   actions: {
     addQ: d => { let n = 1; while (d.questions.some(q => q.field === 'client_q' + n)) n++; d.questions.push({ field: 'client_q' + n, scope: 'general', text: 'New question', why: '', options: ['Yes', 'No'] }); },
-    rmQ: (d, b) => { d.questions.splice(+b.dataset.i, 1); }
+    rmQ: (d, b) => { d.questions.splice(+b.dataset.i, 1); },
+    editDef: (d, b) => { const f = b.dataset.f, q = P.questions.find(x => x.field === f) || P.disambiguation.find(x => x.field === f);
+      d.defaultEdits = d.defaultEdits || {}; d.defaultEdits[f] = { on: true, text: q.text, why: q.why || '', options: (q.options && Array.isArray(q.options)) ? q.options.slice() : [] }; },
+    revertDef: (d, b) => { delete d.defaultEdits[b.dataset.f]; },
+    ownReview: d => { d.review = { limits: clone(P.limits), rules: clone(P.review.rules) }; },
+    plentReview: d => { d.review = null; }
   } });
 }
 </script>

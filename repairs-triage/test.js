@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ctx = { console }; vm.createContext(ctx);
 for (const f of ['config.js', 'model.js', 'scenarios.js', 'engine.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, f), 'utf8'), ctx, { filename: f });
-const { DEFAULT_CLIENT, DEFAULT_PLATFORM, SCENARIOS, ENGINE, MODEL, RECORDS, clone, scenarioRuns, scenarioById, fmtDate, catById } = vm.runInContext('({DEFAULT_CLIENT, DEFAULT_PLATFORM, SCENARIOS, ENGINE, MODEL, RECORDS, clone, scenarioRuns, scenarioById, fmtDate, catById})', ctx);
+const { DEFAULT_CLIENT, DEFAULT_PLATFORM, SCENARIOS, ENGINE, MODEL, RECORDS, clone, scenarioRuns, scenarioById, fmtDate, catById, questionByField, requiredFields, forClient } = vm.runInContext('({DEFAULT_CLIENT, DEFAULT_PLATFORM, SCENARIOS, ENGINE, MODEL, RECORDS, clone, scenarioRuns, scenarioById, fmtDate, catById, questionByField, requiredFields, forClient})', ctx);
 let fails = 0; const t = (label, ok, info) => { console.log((ok ? 'PASS ' : 'FAIL ') + label + (ok || info === undefined ? '' : ' :: ' + JSON.stringify(info))); if (!ok) fails++; };
 const C = () => clone(DEFAULT_CLIENT), P = () => clone(DEFAULT_PLATFORM);
 const run = (id, vi = -1, c = C(), p = P()) => ENGINE.runScenario(scenarioById(id), vi, c, p);
@@ -77,7 +77,9 @@ const run = (id, vi = -1, c = C(), p = P()) => ENGINE.runScenario(scenarioById(i
   const kw = MODEL.keyword(), ask = text => kw.interpret({ text, photo: null, record: RECORDS.adeyemi, answers: {}, client: C(), platform: P() });
   t('keyword: tap', (await ask('my kitchen tap is dripping')).category.id === 'tap_dripping');
   t('keyword: gas is safety-critical', (await ask('I can smell gas')).safety === true);
-  t('keyword: hallway ceiling asks the disambiguation question', !!(await ask('water coming through my hallway ceiling')).disambiguation);
+  { const r = await kw.interpret({ text: 'water coming through my hallway ceiling', photo: null, record: RECORDS.okafor, answers: {}, client: C(), platform: P() });
+    t('keyword: hallway ceiling asks the disambiguation question when the record does not say', !!r.disambiguation, r); }
+  t('matcher: a top-floor record settles roof leak or flat above without asking', (await ask('water coming through my hallway ceiling')).category.id === 'roof_leak' && !(await ask('water coming through my hallway ceiling')).disambiguation);
   t('matcher: nothing matches is Other, and asks for more first', (await ask('it is broken')).category.id === 'other' && (await ask('it is broken')).missing[0] === 'clarify');
   // Unclear or Other: the clarifying question is asked up to the ask limit, then it is raised as Other for the repairs team.
   for (const lim of [1, 2, 3]) {
@@ -106,6 +108,70 @@ const run = (id, vi = -1, c = C(), p = P()) => ENGINE.runScenario(scenarioById(i
   t('keyword: long and outside the tree is Other', (await ask('there are wasps nesting above my front door and they keep coming in')).category.id === 'other');
   t('keyword: mould with a child reads health as a hazard', (await ask('black mould in my daughter\'s bedroom')).hazards.length === 1);
   t('matcher: reads where the problem is', (await ask('my kitchen tap drips')).extracted.location === 'Inside my home' && (await ask('the light on our stairwell is broken')).extracted.location === 'Communal area');
+
+  // Acceptance: 12 typed reports, each sorted to the right repair category by the rule-based matcher, end to end.
+  // more: what the resident says each time they are asked for more detail. rec: whose record is open.
+  const ACCEPT = [
+    { say: 'TEST', more: ['NO SMELL, JUST WATER DRIPPING', 'from the kitchen tap'], want: 'tap_dripping', asks: 2 },
+    { say: 'water dripping from the bedroom ceiling', want: 'roof_leak' },                     // top-floor record: no flat above
+    { say: 'water is coming through the ceiling from the flat upstairs', want: 'leak_above', rec: 'okafor' },
+    { say: 'the tolet keeps runing after i flush it', want: 'toilet_running' },              // spelling mistakes
+    { say: 'no heating and the radiators are stone cold', want: 'no_heating' },
+    { say: "i dont smell gas but the boiler is showing a red light", want: 'no_heating' },   // denied gas
+    { say: 'I can smell gas near the cooker', want: 'gas_smell' },
+    { say: "half the sockets in the kitchen don't work, i think something tripped", want: 'power_trip' },
+    { say: 'bathroom fan stopped working and the room gets really steamy', want: 'extractor_fan' },
+    { say: 'black spots on the bedroom wall and it smells musty', want: 'damp_mould' },
+    { say: "it's not the tap, water drips from the ceiling when it rains", want: 'roof_leak', rec: 'khan' }, // denied tap; a house
+    { say: 'my front door lock is broken', more: ['the key will not turn in the lock'], want: 'other' }
+  ];
+  for (const [i, a] of ACCEPT.entries()) {
+    const job = ENGINE.start({ text: a.say, record: RECORDS[a.rec || 'adeyemi'], client: C(), platform: P() });
+    const more = (a.more || []).slice(), asked = [];
+    const hk = { answer: (j, act) => { if (act.q.field === 'clarify') { asked.push(act.q.text); return more.shift() || "Don't know"; } return act.q.options ? act.q.options[0] : 'x'; },
+      safety() {}, confirm: () => null, diy: () => false };
+    await ENGINE.drive(job, kw, hk);
+    t(`acceptance ${i + 1}: "${a.say}"${a.more ? ' + ' + a.more.map(x => '"' + x + '"').join(' + ') : ''} -> ${a.want}`,
+      job.outcome.category === a.want && (a.asks === undefined || asked.length === a.asks), { got: job.outcome.category, asked });
+  }
+  { const r = await ask('NO SMELL, JUST WATER DRIPPING');
+    t('matcher: water dripping with no source asks where the water is coming from', r.category.id === 'other' && /Where is the water coming from/.test(r.ask), r); }
+
+  // Clients can reword Plentific's defaults, change their answers or turn one off; safety checks stay on.
+  { const c = C(); c.defaultEdits = { access: { on: true, text: 'When is a good time to visit?', why: '', options: ['Mornings', 'Evenings'] }, pets: {} };
+    c.defaultEdits.leak_floor = { on: false, text: '' }; c.defaultEdits.bulging = { on: false, text: 'Is the ceiling sagging?', options: ['Maybe'] };
+    const qa = questionByField('access', 'tap_dripping', c, P());
+    t('client edit: a reworded default is asked in the client\'s words with the client\'s answers', qa.text === 'When is a good time to visit?' && qa.options.join() === 'Mornings,Evenings' && qa.source === 'Platform default');
+    t('client edit: a default turned off is not asked', !requiredFields('tap_dripping', c, P()).includes('leak_floor') && requiredFields('tap_dripping', C(), P()).includes('leak_floor'));
+    const qb = questionByField('bulging', 'roof_leak', c, P());
+    t('client edit: a safety check can be reworded but not turned off, and keeps Plentific\'s answers', !!qb && qb.text === 'Is the ceiling sagging?' && qb.options.join() === 'Yes,No' && requiredFields('roof_leak', c, P()).includes('bulging'));
+    const j = await run('s1', -1, c); t('client edit: the scenario still runs with the client\'s wording', j.history.some(h => h.text === 'When is a good time to visit?') && !j.history.some(h => h.field === 'leak_floor'));
+    const c2 = C(); c2.defaultEdits = { flat_above: { on: true, text: 'Does anyone live above you?' } };
+    const r = await kw.interpret({ text: 'water coming through my hallway ceiling', photo: null, record: RECORDS.okafor, answers: {}, client: c2, platform: P() });
+    t('client edit: the disambiguation question can be reworded', r.disambiguation && r.disambiguation.text === 'Does anyone live above you?'); }
+
+  // Clients can set their own review rules and limits; gas safety stays on.
+  { const c = C(); c.review = { limits: { confidence: 0.9, maxAsks: 3 }, rules: clone(DEFAULT_PLATFORM.review.rules) };
+    c.review.rules.find(r => r.id === 'E1').enabled = false; c.review.rules.find(r => r.id === 'E5').enabled = false; c.review.rules.find(r => r.id === 'E2').flag = 'Check category';
+    const p = forClient(P(), c);
+    t('client rules: own limits and rules apply', p.limits.maxAsks === 3 && p.limits.confidence === 0.9 && !p.review.rules.find(r => r.id === 'E1').enabled && p.review.rules.find(r => r.id === 'E2').flag === 'Check category');
+    t('client rules: gas safety stays on', p.review.rules.find(r => r.id === 'E5').enabled);
+    const c1 = C(); c1.review = { limits: clone(DEFAULT_PLATFORM.limits), rules: clone(DEFAULT_PLATFORM.review.rules) }; c1.review.rules.find(r => r.id === 'E1').enabled = false;
+    const j = await run('s4', -1, c1, forClient(P(), c1)); t('client rules: hazard flag off for this client, priority unchanged', !j.outcome.flags.includes('Hazard') && j.outcome.priority === 'Emergency', j.outcome);
+    const j2 = await run('s9', -1, c, p); t('client rules: the client\'s ask limit is used', j2.history.filter(h => h.field === 'access').length === 3);
+    t('client rules: no client rules means Plentific\'s', JSON.stringify(forClient(P(), C())) === JSON.stringify(P())); }
+
+  // The summary can be corrected before confirming: the category and any detail, and hazards are checked again.
+  { const sc = scenarioById('s3'), job = ENGINE.startScenario(sc, -1, C(), P()); let edited = false;
+    const hk = Object.assign(ENGINE.scriptedHooks(sc, -1), { confirm: j => { ENGINE.edit(j, { room: 'Kitchen', bulging: 'Yes' }, null); edited = true; return null; } });
+    await ENGINE.drive(job, MODEL.scripted(sc.script), hk);
+    const room = job.workOrder.details.filter(d => d.field === 'room');
+    t('summary edit: a corrected detail replaces the old one on the work order', edited && room.length === 1 && room[0].value === 'Kitchen' && room[0].from === 'Corrected at confirmation', room);
+    t('summary edit: a hazard answer given in the edit raises the priority', job.outcome.priority === 'Emergency' && job.outcome.flags.includes('Hazard'), job.outcome); }
+  { const sc = scenarioById('s9'), job = ENGINE.startScenario(sc, -1, C(), P());
+    const hk = Object.assign(ENGINE.scriptedHooks(sc, -1), { confirm: j => { ENGINE.edit(j, { access: 'Any time' }, 'tap_dripping'); return 'tap_dripping'; } });
+    await ENGINE.drive(job, MODEL.scripted(sc.script), hk);
+    t('summary edit: filling a gap clears it, and a changed category is used', job.workOrder.access === 'Any time' && !job.outcome.flags.includes('Missing details') && job.outcome.category === 'tap_dripping', job.outcome); }
 
   // Dates come from the client's SLA hours.
   t('routine due date', fmtDate(jobs[0].workOrder.due, true) === 'Mon 11 Jan 2027, 09:42', fmtDate(jobs[0].workOrder.due, true));

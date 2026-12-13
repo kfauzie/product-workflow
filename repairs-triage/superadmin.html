@@ -15,7 +15,7 @@
 <main class="adminwrap">
   <header>
     <h1>Platform settings</h1>
-    <p>Set by Plentific for every client: the review limits, the review rules, the default follow-up questions and the AI model.</p>
+    <p>Plentific's defaults for every client: the review limits, the review rules, the default follow-up questions and the AI model. A client can change its own review rules and reword its default questions in Client admin; the gas safety rule and safety-check questions stay on.</p>
   </header>
   <nav class="ctabs" role="tablist" aria-label="Settings">
     <button role="tab" data-tab="limits" aria-selected="true">Review limits</button><button role="tab" data-tab="review" aria-selected="false">Review rules</button><button role="tab" data-tab="qs" aria-selected="false">Default follow-up questions</button><button role="tab" data-tab="model" aria-selected="false">AI model</button>
@@ -49,7 +49,7 @@ function scopeSel(path, q) {
 function render(p) {
   return `
   <section class="card section" id="limits" data-tab="limits"><header><h2>Review limits</h2>
-    <p>Apply to every client. When the repair is unclear (below the confidence cut-off) or nothing in the repair list fits, the resident is asked for more detail, up to the set number of times. If it is still unclear, the job is flagged for the client's repairs team to check; if nothing fits, it is booked as Other and the repairs team gets in touch. A missing detail is also asked at most the set number of times, then the job is booked with the gap flagged.</p></header>
+    <p>Apply to every client that has not set its own. When the repair is unclear (below the confidence cut-off) or nothing in the repair list fits, the resident is asked for more detail, up to the set number of times. If it is still unclear, the job is flagged for the client's repairs team to check; if nothing fits, it is booked as Other and the repairs team gets in touch. A missing detail is also asked at most the set number of times, then the job is booked with the gap flagged.</p></header>
     <div class="fieldrow">
       <div class="field"><label for="limConf">Confidence cut-off, %</label><input type="number" min="0" max="100" id="limConf" data-type="pct" data-path="limits.confidence"></div>
       <div class="field"><label for="limAsks">Times to ask for a missing detail</label><input type="number" min="1" max="5" id="limAsks" data-type="number" data-path="limits.maxAsks"></div>

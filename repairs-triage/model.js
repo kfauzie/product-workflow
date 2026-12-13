@@ -30,15 +30,16 @@ var MODEL = (function () {
     var dis = null;
     if (alts[0]) p.disambiguation.forEach(function (d) {
       if (!dis && d.pair.indexOf(cat.id) > -1 && d.pair.indexOf(alts[0].id) > -1 && !(d.field in known) && r.category.confidence - alts[0].confidence < 0.15)
-        dis = { field: d.field, text: d.text, why: d.why, options: Object.keys(d.options), between: [cat.id, alts[0].id] };
+        dis = { field: d.field, text: disambiguationText(d, c), why: d.why, options: Object.keys(d.options), between: [cat.id, alts[0].id] };
     });
     var hazards = (r.hazards || []).slice();
-    questionsFor(cat.id, c, p).forEach(function (q) { if (q.hazard && q.hazard.equals && known[q.field] === q.hazard.equals) hazards.push({ text: q.hazard.text || q.text.replace(/\?$/, ''), safety: false }); });
+    questionsFor(cat.id, c, p).forEach(function (q) { if (q.hazard && q.hazard.equals && known[q.field] === q.hazard.equals) hazards.push({ text: q.hazard.text || q.text.replace(/\?$/, ''), safety: false, field: q.field }); });
     var missing = requiredFields(cat.id, c, p).filter(function (f) { return !(f in known); });
     // Unclear, or no repair category fits: ask the resident to say more before passing it on (the engine stops at the ask limit).
     if ((r.category.confidence < p.limits.confidence || cat.other) && !dis && !cat.safety) missing.unshift('clarify');
     return { category: { id: cat.id, confidence: r.category.confidence }, alternatives: alts, disambiguation: dis, hazards: hazards,
-      safety: hazards.some(function (h) { return h.safety; }), extracted: r.extracted || {}, photo: r.photo || null, missing: missing };
+      safety: hazards.some(function (h) { return h.safety; }), extracted: r.extracted || {}, photo: r.photo || null, missing: missing,
+      ask: missing[0] === 'clarify' && typeof r.ask === 'string' && r.ask ? r.ask : null };
   }
 
   function scripted(script) {
@@ -46,57 +47,121 @@ var MODEL = (function () {
   }
 
   // Rule-based matcher: the engine for typed reports when no live model is connected. Same interface as a model call.
-  // Each category scores the keywords and synonyms found in the description; the highest score wins.
+  // Steps: tidy the text (case, quotes, common misspellings), drop anything the resident denies ("no smell", "not the tap"),
+  // score each repair category on its signals, then decide: one clear winner, a close pair to tell apart, or unclear.
+  // Strong signals (4) name the thing itself: a tap, the toilet, the boiler, mould. Weak signals (1) fit several repairs,
+  // such as dripping or a leak, so weak words alone never pick a repair: the resident is asked where the problem is.
   var SIGNALS = {
-    tap_dripping: [['\\btaps?\\b', 3], ['drip\\w*', 3], ['\\bleak\\w*', 1], ['mixer', 2], ['spout', 2], ['handle', 1], ['stiff', 1], ['\\bsink\\b|basin', 1]],
-    extractor_fan: [['\\bfan\\b', 3], ['extractor', 3], ['ventilat\\w*|\\bvent\\b', 2], ['steam', 1]],
-    roof_leak: [['\\brain\\w*', 3], ['\\broof\\w*', 3], ['tiles?', 1], ['gutter\\w*', 2], ['\\bloft\\b|attic', 2], ['ceiling', 1], ['stain\\w*', 1], ['top.floor', 2], ['\\bleak\\w*', 1]],
-    leak_above: [['ceiling', 2], ['upstairs|flat above|neighbou?r above', 3], ['stain\\w*', 1], ['coming through', 1], ['\\bleak\\w*', 1]],
-    damp_mould: [['\\bmou?ld\\w*', 3], ['\\bdamp\\w*', 3], ['condensation', 3], ['mildew', 3], ['\\bblack\\b', 1], ['(dark|black|grey|green) (spots?|patch\\w*|marks?|specks?)', 3], ['musty', 2], ['wet walls?', 2]],
-    no_heating: [['heating', 3], ['hot water', 3], ['boiler', 3], ['radiators?', 2], ['\\bcold\\b', 1], ['freezing', 1], ['shower', 1]],
-    toilet_running: [['toilet', 3], ['\\bloo\\b|\\bwc\\b', 3], ['cistern', 3], ['flush\\w*', 2], ['running', 1]],
-    power_trip: [['sockets?', 3], ['\\bpower\\b', 2], ['\\bfuses?\\b|fuse ?box|consumer unit', 3], ['trip\\w*', 3], ['electric\\w*', 2], ['lights? (have |has )?(gone|off|out)', 2]]
+    tap_dripping: [['\\btaps?\\b|faucet', 4], ['mixer', 3], ['spout', 2], ['\\bsinks?\\b|basin', 2], ['washer', 1], ['kitchen|bathroom', 1], ['drip\\w*', 1], ['\\bleak\\w*', 1]],
+    extractor_fan: [['\\bfans?\\b', 4], ['extractor', 4], ['ventilat\\w*|\\bvents?\\b', 2], ['steam\\w*', 1]],
+    roof_leak: [['\\broofs?\\b|roofing', 4], ['\\brain\\w*|downpour|storm', 3], ['gutter\\w*', 3], ['\\bloft\\b|attic', 2], ['top.floor', 2], ['\\btiles?\\b', 1], ['ceiling', 1], ['stain\\w*', 1], ['drip\\w*', 1], ['\\bleak\\w*', 1]],
+    leak_above: [['upstairs|(flat|neighbou?rs?|floor|bathroom) above|from above|above (me|us|mine)', 4], ['ceiling', 2], ['coming through', 1], ['stain\\w*', 1], ['drip\\w*', 1], ['\\bleak\\w*', 1]],
+    damp_mould: [['\\bmou?ld\\w*', 4], ['\\bdamp\\w*', 4], ['condensation', 4], ['mildew', 4], ['(dark|black|grey|green|brown) (spots?|patch\\w*|marks?|specks?|dots?)', 4], ['musty|mouldy smell', 3], ['wet walls?', 2], ['peeling (wallpaper|paint)', 2]],
+    no_heating: [['heating', 4], ['hot water', 4], ['boiler', 4], ['radiators?|\\brads?\\b', 3], ['thermostat', 2], ['pilot light', 3], ['\\bno heat\\b', 4], ['freezing|stone cold', 1], ['\\bcold (shower|house|flat|home)', 1]],
+    toilet_running: [['toilet', 4], ['\\bloo\\b|\\bwc\\b', 4], ['cistern', 4], ['flush\\w*', 3], ['(keeps?|kept|won\'?t stop|non.?stop|constantly) (running|filling|refilling|flowing)', 2], ['overflow', 1]],
+    power_trip: [['sockets?|plug points?', 4], ['fuse ?box|consumer unit|\\bfuses?\\b|\\brcd\\b|trip switch', 4], ['trip\\w*', 3], ['\\bpower\\b', 2], ['electric\\w*', 2], ['lights? (have |has |keep )?(gone|go|went|off|out|not working|stopped)', 2]]
   };
-  var ROOMS = [['kitchen', 'Kitchen'], ['bathroom', 'Bathroom'], ['bedroom', 'Bedroom'], ['living room|lounge', 'Living room'], ['hallway|\\bhall\\b|landing', 'Hallway']];
+  // Words a resident may deny. A denial removes only these, so "no heating" or "no power" still count as the fault.
+  var DENIABLE = /^(smell\w*|gas|mou?ld\w*|damp\w*|taps?|toilet|loo|boiler|fans?|roofs?|rain\w*|ceilings?|sockets?|drip\w*|leak\w*|spots?|condensation|upstairs|sinks?|water)$/;
+  var NEGATION = /^(no|not|don'?t|dont|doesn'?t|doesnt|isn'?t|isnt|aren'?t|arent|never|without|nothing|none|can'?t|cant|cannot)$/;
+  // Common misspellings are fixed against these words (one letter out, words of five letters or more).
+  var VOCAB = ['toilet', 'cistern', 'flush', 'flushing', 'running', 'dripping', 'dripped', 'leaking', 'leaks', 'boiler', 'heating', 'radiator', 'radiators',
+    'mould', 'mouldy', 'condensation', 'ceiling', 'extractor', 'socket', 'sockets', 'electric', 'electricity', 'tripped', 'tripping', 'kitchen',
+    'bathroom', 'bedroom', 'upstairs', 'smell', 'smells', 'gutter', 'thermostat', 'faucet', 'basin', 'mixer', 'musty', 'damp', 'stain'];
+  function near(a, b) { // true when a and b differ by one letter (added, dropped, changed or swapped)
+    if (Math.abs(a.length - b.length) > 1) return false;
+    var i = 0; while (i < a.length && a[i] === b[i]) i++;
+    if (i === a.length && a.length === b.length) return true;
+    return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) ||
+      (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+  }
+  function tidy(text) {
+    var t = (text || '').toLowerCase().replace(/[’‘`]/g, "'").replace(/\bmold/g, 'mould');
+    t = t.replace(/[a-z']+/g, function (w) {
+      if (w.length < 5 || VOCAB.indexOf(w) > -1) return w;
+      for (var i = 0; i < VOCAB.length; i++) if (VOCAB[i].length >= 5 && near(w, VOCAB[i])) return VOCAB[i];
+      return w;
+    });
+    // Denials: within a clause, a denied word up to three words after "no", "not", "don't" and so on is dropped.
+    // "won't stop dripping" and "can't stop the drip" are not denials of the drip.
+    return t.split(/([.,;:!?\n]+|\s+but\s+|\s+just\s+|\s+only\s+|\s+and\s+)/).map(function (clause) {
+      var w = clause.split(/\s+/), out = [], left = 0;
+      w.forEach(function (x) {
+        if (NEGATION.test(x)) { left = 3; out.push(x); return; }
+        if (/^(stop|stops|stopped|stopping|turn|off)$/.test(x)) left = 0;
+        if (left > 0) { left--; if (DENIABLE.test(x)) { out.push('~'); return; } }
+        out.push(x);
+      });
+      return out.join(' ');
+    }).join('');
+  }
+  var ROOMS = [['kitchen', 'Kitchen'], ['bathroom|shower room|en.?suite', 'Bathroom'], ['bedroom', 'Bedroom'], ['living room|lounge|sitting room', 'Living room'], ['hallway|\\bhall\\b|landing', 'Hallway']];
   var CLOSE = 3; // scores within this many points count as about the same
   function score(t, client) {
     return Object.keys(SIGNALS).map(function (id) {
-      var s = 0; SIGNALS[id].forEach(function (sg) { if (new RegExp(sg[0], 'i').test(t)) s += sg[1]; }); return { id: id, s: s };
-    }).filter(function (x) { return x.s > 0 && catById(client, x.id); }).sort(function (a, b) { return b.s - a.s; });
+      var s = 0, strong = 0;
+      SIGNALS[id].forEach(function (sg) { if (new RegExp(sg[0], 'i').test(t)) { s += sg[1]; if (sg[1] >= 3) strong++; } });
+      return { id: id, s: s, strong: strong };
+    }).filter(function (x) { return x.s > 0 && catById(client, x.id); }).sort(function (a, b) { return b.s - a.s || b.strong - a.strong; });
   }
-  // "I don't smell anything", "no gas smell": a smell or gas that is denied close by does not count. Only a negation
-  // within two words is read this way, so "the boiler isn't working and I can smell gas" still goes to the gas emergency.
-  var DENIED = /\b(?:don'?t|do not|doesn'?t|does not|can'?t|cannot|not|no|never|isn'?t|is not|nothing)\s+(?:\w+\s+){0,2}?(?:smell\w*|gas)\b(?:\s+(?:smell\w*|anything|leak\w*))?/g;
-  function isGas(t, scored) {
-    t = t.replace(/[’‘]/g, "'").replace(DENIED, ' ');
-    if (/smell\w*( of)? gas|gas (smell|leak)|leak\w* gas|whiff of gas|rotten eggs?/.test(t)) return true;
-    if (/\bgas\b/.test(t) && !/boiler|heating|hot water|meter|bill|cooker|hob/.test(t)) return true;
+  function isGas(t) {
+    if (/smell\w*( of| like)? gas|gas (smell|leak)|leak\w* gas|whiff of gas|rotten eggs?|sulphur|sulfur/.test(t)) return true;
+    if (/\bgas\b/.test(t) && !/boiler|heating|hot water|meter|bill|cooker|hob|oven|fire/.test(t)) return true;
     return false; // only a report that names gas (or rotten eggs) counts: any other smell gets the clarifying question
   }
-  function conf(s) { return Math.round(Math.min(0.95, 0.75 + s / 20) * 100) / 100; } // one clear keyword (3 points) reads as 0.9
+  // Confidence from the evidence: one strong signal reads as 0.9, weak words alone stay below the cut-off,
+  // and a runner-up close behind lowers it (unless one question tells that pair apart).
+  function conf(top, second, paired) {
+    var c = Math.min(0.95, 0.5 + top.s / 10);
+    if (!top.strong) c = Math.min(c, 0.6);
+    if (second && !paired) c -= Math.max(0, 2 - (top.s - second.s)) * 0.1;
+    return Math.round(Math.max(0.3, c) * 100) / 100;
+  }
+  function pairOf(platform, a, b) { return b && platform.disambiguation.some(function (d) { return d.pair.indexOf(a) > -1 && d.pair.indexOf(b) > -1; }); }
+  // When the repair is unclear, ask about what is missing, not a general question.
+  function clarifyText(t, scored) {
+    var ids = scored.map(function (x) { return x.id; });
+    if (/drip|leak|water|wet|flood/.test(t) && !scored.some(function (x) { return x.strong; }))
+      return 'Where is the water coming from? For example a tap, a pipe, the toilet or the ceiling.';
+    if (/smell|odou?r|stink/.test(t)) return 'What does it smell like, and where is it strongest? If it smells of gas, say so straight away.';
+    if (/electric|power|lights?\b/.test(t) && ids.indexOf('power_trip') > -1) return 'What has stopped working: the sockets, the lights, or everything?';
+    return null; // the platform's own clarifying question
+  }
+  function fromRecord(rec) { // is there a flat above, from the resident record?
+    var p = rec && rec.property; if (!p) return null;
+    if (/house|bungalow|top floor/i.test(p.type + ' ' + p.floor)) return 'No';
+    var m = /(\d+)\w* of (\d+)/.exec(p.floor || ''); if (m) return +m[1] < +m[2] ? 'Yes' : 'No';
+    return null;
+  }
   function keyword() {
     return { kind: 'keyword', label: 'Rule-based matcher', interpret: function (req) {
-      var t = (req.text || '').toLowerCase(), ex = {};
+      var t = tidy(req.text), ex = {}, P = req.platform;
+      if (isGas(t)) return Promise.resolve(finish({ category: { id: 'gas_smell', confidence: 0.95 }, hazards: [{ text: 'Smell of gas', safety: true }] }, req));
       var scored = score(t, req.client);
-      if (isGas(t, scored)) return Promise.resolve(finish({ category: { id: 'gas_smell', confidence: 0.95 }, hazards: [{ text: 'Smell of gas', safety: true }] }, req));
       ROOMS.forEach(function (r) { if (!ex.room && new RegExp(r[0]).test(t)) ex.room = r[1]; });
-      if (/\b(son|daughter|baby|child|kids?|toddler|asthma|copd|pregnan\w*)\b/.test(t)) ex.health = 'Yes';
-      if (/top.floor/.test(t)) ex.flat_above = 'No'; else if (/upstairs|flat above|neighbou?r above/.test(t)) ex.flat_above = 'Yes';
-      if (/bulg\w*|near (the |a )?light/.test(t)) ex.bulging = 'Yes';
+      if (/\b(son|daughter|baby|babies|child|children|kids?|toddler|asthma|copd|pregnan\w*|breathing)\b/.test(t)) ex.health = 'Yes';
+      if (/top.floor|no (flat|one|neighbou?r) above|nobody above/.test(t)) ex.flat_above = 'No';
+      else if (/upstairs|(flat|neighbou?rs?) above|from above/.test(t)) ex.flat_above = 'Yes';
+      else if (fromRecord(req.record)) ex.flat_above = fromRecord(req.record);
+      if (/bulg\w*|sag\w*|near (the |a )?light|light fitting/.test(t)) ex.bulging = 'Yes';
       if (/communal|stair\w*|corridor|\blifts?\b|entrance|bin store|car park|\bblock\b|intercom/.test(t)) ex.location = 'Communal area';
       else if (/\b(my|our)\b/.test(t) || ex.room) ex.location = 'Inside my home';
       if (/no (heating (or|and) )?hot water/.test(t)) ex.hot_water = 'No';
-      // A disambiguation answer settles its pair.
-      req.platform.disambiguation.forEach(function (d) { var a = req.answers && req.answers[d.field] || ex[d.field];
-        if (a && d.options[a] && scored[0] && d.pair.indexOf(scored[0].id) > -1) scored = [{ id: d.options[a], s: 8 }]; });
+      // A disambiguation answer (given, or read from the words or the record) settles its pair.
+      P.disambiguation.forEach(function (d) { var a = req.answers && req.answers[d.field] || ex[d.field];
+        if (a && d.options[a] && scored[0] && d.pair.indexOf(scored[0].id) > -1 && (!scored[1] || d.pair.indexOf(scored[1].id) > -1 || scored[0].s - scored[1].s >= CLOSE))
+          scored = [{ id: d.options[a], s: Math.max(scored[0].s, 4), strong: 1 }]; });
       var top = scored[0], second = scored[1], r;
       if (!top) r = { category: { id: 'other', confidence: 0.9 } }; // nothing matched: Other
+      else if (!top.strong && second && second.s === top.s && !pairOf(P, top.id, second.id))
+        r = { category: { id: 'other', confidence: 0.5 }, alternatives: scored.slice(0, 2).map(function (x) { return { id: x.id, confidence: 0.4 }; }) }; // weak words that fit several repairs
       else {
-        r = { category: { id: top.id, confidence: conf(top.s) } };
+        var paired = pairOf(P, top.id, second && second.id);
+        r = { category: { id: top.id, confidence: conf(top, second, paired) } };
         // About the same score: offered as a close alternative, so the pair's disambiguation question is asked if one exists.
-        if (second) r.alternatives = [{ id: second.id, confidence: top.s - second.s < CLOSE ? Math.round((conf(top.s) - 0.05) * 100) / 100 : conf(second.s) - 0.2 }];
+        if (second) r.alternatives = [{ id: second.id, confidence: top.s - second.s < CLOSE ? Math.round((r.category.confidence - 0.05) * 100) / 100 : Math.max(0.1, Math.round((conf(second) - 0.2) * 100) / 100) }];
       }
-      r.extracted = ex; r.hazards = [];
+      r.extracted = ex; r.hazards = []; r.ask = clarifyText(t, scored);
       return Promise.resolve(finish(r, req));
     } };
   }

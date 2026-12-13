@@ -160,3 +160,10 @@ label.inl select { width:auto; min-width:120px; }
 .prules input[type=checkbox], #review input[type=checkbox] { width:16px; height:16px; accent-color:var(--brand); }
 .diy-edit .card.off { background:var(--subtle); gap:4px; }
 select[multiple] { min-width:180px; padding:4px; }
+/* Client admin: Plentific defaults the client has edited */
+.btn.sm { padding:4px 12px; font-size:13px; }
+.pill.soft { color:var(--accent-ink); background:#E9FAF3; border-color:#BDEFD9; margin-top:4px; }
+.edited-row td { vertical-align:top; background:#FCFEFD; }
+.edited-row .small.muted { margin-top:4px; }
+.limits { display:flex; flex-wrap:wrap; gap:12px 32px; padding:4px 0 12px; font-size:14px; }
+.edited-row label.inl { flex-wrap:nowrap; white-space:nowrap; margin-top:6px; }

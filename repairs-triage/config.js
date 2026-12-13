@@ -49,6 +49,10 @@ var DEFAULT_CLIENT = {
     { id: 'other', name: 'Other', path: ['Other', 'Not in the diagnostic tree'], service: 'Repairs team triage', category: 'Other', trade: 'Repairs team',
       sor: null, priority: 'Routine', other: true }
   ],
+  // Changes this client has made to Plentific's default questions, by field: { on, text, why, options }. Empty: asked as Plentific set them.
+  defaultEdits: {},
+  // The client's own review rules and limits, when they have changed Plentific's: { limits: { confidence, maxAsks }, rules: [...] }. Null: Plentific's apply.
+  review: null,
   // The client's own follow-up questions, asked after the Plentific defaults. Scope: 'general' or a list of repair categories.
   questions: [
     { field: 'location', scope: 'general', text: 'Is the problem inside your home, or in a communal area?', why: 'Communal areas are repaired by the estate team', options: ['Inside my home', 'Communal area'] },
@@ -87,10 +91,10 @@ var DEFAULT_PLATFORM = {
   disambiguation: [
     { field: 'flat_above', pair: ['roof_leak', 'leak_above'], text: 'Is there a flat above you?', why: 'Tells a roof leak from a leak from the flat above', options: { Yes: 'leak_above', No: 'roof_leak' } }
   ],
-  // Review limits, set by the platform for every client: below this confidence the category counts as unclear,
+  // Review limits, Plentific's default for every client (a client may set its own): below this confidence the category counts as unclear,
   // and a missing detail is asked at most this many times before the job is raised with the gap flagged.
   limits: { confidence: 0.8, maxAsks: 2 },
-  // Review rules, the same for every client: jobs are always booked, and when a rule applies the work order is flagged for the client's repairs team.
+  // Review rules, Plentific's default for every client (a client may set its own in Client admin): jobs are always booked, and when a rule applies the work order is flagged for the client's repairs team.
   review: {
     rules: [
       { id: 'E1', flag: 'Hazard', text: 'A possible hazard is reported', action: 'Repairs team reviews the job', enabled: true },
@@ -142,7 +146,8 @@ var RESPONSE_SCHEMA = {
   hazards: [{ text: 'what was seen or said', safety: 'true if safety-critical' }],
   extracted: { field: 'value read from the words, the photo or the record' },
   photo: { parts: ['part identified in the photo'] },
-  missing: ['required field still missing']
+  missing: ['required field still missing'],
+  ask: 'optional: when the repair is unclear, one short question about what is missing'
 };
 
 var STORE = {
@@ -151,15 +156,47 @@ var STORE = {
   clear: function (k) { try { localStorage.removeItem('smartTriage.' + k); } catch (e) {} }
 };
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
-function loadClient() { return STORE.get('client') || clone(DEFAULT_CLIENT); }
+// The platform settings as they apply to one client: a client that has set its own review rules and limits uses those.
+// The gas safety rule can be reworded but stays on for every client.
+function forClient(platform, client) {
+  var p = clone(platform), R = client && client.review;
+  if (!R) return p;
+  if (R.limits) p.limits = { confidence: +R.limits.confidence || p.limits.confidence, maxAsks: Math.max(1, +R.limits.maxAsks || p.limits.maxAsks) };
+  if (R.rules) p.review.rules = p.review.rules.map(function (r) { var o = R.rules.filter(function (x) { return x.id === r.id; })[0];
+    if (!o) return r; var m = Object.assign({}, r, { flag: o.flag || r.flag, text: o.text || r.text, action: o.action || r.action, enabled: !!o.enabled });
+    if (lockedRule(r)) m.enabled = true; return m; });
+  return p;
+}
+function lockedRule(r) { return r.id === 'E5'; }
+function loadClient() { var c = STORE.get('client') || clone(DEFAULT_CLIENT); if (!c.defaultEdits) c.defaultEdits = {}; return c; }
 function loadPlatform() { return STORE.get('platform') || clone(DEFAULT_PLATFORM); }
 
 // Helpers shared by the model, the engine and the pages.
 function catById(client, id) { for (var i = 0; i < client.categories.length; i++) if (client.categories[i].id === id) return client.categories[i]; return null; }
 function inScope(q, catId) { return q.scope === 'general' || (q.scope || []).indexOf(catId) > -1; }
+// Plentific's default questions as this client asks them. A client may reword a default, change its answers or turn it off
+// (client.defaultEdits, keyed by field). Safety checks (a question with a hazard answer) and the clarifying question can be
+// reworded but not turned off, and a safety check keeps Plentific's answers so its hazard answer still matches.
+function lockedDefault(q) { return q.field === 'clarify' || !!(q.hazard && q.hazard.equals); }
+function platformQuestions(client, platform) {
+  var E = client.defaultEdits || {};
+  return platform.questions.map(function (q) {
+    var o = Object.assign({ source: 'Platform default' }, q), e = E[q.field];
+    if (e) {
+      if (e.text) o.text = e.text;
+      if (typeof e.why === 'string') o.why = e.why;
+      if (!q.free && !lockedDefault(q) && e.options && e.options.length) o.options = e.options.slice();
+      if (e.on === false && !lockedDefault(q)) o.off = true;
+      o.edited = true;
+    }
+    return o;
+  }).filter(function (q) { return !q.off; });
+}
+// The question that tells two close repairs apart, worded as this client asks it.
+function disambiguationText(d, client) { var e = (client.defaultEdits || {})[d.field]; return e && e.text ? e.text : d.text; }
 // All follow-up questions for a repair category: platform defaults first, then the client's own.
 function questionsFor(catId, client, platform) {
-  return platform.questions.map(function (q) { return Object.assign({ source: 'Platform default' }, q); })
+  return platformQuestions(client, platform)
     .concat(client.questions.map(function (q) { return Object.assign({ source: 'Client' }, q); }))
     .filter(function (q) { return inScope(q, catId); });
 }
@@ -171,7 +208,7 @@ function requiredFields(catId, client, platform) {
   return qs.filter(function (q) { if (q.optional || seen[q.field]) return false; seen[q.field] = 1; return true; }).map(function (q) { return q.field; });
 }
 function questionByField(field, catId, client, platform) {
-  var all = platform.questions.map(function (q) { return Object.assign({ source: 'Platform default' }, q); }).concat(client.questions.map(function (q) { return Object.assign({ source: 'Client' }, q); }));
+  var all = platformQuestions(client, platform).concat(client.questions.map(function (q) { return Object.assign({ source: 'Client' }, q); }));
   return all.filter(function (q) { return q.field === field && (!catId || inScope(q, catId)); })[0] || all.filter(function (q) { return q.field === field; })[0] || null;
 }
 function isGeneralField(field, client, platform) { var q = questionByField(field, null, client, platform); return !!q && q.scope === 'general'; }
