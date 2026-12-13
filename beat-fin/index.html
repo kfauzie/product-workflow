@@ -287,7 +287,8 @@ main{max-width:1280px;margin:0 auto;padding:40px 28px 56px}
 <script src="data.js"></script>
 <script>
 const FAST = new URLSearchParams(location.search).has('fast');
-const T = (ms) => FAST ? Math.min(ms, 20) : ms;
+const SPEED = 0.85; // every wait in the walkthrough, 15% faster than the original timings below
+const T = (ms) => FAST ? Math.min(ms, 20) : Math.round(ms * SPEED);
 const sleep = (ms) => new Promise((r) => setTimeout(r, T(ms)));
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

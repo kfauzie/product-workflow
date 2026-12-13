@@ -24,7 +24,7 @@ const PORT = 8093;
   await p.waitForSelector('#scrim.on', { timeout: 3000 }); const shown = Date.now();
   t('then Connect was clicked automatically: the Allow pop-up', (await txt('#mTitle')) === 'Allow Fin to send test conversations to your agent?');
   await p.waitForFunction(() => document.querySelector('#connectBtn').textContent === 'Connecting…', null, { timeout: 4000 });
-  t('Allow clicked automatically after about 2 seconds', Math.abs(Date.now() - shown - 2180) < 700);
+  t('Allow clicked automatically after about 1.9 seconds (15% faster)', Math.abs(Date.now() - shown - Math.round(2180 * 0.85)) < 600);
   await p.waitForSelector('#s-generate.on', { timeout: 4000 });
   t('generating screen with its heading, test cases appearing one by one', (await txt('#s-generate h1')) === 'Generating test cases from your past help desk conversations…' && (await p.$$('#genlist li')).length < 10);
   await p.waitForSelector('#s-testset.on', { timeout: 12000 });
