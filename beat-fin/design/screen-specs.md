@@ -1,3 +1,5 @@
+> **Round 2 (13 Dec 2026):** the screens changed as listed in `RUN.md` (Round 2 changes). The images in this folder show the current screens; the specs below are round 1 where they differ.
+
 # Benchmark your AI agent: screen specs
 
 **User:** the person who owns a support AI agent at a company that is weighing up Fin (Head of Support or the support-ops lead).

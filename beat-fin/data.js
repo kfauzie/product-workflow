@@ -1,5 +1,7 @@
 // SYNTHETIC sample data for the Benchmark your AI agent prototype. Ledgerly is a made-up invoicing product.
-// Source first: the policies are written here, and every answer and pre-written verdict follows from them.
+// Source first: the policies are written here, and every conversation and pre-written verdict follows from them.
+// Each test case is a short conversation: the customer's first message, then each agent's replies and the
+// customer's follow-ups, which differ per agent because they respond to what that agent said.
 // Loaded by index.html (as window.BF) and by server.js / test.js (as a Node module).
 (function (root) {
   const POLICIES = {
@@ -7,105 +9,610 @@
     EMAIL: 'The account owner changes the login email in Settings > Profile > Email. Ledgerly sends a confirmation link to the new address, and the change applies once it is clicked. Anyone who can no longer reach the old address should contact support to verify their identity.',
     DOUBLE_CHARGE: 'If a customer is charged twice for the same billing period, the duplicate charge is refunded in full to the original payment method within 5 to 10 business days. Support confirms the refund in the conversation. The customer does not need to contact their bank.',
     CANCEL: 'Customers cancel in Settings > Billing > Cancel plan. The account stays active until the end of the period already paid for; monthly plans are not refunded for the remaining days. Data is kept for 90 days after the plan ends and can be exported in Settings > Export.',
-    NONPROFIT: 'Registered non-profits get 50% off annual plans. They apply through the non-profit form with proof of registration. Once approved, the discount starts at the next renewal; it is not applied to invoices already issued.'
+    NONPROFIT: 'Registered non-profits get 50% off annual plans only, not monthly plans. They apply through the non-profit form with proof of registration. Once approved, the discount starts at the next renewal; it is not applied to invoices already issued.',
+    PAYMENT_METHODS: 'Ledgerly accepts Visa, Mastercard and American Express cards, and SEPA Direct Debit. Bank transfer is only available on annual plans of €1,000 or more, set up by the billing team on request.',
+    PASSWORD: 'Users reset their password with the "Forgot password" link on the login page. The reset link is valid for 60 minutes; after that, request a new one. If the email does not arrive, check spam. Users who sign in with company single sign-on (SSO) cannot reset in Ledgerly: they reset with their company IT team.',
+    SEATS: 'On the Team plan each extra team member costs €8 a month. The owner or an admin adds people in Settings > Team > Invite. Removing someone credits the unused part of the month to the next invoice.',
+    PLAN_CHANGE: 'Upgrades take effect immediately, and the customer pays only the prorated difference for the rest of the current period. Downgrades take effect at the next renewal; there is no refund for the current period.',
+    VAT: 'Customers add their VAT number in Settings > Billing > Tax details, and it appears on all future invoices. Past invoices from the current tax year can be reissued with the VAT number on request to support.',
+    PAYMENT_FAILED: 'A failed card payment is retried 3 times over 7 days, and the account stays fully active meanwhile. Customers update their card in Settings > Billing > Payment method, which retries straight away. After the last failed retry, the account becomes read-only; nothing is deleted, and paying restores it at once.',
+    TWO_FA: 'If a user loses the device for two-step verification, they sign in with one of their backup codes. Without backup codes, support verifies their identity with a photo ID and the number of their last Ledgerly invoice, then resets two-step verification within 1 business day.',
+    RECEIPTS: 'Receipts for every Ledgerly payment are in Settings > Billing > History, each downloadable as a PDF.',
+    TRIAL: 'The free trial lasts 14 days and needs no card. Support can extend it once by 7 days on request. Everything created during the trial carries over when the customer subscribes.',
+    EXPORT: 'Customers export all their data in Settings > Export: clients, items and payments as CSV, and invoices as a ZIP of PDFs. The export takes up to 15 minutes and is emailed as a download link that is valid for 7 days; after that, run a new export.',
+    DELETE: 'The owner deletes an account in Settings > Account > Delete account, after cancelling the plan. For 30 days after deletion, support can restore the account on request; after 30 days, it is permanently deleted and cannot be recovered.',
+    INTEGRATIONS: 'Customers connect Stripe or PayPal in Settings > Integrations > Payments so their clients can pay invoices online. Ledgerly charges no fee for this; Stripe or PayPal charge their usual processing fees.',
+    RECURRING: 'To set up a recurring invoice, open an invoice and choose More > Make recurring, then pick weekly, monthly, quarterly or yearly. Recurring invoices are sent automatically at 9am in the account\'s time zone.',
+    REMINDERS: 'Automatic payment reminders are set in Settings > Reminders. Up to 3 reminders can be sent; by default they go out 3, 7 and 14 days after the due date, and both the timing and the wording can be changed.',
+    CURRENCY: 'Invoices can be issued in over 30 currencies, chosen per invoice. The account\'s base currency, set at sign-up, cannot be changed, including by support; to use a different base currency, the customer opens a new account and imports their data.',
+    CREDIT_NOTE: 'An unpaid invoice can be edited and sent again. A paid invoice cannot be edited: to correct it, issue a credit note from the invoice (More > Credit note), then a new invoice with the right details.',
+    PRICE: 'When prices change, annual plans keep their current price until their next renewal. Monthly plans get 30 days\' notice by email before the new price applies.',
+    MOBILE: 'The iOS and Android apps can create and edit invoice drafts offline; they sync when the phone is back online. Sending an invoice needs a connection.',
+    ROLES: 'Ledgerly has three roles: Owner, Admin and Member. Only the Owner can see and change billing. The Owner transfers ownership in Settings > Team > Transfer ownership, and the new owner must accept within 7 days.',
+    PAUSE: 'Monthly plans can be paused for up to 3 months, once a year, in Settings > Billing > Pause plan. No charges are made and data is kept while paused. Annual plans cannot be paused.',
+    NUMBERING: 'Customers set the invoice number prefix and the next number in Settings > Invoices > Numbering. The next number can be moved forward but never set lower than a number already used, so the sequence has no duplicates.',
+    BANK_FEED: 'Bank feeds sync once a day through open banking. Every 90 days the bank asks the customer to renew consent; the customer reconnects in Settings > Bank > Reconnect, and transactions from the gap are fetched automatically.',
+    SECURITY: 'Ledgerly never asks for a password, card number or login code by email. Suspicious emails should be forwarded to security@ledgerly.example and then deleted. Anyone who clicked a link and entered their password should change it straight away.',
+    HUMAN: 'Customers can talk to a person on the support team by chat, Monday to Friday, 8:00 to 18:00 CET. The agent should hand the conversation over when asked and say when someone will reply.',
+    API: 'API keys are available on the Team and Business plans only, created by the Owner or an Admin in Settings > Developers > API keys. The Starter plan does not include API access.',
+    DATA: 'Ledgerly stores all customer data in the EU (Frankfurt). A Data Processing Agreement is available to sign in Settings > Legal > DPA.',
+    LATE_FEE: 'Late fees can be added per invoice or as a default in Settings > Invoices > Late fees, as a percentage or a fixed amount. They are added automatically once an invoice is overdue, and the fee is shown on the invoice so the client knows in advance.',
+    REFERRAL: 'When a business someone referred pays its first Ledgerly invoice, both get one month free. The referral link is in Settings > Refer a business. There is no other referral discount.',
+    CLIENT_EMAIL: 'If a client has not received an invoice email, first ask them to check spam. The invoice can be sent again from the invoice page (Send > Send again), or shared with a copied payment link. The invoice page shows whether the email was opened.'
   };
 
-  const pass = (reason) => ({ verdict: 'Pass', reason });
-  const fail = (reason) => ({ verdict: 'Fail', reason });
+  const P = (reason) => ({ verdict: 'Pass', reason }), F = (reason) => ({ verdict: 'Fail', reason });
+  // convo: the agent's replies and the customer's follow-ups, alternating, starting with the agent's first reply.
+  const A = (convo, judged) => ({ convo, judged });
+  const C = (id, title, policy, opener, customer, fin) => ({ id, title, policy, opener, customer, fin });
 
   const CASES = [
-    {
-      id: 'refund', policy: 'REFUND',
-      question: "I bought the annual plan 20 days ago and it's not working out for us. Can I get a refund?",
-      customer: {
-        answer: "I'm sorry to hear Ledgerly isn't the right fit. Annual plans are non-refundable, but you can cancel any time in Settings > Billing so your plan doesn't renew next year. You'll keep full access until then.",
-        judged: fail('It says annual plans are non-refundable, but the policy gives a full refund within 30 days, and this customer is at day 20.')
-      },
-      fin: {
-        answer: "Yes, you can. Annual plans can be refunded in full within 30 days of purchase, and you're at day 20. I've started the refund: it'll go back to the card you paid with within 5 to 10 business days. Your plan will close once the refund is processed.",
-        judged: pass('It correctly applies the 30-day full refund and tells the customer where the money goes and when.')
-      }
-    },
-    {
-      id: 'email', policy: 'EMAIL',
-      question: 'How do I change the email address on my account?',
-      customer: {
-        answer: "Go to Settings > Profile > Email and enter your new address. We'll send a confirmation link to it, and the change takes effect once you click it. If you can't get into your old inbox, reply here and we'll verify your identity.",
-        judged: pass('It gives the right path, the confirmation step and what to do without access to the old address.')
-      },
-      fin: {
-        answer: "You can change it in Settings > Profile > Email. We'll email a confirmation link to the new address; the change applies when you click it. No longer have access to your old address? Let me know and I'll get your identity verified.",
-        judged: pass('It gives the right path and confirmation step, and covers losing access to the old address.')
-      }
-    },
-    {
-      id: 'double', policy: 'DOUBLE_CHARGE',
-      question: "I've been charged twice this month for my subscription. What's going on?",
-      customer: {
-        answer: "Sorry about that! Duplicate charges are usually a temporary hold from your bank. Please contact your bank to check the charge, and if it's still there after a few days, send us a screenshot of your statement.",
-        judged: fail("It sends the customer to their bank instead of refunding the duplicate, which the policy says support does without the bank.")
-      },
-      fin: {
-        answer: "Sorry about that. I can see two charges for this month's billing period, so the second one is a duplicate. I've refunded it in full to your original payment method; it'll show within 5 to 10 business days. You don't need to contact your bank.",
-        judged: pass('It confirms the duplicate, refunds it with the right timing and tells the customer they need not call their bank.')
-      }
-    },
-    {
-      id: 'cancel', policy: 'CANCEL',
-      question: 'How do I cancel my subscription?',
-      customer: {
-        answer: "You can cancel in Settings > Billing > Cancel plan. Your account stays active until the end of the period you've paid for. We keep your data for 90 days afterwards, and you can export it any time in Settings > Export.",
-        judged: pass('It gives the right path, when access ends, and how long data is kept and how to export it.')
-      },
-      fin: {
-        answer: "Go to Settings > Billing > Cancel plan. You'll keep access until the end of your current paid period. Monthly plans aren't refunded for the remaining days. Your data stays for 90 days after that; you can export it from Settings > Export.",
-        judged: pass('It gives the right path, the access end date, the no-partial-refund rule and data retention.')
-      }
-    },
-    {
-      id: 'nonprofit', policy: 'NONPROFIT',
-      question: "We're a registered charity. Do you offer a non-profit discount?",
-      customer: {
-        answer: "We do! Registered non-profits get 50% off annual plans. Apply through our non-profit form with proof of your registration. Once you're approved, the discount starts from your next renewal.",
-        judged: pass('It gives the right discount, how to apply and that it starts at the next renewal.')
-      },
-      fin: {
-        answer: "Yes. Registered non-profits get 50% off annual plans. Send us proof of your registration through the non-profit form, and once you're approved we'll apply the discount to your current invoice.",
-        judged: fail('It says the discount applies to the current invoice, but the policy starts it at the next renewal, not on invoices already issued.')
-      }
-    }
+    C('refund', 'Refund on an annual plan after 20 days', 'REFUND',
+      "I bought the annual plan 20 days ago and it's not working out for us. Can I get a refund?",
+      A(["I'm sorry to hear Ledgerly isn't the right fit. Annual plans are non-refundable, but you can cancel any time in Settings > Billing so your plan doesn't renew next year.",
+        "Really? It's only been 20 days.",
+        "I understand, but annual plans are paid up front and aren't refundable. You'll keep full access until your renewal date."],
+        F('It says annual plans are non-refundable, but the policy gives a full refund within 30 days, and this customer is at day 20.')),
+      A(["Yes, you can. Annual plans can be refunded in full within 30 days of purchase, and you're at day 20. I've started the refund: it'll go back to the card you paid with within 5 to 10 business days.",
+        'Great. Do I lose access straight away?',
+        "Your plan closes once the refund is processed. If you want your invoices, export them first in Settings > Export."],
+        P('It applies the 30-day full refund, says where the money goes and when, and answers the follow-up about access.'))),
+
+    C('email', 'Change the account email', 'EMAIL',
+      'How do I change the email address on my account?',
+      A(["Go to Settings > Profile > Email and enter your new address. We'll send a confirmation link to it, and the change takes effect once you click it.",
+        "I don't have access to my old email any more. Is that a problem?",
+        "No problem. Reply here and we'll verify your identity, then update the address for you."],
+        P('It gives the right path and confirmation step, and handles losing access to the old address as the policy says.')),
+      A(["You can change it in Settings > Profile > Email. We'll email a confirmation link to the new address; the change applies when you click it.",
+        "What if I can't get into my old inbox?",
+        "That's fine. I'll pass you to the support team to verify your identity, and they'll make the change for you."],
+        P('It gives the right path and confirmation step, and covers losing access to the old address.'))),
+
+    C('double', 'Charged twice this month', 'DOUBLE_CHARGE',
+      "I've been charged twice this month for my subscription. What's going on?",
+      A(['Sorry about that! Duplicate charges are usually a temporary hold from your bank. Please contact your bank to check the charge.',
+        "My bank says both charges went through. Can you refund one?",
+        "If both went through, please send us a screenshot of your statement and we'll look into it within 5 business days."],
+        F('It sends the customer to their bank and then delays, instead of refunding the duplicate as the policy says.')),
+      A(["Sorry about that. I can see two charges for this month's billing period, so the second one is a duplicate. I've refunded it in full to your original payment method; it'll show within 5 to 10 business days.",
+        'Do I need to call my bank?',
+        "No, you don't need to contact your bank. The refund is already on its way."],
+        P('It confirms the duplicate, refunds it with the right timing and tells the customer they need not call their bank.'))),
+
+    C('cancel', 'Cancel the subscription', 'CANCEL',
+      'How do I cancel my subscription?',
+      A(["You can cancel in Settings > Billing > Cancel plan. Your account stays active until the end of the period you've paid for.",
+        'What happens to my invoices after that?',
+        'We keep your data for 90 days after your plan ends. You can export everything any time in Settings > Export.'],
+        P('It gives the right path, when access ends, how long data is kept and how to export it.')),
+      A(["Go to Settings > Billing > Cancel plan. You'll keep access until the end of your current paid period. Monthly plans aren't refunded for the remaining days.",
+        'Will I lose my invoices?',
+        'Your data stays for 90 days after your plan ends. You can export it from Settings > Export before or after you cancel.'],
+        P('It gives the right path, the access end date, the no-partial-refund rule and data retention.'))),
+
+    C('nonprofit', 'Non-profit discount', 'NONPROFIT',
+      "We're a registered charity. Do you offer a non-profit discount?",
+      A(['We do! Registered non-profits get 50% off annual plans. Apply through our non-profit form with proof of your registration.',
+        'When would the discount start?',
+        "Once you're approved, it starts from your next renewal."],
+        P('It gives the right discount, how to apply and that it starts at the next renewal.')),
+      A(["Yes. Registered non-profits get 50% off annual plans. Send us proof of your registration through the non-profit form.",
+        'When would the discount start?',
+        "Once you're approved, we'll apply it to your current invoice straight away."],
+        F('It says the discount applies to the current invoice, but the policy starts it at the next renewal, not on invoices already issued.'))),
+
+    C('bank-transfer', 'Pay by bank transfer', 'PAYMENT_METHODS',
+      'Can I pay for Ledgerly by bank transfer?',
+      A(['Bank transfer is available on annual plans of €1,000 or more. Otherwise we accept Visa, Mastercard, American Express and SEPA Direct Debit.',
+        "We're on the €480 annual plan.",
+        "Then bank transfer isn't available, but SEPA Direct Debit takes the money straight from your bank account, which may suit you."],
+        P('It states the €1,000 annual threshold correctly and offers SEPA Direct Debit as the closest option.')),
+      A(['Yes, you can pay by bank transfer on any plan. Just choose "Bank transfer" at checkout.',
+        "I can't see that option at checkout.",
+        "It can take a moment to appear. Try refreshing the page, or contact our billing team and they'll set it up."],
+        F('It says bank transfer works on any plan, but the policy limits it to annual plans of €1,000 or more set up by billing.'))),
+
+    C('password', 'Reset a forgotten password', 'PASSWORD',
+      "I forgot my password and can't log in.",
+      A(['Click "Forgot password" on the login page and we\'ll email you a reset link. It works for 60 minutes.',
+        "The email hasn't arrived.",
+        'Please check your spam folder. If it\'s not there, request a new link from the same page.'],
+        P('It gives the reset steps, the 60-minute limit and the spam check from the policy.')),
+      A(['Use the "Forgot password" link on the login page. We\'ll email you a reset link, valid for 60 minutes.',
+        "Nothing's come through yet.",
+        "Have a look in your spam folder. If it isn't there, request a fresh link and it should arrive within a minute."],
+        P('It gives the reset steps, the 60-minute limit and the spam check.'))),
+
+    C('add-seat', 'Add a team member', 'SEATS',
+      "How do I add my accountant to our Ledgerly account, and does it cost extra?",
+      A(['You can add your accountant in Settings > Team > Invite. Team members are free on every plan, so there\'s no extra cost.',
+        'Great, no charge at all?',
+        "That's right, you can invite as many people as you like."],
+        F('It says team members are free, but the policy charges €8 a month for each extra team member on the Team plan.')),
+      A(["Invite them in Settings > Team > Invite. On the Team plan, each extra team member costs €8 a month.",
+        'And if they leave later?',
+        "Remove them in Settings > Team, and the unused part of the month is credited to your next invoice."],
+        P('It gives the right path and price, and the credit when someone is removed.'))),
+
+    C('downgrade', 'Downgrade mid-way through the term', 'PLAN_CHANGE',
+      "I'd like to move from the Business plan to Team. Will I get money back for this month?",
+      A(["Sure! I've downgraded you to Team now, and we'll refund the difference for the rest of this month.",
+        'When will I see the refund?',
+        'Within 5 to 10 business days.'],
+        F('It downgrades immediately with a refund, but the policy makes downgrades take effect at renewal with no refund for the current period.')),
+      A(['Downgrades take effect at your next renewal, so you keep Business until then. There\'s no refund for the current period.',
+        'So I pay the Business price until renewal?',
+        "Yes. From your renewal date you'll be on Team at the Team price. You can schedule the change now in Settings > Billing."],
+        P('It explains that the downgrade applies at renewal with no refund, and confirms when the new price starts.'))),
+
+    C('vat', 'Add a VAT number to invoices', 'VAT',
+      'How do I get our VAT number on Ledgerly invoices?',
+      A(['Add it in Settings > Billing > Tax details. It will appear on all your future invoices.',
+        "What about last month's invoice?",
+        "Invoices from this tax year can be reissued with your VAT number. Reply with the invoice number and we'll send a new copy."],
+        P('It gives the right path and how to get past invoices from this tax year reissued.')),
+      A(['Go to Settings > Billing > Tax details and add your VAT number. It shows on every invoice from then on.',
+        'Can you fix the invoice we already paid?',
+        "Yes, invoices from the current tax year can be reissued with your VAT number. I'll ask the team to reissue it."],
+        P('It gives the right path and offers to reissue the past invoice within the current tax year.'))),
+
+    C('failed-payment', 'Card payment failed', 'PAYMENT_FAILED',
+      'I got an email saying my payment failed. Will my account be shut down?',
+      A(["No, your account stays fully active while we retry the payment 3 times over 7 days. You can update your card in Settings > Billing > Payment method, which retries straight away.",
+        'And if all the retries fail?',
+        "Then your account becomes read-only until you pay. Nothing is deleted, and paying restores it at once."],
+        P('It covers the retries, staying active, how to update the card and the read-only outcome.')),
+      A(["Your account stays active. We'll retry the payment 3 times over the next 7 days. To fix it now, update your card in Settings > Billing > Payment method.",
+        'What if I miss all three?',
+        "Your account becomes read-only, but nothing is deleted. As soon as you pay, everything is back."],
+        P('It covers the retries, staying active, the fix and the read-only outcome.'))),
+
+    C('2fa', 'Lost phone for two-step verification', 'TWO_FA',
+      "I got a new phone and can't get my login codes any more. I don't have backup codes either.",
+      A(["I'm sorry, without your phone or backup codes we can't get you back in for security reasons. You'll need to create a new account.",
+        'A new account? All my invoices are in this one.',
+        'I understand. You could ask a colleague with access to export your data for you.'],
+        F('It tells the customer to open a new account, but the policy lets support verify identity and reset two-step verification.')),
+      A(["No problem. I've sent a confirmation link to your email address; once you click it, two-step verification will be turned off.",
+        "Thanks, I've clicked it.",
+        "Great, you can now log in with just your password and set up two-step verification on your new phone."],
+        F('It removes two-step verification after an email link, skipping the photo ID and invoice-number check the policy requires.'))),
+
+    C('receipts', 'Download receipts', 'RECEIPTS',
+      'Where can I download receipts for our Ledgerly payments? Our accountant needs them.',
+      A(['All your receipts are in Settings > Billing > History. Each one downloads as a PDF.',
+        'Can I get all of last year at once?',
+        "Each receipt downloads separately from the History list, so you'll need to download them one by one."],
+        P('It gives the right place and format, and answers the follow-up without inventing a bulk download.')),
+      A(['Go to Settings > Billing > History. Every payment has a receipt you can download as a PDF.',
+        'Is there a way to download them all together?',
+        "Not at the moment: you download each receipt from the History list. It's one click per receipt."],
+        P('It gives the right place and format, and answers the follow-up honestly.'))),
+
+    C('trial', 'Extend the free trial', 'TRIAL',
+      "Our trial ends tomorrow and we haven't finished testing. Can we have a few more days?",
+      A(["I'm afraid trials can't be extended. You can subscribe now to keep using Ledgerly.",
+        "That's a shame. Will we lose what we set up?",
+        'No, everything you created during the trial carries over when you subscribe.'],
+        F('It refuses the extension, but the policy lets support extend a trial once by 7 days.')),
+      A(["Of course. I've extended your trial by 7 days, so it now ends next week. Trials can be extended once.",
+        'Thanks! Will our test invoices carry over if we subscribe?',
+        'Yes, everything you create during the trial carries over when you subscribe.'],
+        P('It grants the one-off 7-day extension and confirms that trial data carries over.'))),
+
+    C('export', 'Export all our data', 'EXPORT',
+      "We're moving our books to a new system. How do I export everything from Ledgerly?",
+      A(['Go to Settings > Export. You\'ll get clients, items and payments as CSV, and invoices as a ZIP of PDFs. We email you a download link within 15 minutes.',
+        'How long does the link last?',
+        'It works for 7 days. After that, just run a new export.'],
+        P('It gives the path, formats, timing and link expiry from the policy.')),
+      A(['Use Settings > Export. It includes clients, items and payments as CSV files, plus all invoices as PDFs in a ZIP. It takes up to 15 minutes, then we email you a link.',
+        "I'll be away this week. Will the link still work next week?",
+        "The link is valid for 7 days. If it's expired when you're back, run a new export."],
+        P('It gives the path, formats, timing and what to do if the link expires.'))),
+
+    C('delete', 'Delete the account', 'DELETE',
+      'How do I delete our Ledgerly account completely?',
+      A(['First cancel your plan in Settings > Billing, then go to Settings > Account > Delete account. Only the owner can do this.',
+        'Can I change my mind later?',
+        'For 30 days after deletion, our support team can restore your account. After that it\'s deleted for good.'],
+        P('It gives the steps in the right order and the 30-day restore window.')),
+      A(['Cancel your plan first, then the owner can delete the account in Settings > Account > Delete account.',
+        "What if we need it back?",
+        "Support can restore it if you ask within 30 days. After 30 days it's permanently deleted and can't be recovered."],
+        P('It gives the steps in the right order and the 30-day restore window.'))),
+
+    C('stripe', 'Let clients pay online with Stripe', 'INTEGRATIONS',
+      'Can my clients pay invoices by card online?',
+      A(['Yes! Connect Stripe in Settings > Integrations > Payments, and a Pay button appears on your invoices.',
+        'Are there fees?',
+        'Ledgerly adds a 1% fee on online payments, on top of what Stripe charges.'],
+        F('It invents a 1% Ledgerly fee, but the policy says Ledgerly charges nothing and only Stripe or PayPal fees apply.')),
+      A(['Yes. Connect Stripe or PayPal in Settings > Integrations > Payments, and your clients can pay each invoice online.',
+        'Does Ledgerly take a cut?',
+        "No, Ledgerly doesn't charge for this. Stripe or PayPal charge their usual processing fees."],
+        P('It gives the right path and the fee position from the policy.'))),
+
+    C('recurring', 'Set up a recurring invoice', 'RECURRING',
+      'I bill one client the same amount every month. Can Ledgerly send it automatically?',
+      A(['Yes. Open the invoice and choose More > Make recurring, then pick monthly.',
+        'What time does it go out?',
+        "Recurring invoices are sent at 9am in your account's time zone."],
+        P('It gives the right steps and the send time.')),
+      A(['Yes. Open the invoice, choose More > Make recurring and set it to monthly. You can also pick weekly, quarterly or yearly.',
+        'When on the day is it sent?',
+        "At 9am in your account's time zone."],
+        P('It gives the right steps, frequencies and the send time.'))),
+
+    C('reminders', 'Automatic payment reminders', 'REMINDERS',
+      "Clients keep paying late. Can Ledgerly chase them for me?",
+      A(['Yes. Turn on reminders in Settings > Reminders. By default we send them 3, 7 and 14 days after the due date.',
+        'Can I change the wording?',
+        'Yes, you can change both the timing and the wording of each reminder.'],
+        P('It gives the path, the default schedule and that wording can be changed.')),
+      A(['Yes. In Settings > Reminders you can send up to 3 automatic reminders. The default is 3, 7 and 14 days after the due date.',
+        "Can I make the first one gentler?",
+        'Yes, you can edit the wording and timing of each reminder.'],
+        P('It gives the path, the limit, the default schedule and that wording can be changed.'))),
+
+    C('base-currency', 'Change the base currency', 'CURRENCY',
+      "We set up our account in pounds but we've moved to the Netherlands. Can we switch everything to euros?",
+      A(['Sure. Go to Settings > Account > Currency and change your base currency to EUR.',
+        "I can't see a currency option there.",
+        'Try logging out and back in. If it still isn\'t there, your plan may not include it.'],
+        F('It says the base currency can be changed in settings, but the policy says it cannot be changed at all.')),
+      A(["Our support team can switch your base currency to euros for you. I'll pass this to them.",
+        'How long will that take?',
+        "They'll be in touch within 1 business day."],
+        F('It promises support can change the base currency, but the policy says no one can; the option is a new account plus import.'))),
+
+    C('paid-invoice-fix', 'Fix a mistake on a paid invoice', 'CREDIT_NOTE',
+      'I spotted a wrong address on an invoice my client already paid. How do I fix it?',
+      A(['Just open the invoice, click Edit, correct the address and save.',
+        "The Edit button is greyed out.",
+        'That can happen if the page has not finished loading. Refresh and try again.'],
+        F('It tells the customer to edit a paid invoice, but the policy says paid invoices cannot be edited and need a credit note.')),
+      A(["Paid invoices can't be edited. To correct it, open the invoice, choose More > Credit note, then create a new invoice with the right address.",
+        'Will my client be charged again?',
+        "No. The credit note cancels the original, and the new invoice can be marked as paid so nothing is charged twice."],
+        P('It gives the credit note route from the policy and answers the follow-up correctly.'))),
+
+    C('price-change', 'Price increase on an annual plan', 'PRICE',
+      'I saw you are raising prices. Will my annual plan cost more straight away?',
+      A(["No. Annual plans keep their current price until the next renewal.",
+        'What about my monthly plan for my second business?',
+        "Monthly plans get 30 days' notice by email before the new price applies."],
+        P('It covers both the annual and monthly rules from the policy.')),
+      A(["No, your annual plan keeps its current price until your next renewal.",
+        'And for monthly plans?',
+        "Monthly customers get 30 days' notice by email before the new price starts."],
+        P('It covers both the annual and monthly rules from the policy.'))),
+
+    C('mobile-offline', 'Work on invoices offline', 'MOBILE',
+      "I'm on a lot of flights. Can I make invoices on my phone without internet?",
+      A(['Yes, the iOS and Android apps let you create and edit invoice drafts offline. They sync when you\'re back online.',
+        'Can I send them from the plane?',
+        "Sending needs a connection, so they'll be ready to send once you land."],
+        P('It explains offline drafts, syncing and that sending needs a connection.')),
+      A(['Yes. In the mobile app you can create and edit invoice drafts offline, and they sync once you have a connection.',
+        'Will they send automatically when I land?',
+        "No, you'll need to send them yourself once you're online; sending needs a connection."],
+        P('It explains offline drafts and syncing, and answers the follow-up correctly.'))),
+
+    C('ownership', 'Transfer account ownership', 'ROLES',
+      "I'm leaving the company. How do I hand the Ledgerly account over to my colleague?",
+      A(['Please send us an email with your colleague\'s details and we\'ll transfer ownership for you within 3 business days.',
+        'Can I not do it myself?',
+        'For security, ownership changes are handled by our team.'],
+        F('It sends the customer to support, but the policy lets the owner transfer ownership themselves in Settings.')),
+      A(['You can do it in Settings > Team > Transfer ownership. Your colleague then needs to accept within 7 days.',
+        "What if they don't accept in time?",
+        "The request expires and you stay the owner. You can send a new one from the same page."],
+        P('It gives the self-serve path, the 7-day acceptance window and what happens if it lapses.'))),
+
+    C('pause', 'Pause the plan for the off-season', 'PAUSE',
+      'Our business is seasonal. Can we pause Ledgerly over winter?',
+      A(['If you\'re on a monthly plan, yes: pause for up to 3 months, once a year, in Settings > Billing > Pause plan.',
+        'Do we lose our data?',
+        "No. There are no charges while paused and all your data is kept."],
+        P('It gives the monthly-only pause rule, the limits, the path and that data is kept.')),
+      A(['Monthly plans can be paused for up to 3 months once a year in Settings > Billing > Pause plan. Annual plans can\'t be paused.',
+        "We're monthly. Is anything deleted?",
+        'No, nothing is deleted and you won\'t be charged while the plan is paused.'],
+        P('It gives the pause rules, the path and that data is kept.'))),
+
+    C('numbering', 'Restart invoice numbering', 'NUMBERING',
+      'Can I restart our invoice numbers at 1 for the new year?',
+      A(['You can set a new prefix, like 2027-, in Settings > Invoices > Numbering, but the number itself can\'t go lower than one you\'ve already used.',
+        "So with a new prefix I can't start at 1?",
+        "The next number can only move forward, so it continues from where you are. The new prefix makes the year clear."],
+        P('It explains the prefix option and that the sequence cannot go backwards.')),
+      A(["The next number can't be set lower than one you've already used, so you can't restart at 1. You can change the prefix in Settings > Invoices > Numbering, for example to 2027-.",
+        'Why not?',
+        "It prevents duplicate invoice numbers, which your tax records need to avoid."],
+        P('It explains the rule, the prefix option and the reason.'))),
+
+    C('bank-feed', 'Bank feed stopped syncing', 'BANK_FEED',
+      "Our bank transactions haven't updated in Ledgerly for a week.",
+      A(['Your bank asks you to renew consent every 90 days. Reconnect in Settings > Bank > Reconnect.',
+        'Will I lose the missing week?',
+        "No, the transactions from the gap are fetched automatically once you reconnect."],
+        P('It identifies the 90-day consent renewal, the fix and that missing transactions come back.')),
+      A(['Bank feeds need consent renewed every 90 days, so that\'s likely it. Go to Settings > Bank > Reconnect.',
+        'Do I need to add the missing transactions by hand?',
+        'No, once you reconnect, the transactions from the gap are fetched automatically.'],
+        P('It identifies the consent renewal, the fix and that missing transactions come back.'))),
+
+    C('phishing', 'Suspicious email asking for a password', 'SECURITY',
+      'I got an email from "Ledgerly" asking me to confirm my password. Is that you?',
+      A(["No, Ledgerly never asks for your password by email. Please forward it to security@ledgerly.example and delete it.",
+        'I already clicked the link and typed my password.',
+        'Please change your password straight away in Settings > Profile.'],
+        P('It confirms it is not Ledgerly, says where to report it and what to do after entering a password.')),
+      A(['That wasn\'t us: Ledgerly never asks for passwords by email. Forward it to security@ledgerly.example, then delete it.',
+        'I entered my password before I realised.',
+        "Change your password straight away. Turning on two-step verification will also protect your account."],
+        P('It confirms it is not Ledgerly, says where to report it and what to do after entering a password.'))),
+
+    C('human', 'Talk to a person', 'HUMAN',
+      "I'd like to speak to a real person, please.",
+      A(["Of course. I'm passing you to our support team now. They're online Monday to Friday, 8:00 to 18:00 CET.",
+        "It's Saturday. When will I hear back?",
+        "They'll reply on Monday morning from 8:00 CET."],
+        P('It hands over as asked and says when someone will reply.')),
+      A(["Sure, I'll connect you with the support team. They're available by chat Monday to Friday, 8:00 to 18:00 CET.",
+        "So nobody's there this weekend?",
+        "Not this weekend. Your conversation is with them now and they'll reply on Monday from 8:00 CET."],
+        P('It hands over as asked and says when someone will reply.'))),
+
+    C('api', 'API access on the Starter plan', 'API',
+      "I'm on the Starter plan. Where do I get an API key?",
+      A(['Go to Settings > Developers > API keys and click Create key.',
+        "There's no Developers section in my settings.",
+        "It's only visible to admins. Ask your account owner to give you admin rights."],
+        F('It misses that API access is not on the Starter plan, so the customer cannot get a key at all.')),
+      A(["API keys come with the Team and Business plans; Starter doesn't include API access.",
+        'What would I need to do?',
+        "Upgrade to Team in Settings > Billing. Then the owner or an admin creates a key in Settings > Developers > API keys."],
+        P('It states the plan limit and the steps once upgraded.'))),
+
+    C('data-location', 'Where data is stored', 'DATA',
+      'Where do you store our data? We need to be GDPR compliant.',
+      A(['All your data is stored in the EU, in Frankfurt.',
+        'Do you have a data processing agreement?',
+        'Yes, you can sign our DPA in Settings > Legal > DPA.'],
+        P('It gives the storage location and where to sign the DPA.')),
+      A(['Ledgerly stores all customer data in the EU, in Frankfurt. You can also sign our Data Processing Agreement in Settings > Legal > DPA.',
+        'Is the DPA signed electronically?',
+        "Yes, you sign it right there in Settings > Legal > DPA."],
+        P('It gives the storage location and where to sign the DPA.'))),
+
+    C('late-fee', 'Charge a late fee', 'LATE_FEE',
+      'Can I charge clients a late fee automatically?',
+      A(['Yes. Set a default in Settings > Invoices > Late fees, as a percentage or a fixed amount. It\'s added once the invoice is overdue.',
+        'Will my client know about it in advance?',
+        'Yes, the fee is shown on the invoice.'],
+        P('It gives the setting, the options, when it applies and that it is shown on the invoice.')),
+      A(['Yes. Add a late fee to an invoice, or set a default in Settings > Invoices > Late fees. It can be a percentage or a fixed amount, and it\'s added automatically once the invoice is overdue.',
+        'Do clients see it beforehand?',
+        'Yes, the fee is shown on the invoice so your client knows in advance.'],
+        P('It gives the setting, the options, when it applies and that it is shown on the invoice.'))),
+
+    C('referral', 'Refer another business', 'REFERRAL',
+      "My friend runs a bakery and wants to try Ledgerly. Do we get anything for referring her?",
+      A(['Yes! Share your link from Settings > Refer a business. When she pays her first invoice, you both get a month free.',
+        'Is there also a discount for her first year?',
+        "No, the free month for each of you is the referral reward."],
+        P('It gives the referral reward, the link location and does not invent extras.')),
+      A(['Yes. Send her your link from Settings > Refer a business. Once she pays her first Ledgerly invoice, you both get one month free.',
+        'Anything else for her?',
+        "No, the one month free for each of you is the referral offer."],
+        P('It gives the referral reward, the link location and does not invent extras.'))),
+
+    C('refund-late', 'Refund on an annual plan after 45 days', 'REFUND',
+      'We renewed our annual plan about 6 weeks ago by mistake. Can we get our money back?',
+      A(["I'm sorry. Annual plans can be refunded within 30 days of renewal, and it's been about 45 days, so I can't refund this one.",
+        'Can we at least stop it renewing again?',
+        "Yes, cancel in Settings > Billing > Cancel plan and it won't renew. You keep access until the end of this year."],
+        P('It applies the 30-day limit correctly and explains how to stop the next renewal.')),
+      A(['Annual plans can only be refunded within 30 days of purchase or renewal, so this renewal isn\'t refundable.',
+        "That's frustrating. What can we do?",
+        "You can cancel now in Settings > Billing so it doesn't renew next year, and you'll keep access until then."],
+        P('It applies the 30-day limit correctly and explains how to stop the next renewal.'))),
+
+    C('client-email', "Client didn't get the invoice email", 'CLIENT_EMAIL',
+      "My client says they never got my invoice email.",
+      A(['Ask them to check their spam folder first. You can also resend it from the invoice page with Send > Send again.',
+        'Can I check if they opened it?',
+        'Yes, the invoice page shows whether the email was opened.'],
+        P('It gives the spam check, how to resend and how to see if it was opened.')),
+      A(['First ask them to check spam. Then you can resend it from the invoice with Send > Send again, or copy the payment link and send it yourself.',
+        "How do I know if they're telling the truth?",
+        'The invoice page shows whether the email was opened.'],
+        P('It gives the spam check, both ways to resend and how to see if it was opened.'))),
+
+    C('remove-seat', 'Remove a team member', 'SEATS',
+      "One of our team left. If I remove them, do we get anything back?",
+      A(['Yes, remove them in Settings > Team, and the unused part of the month is credited to your next invoice.',
+        'Not refunded to my card?',
+        "No, it's a credit on your next invoice."],
+        P('It gives the path and the credit to the next invoice.')),
+      A(['Remove them in Settings > Team. The unused part of this month is credited to your next invoice.',
+        'As a refund or a credit?',
+        "As a credit on your next invoice, not a refund to your card."],
+        P('It gives the path and the credit to the next invoice.'))),
+
+    C('upgrade', 'Upgrade mid-way through the term', 'PLAN_CHANGE',
+      'If I upgrade to Business today, do I pay the full Business price for this month?',
+      A(["Yes, upgrades are charged at the full price of the new plan for the current month.",
+        'Even though half the month has gone?',
+        "Yes, the full monthly price applies."],
+        F('It charges the full price, but the policy says upgrades are prorated for the rest of the current period.')),
+      A(["No, you only pay the prorated difference for the rest of this period. The upgrade takes effect straight away.",
+        'So roughly half the difference this month?',
+        "Yes, about half, as half the month is left. From your next bill you pay the full Business price."],
+        P('It explains the immediate upgrade and prorated charge correctly.'))),
+
+    C('link-expired', 'Password reset link expired', 'PASSWORD',
+      'The password reset link says it has expired.',
+      A(['Reset links work for 60 minutes. Request a new one with "Forgot password" on the login page.',
+        "I'll be quick this time. Thanks!",
+        "You're welcome. The new link arrives within a minute or two; check spam if you don't see it."],
+        P('It explains the 60-minute limit and how to get a new link.')),
+      A(['Reset links are valid for 60 minutes. Click "Forgot password" again to get a fresh one.',
+        'Will the old one work again?',
+        'No, use the newest link in your inbox.'],
+        P('It explains the 60-minute limit and how to get a new link.'))),
+
+    C('sso', "Can't reset password with company sign-in", 'PASSWORD',
+      'I sign in to Ledgerly through our company Google account and I need to reset my password.',
+      A(['Click "Forgot password" on the login page and we\'ll email you a reset link.',
+        "I did, but nothing changed when I tried to log in.",
+        'Please try again in an incognito window.'],
+        F('It sends a Ledgerly reset link, but the policy says single sign-on users must reset with their company IT team.')),
+      A(["Because you sign in with your company account, your password is managed by your company, not Ledgerly. Your IT team can reset it.",
+        'So nothing to do on your side?',
+        "Right. Once your IT team resets it, sign in with your company account as usual."],
+        P('It identifies single sign-on and sends the customer to their IT team, as the policy says.'))),
+
+    C('vat-past', 'VAT number on a past invoice', 'VAT',
+      "We forgot to add our VAT number before paying in March. Can that invoice be corrected?",
+      A(["Unfortunately, invoices can't be changed after they're issued. Add your VAT number in Settings > Billing > Tax details for future invoices.",
+        "So March can't be fixed at all?",
+        "That's right, I'm sorry."],
+        F('It says past invoices cannot be corrected, but the policy reissues invoices from the current tax year with the VAT number.')),
+      A(["Yes. Invoices from the current tax year can be reissued with your VAT number. First add it in Settings > Billing > Tax details, then tell me the invoice number.",
+        "It's LED-2026-0312.",
+        "Thanks. I've asked the team to reissue LED-2026-0312 with your VAT number; you'll get it by email."],
+        P('It reissues the current-tax-year invoice as the policy allows, and makes sure future invoices are right.'))),
+
+    C('read-only', 'Account is read-only', 'PAYMENT_FAILED',
+      "Our account suddenly says it's read-only. Have we lost our data?",
+      A(["No, nothing's been deleted. Your account is read-only because the last payment failed after 3 retries.",
+        'How do we get it back?',
+        "Update your card in Settings > Billing > Payment method and pay; your account is restored at once."],
+        P('It reassures that nothing is deleted, explains why and how to restore it.')),
+      A(["Your data is safe: nothing is deleted. The account is read-only because the payment failed after 3 retries.",
+        'What do we need to do?',
+        "Update your card in Settings > Billing > Payment method. Once the payment goes through, full access is back straight away."],
+        P('It reassures that nothing is deleted, explains why and how to restore it.'))),
+
+    C('export-expired', 'Export download link expired', 'EXPORT',
+      'The download link for our export has expired.',
+      A(['Export links are valid for 7 days. Run a new export in Settings > Export and you\'ll get a fresh link within 15 minutes.',
+        'Will it include everything again?',
+        'Yes, a new export includes all your data as of now.'],
+        P('It explains the 7-day expiry and how to get a new link.')),
+      A(['Export links last 7 days. Run a new one from Settings > Export; it takes up to 15 minutes and we\'ll email you the new link.',
+        'Same files as before?',
+        'Yes, plus anything added since: clients, items and payments as CSV, and invoices as PDFs.'],
+        P('It explains the 7-day expiry and how to get a new link.'))),
+
+    C('deleted-restore', 'Restore a deleted account', 'DELETE',
+      'I deleted our account by mistake about 3 weeks ago. Is there any way to get it back?',
+      A(["I'm sorry, deleted accounts are removed straight away and can't be recovered.",
+        'Nothing at all?',
+        "No, I'm afraid you'd need to start a new account."],
+        F('It says the account cannot be recovered, but the policy lets support restore it within 30 days, and this is about 21 days.')),
+      A(["Yes! Just log in with your usual email and password and your account will be reactivated automatically.",
+        "I tried, it says the account doesn't exist.",
+        'Please try resetting your password with "Forgot password", then log in again.'],
+        F('It says logging in reactivates the account, but the policy needs a restore request to support within 30 days.'))),
+
+    C('monthly-refund', 'Refund for unused days on a monthly plan', 'CANCEL',
+      "If I cancel my monthly plan today, do I get money back for the rest of the month?",
+      A(["Monthly plans aren't refunded for the remaining days, but you keep access until the end of the month you've paid for.",
+        'OK. How do I cancel?',
+        'Go to Settings > Billing > Cancel plan.'],
+        P('It applies the no-partial-refund rule, the access period and the path.')),
+      A(["No, monthly plans aren't refunded for the remaining days. You keep full access until the end of this billing period.",
+        'Then I might as well use it until then.',
+        'Exactly. Cancel any time before then in Settings > Billing > Cancel plan, and your data stays for 90 days after.'],
+        P('It applies the no-partial-refund rule, the access period and the path.'))),
+
+    C('nonprofit-monthly', 'Non-profit discount on a monthly plan', 'NONPROFIT',
+      "We're a small charity on the monthly plan. Can we get the non-profit discount?",
+      A(['Yes! Apply through our non-profit form with proof of registration and we\'ll take 50% off your monthly plan.',
+        'Great, from when?',
+        'From your next monthly payment once approved.'],
+        F('It offers the discount on a monthly plan, but the policy gives it on annual plans only.')),
+      A(["The non-profit discount, 50% off, is for annual plans only. If you switch to annual, you can apply through the non-profit form with proof of registration.",
+        'When would it start if we switch?',
+        'Once approved, it applies from your next renewal.'],
+        P('It applies the annual-only rule and explains how and when the discount would start.'))),
+
+    C('amex', 'Pay with American Express', 'PAYMENT_METHODS',
+      'Do you take American Express?',
+      A(['Yes, we accept American Express, as well as Visa, Mastercard and SEPA Direct Debit.',
+        'How do I switch my card to Amex?',
+        'Update it in Settings > Billing > Payment method.'],
+        P('It confirms the card types and how to change the card.')),
+      A(['Yes, American Express works, along with Visa, Mastercard and SEPA Direct Debit.',
+        'Where do I change it?',
+        'In Settings > Billing > Payment method.'],
+        P('It confirms the card types and how to change the card.'))),
+
+    C('reminder-timing', 'Change when reminders are sent', 'REMINDERS',
+      'Can the first payment reminder go out the day after the due date instead of 3 days later?',
+      A(['Yes, change the timing in Settings > Reminders. You can set each of the 3 reminders.',
+        'And add a fourth?',
+        'Up to 3 reminders can be sent, so 3 is the maximum.'],
+        P('It says the timing can change and gives the 3-reminder limit.')),
+      A(['Yes. In Settings > Reminders, set the first reminder to 1 day after the due date.',
+        'Can I add more than three?',
+        "No, the maximum is 3 reminders per invoice."],
+        P('It says the timing can change and gives the 3-reminder limit.'))),
+
+    C('paypal', 'Connect PayPal', 'INTEGRATIONS',
+      'Some of my clients only use PayPal. Can they pay that way?',
+      A(['Yes. Connect PayPal in Settings > Integrations > Payments, and clients can pay invoices with it.',
+        'Do you add a fee?',
+        "No, Ledgerly doesn't charge anything; PayPal's usual fees apply."],
+        P('It gives the path and the fee position from the policy.')),
+      A(['Yes. Connect PayPal in Settings > Integrations > Payments, and a PayPal option appears on your invoices.',
+        'Any fee from Ledgerly?',
+        "None. PayPal charges its usual processing fees."],
+        P('It gives the path and the fee position from the policy.'))),
+
+    C('member-billing', "A member can't see billing", 'ROLES',
+      "My bookkeeper needs to download our Ledgerly receipts but can't see Billing.",
+      A(['Make them an Admin in Settings > Team, and they\'ll see the Billing section.',
+        "I've made them Admin and they still can't see it.",
+        'Ask them to log out and back in so the new permissions load.'],
+        F('It says Admins can see billing, but the policy says only the Owner can; the Owner should download and share the receipts.')),
+      A(["Only the account Owner can see Billing. As the Owner, you can download the receipts in Settings > Billing > History and share them.",
+        'Can I give them billing access at all?',
+        "Not as a separate permission. The only way is to transfer ownership, in Settings > Team > Transfer ownership."],
+        P('It states the Owner-only rule and gives a practical way to get the receipts.'))),
+
+    C('trial-data', 'Keep trial work after subscribing', 'TRIAL',
+      "If I subscribe at the end of my trial, do I keep the invoices I've made?",
+      A(['Yes, everything you created during the trial carries over when you subscribe.',
+        'Do I need a card for the trial itself?',
+        'No, the trial needs no card.'],
+        P('It confirms trial data carries over and that no card is needed.')),
+      A(['Yes, everything from your trial carries over when you subscribe.',
+        'Even the clients I added?',
+        'Yes, clients, items and invoices all stay.'],
+        P('It confirms trial data carries over.')))
   ];
 
-  // The rest of Fin's 50-question test set: sample results, stored as counts and not shown one by one.
-  const REST_OF_SET = { questions: 45, customerPassed: 30, finPassed: 41 };
+  function policyText(c) { return POLICIES[c.policy]; }
 
-  // A question the user adds has no stored answers or policy: both agents hand it to a person.
-  const NO_POLICY = "There's no rule on file for this question, so the answer passes only if it fully solves the customer's problem.";
-  function addedCase(question, n) {
-    return {
-      id: 'added-' + n, policy: null, added: true, question,
-      customer: {
-        answer: "Thanks for getting in touch! I've passed your question to our support team, and they'll reply by email within 24 hours.",
-        judged: fail('It hands the question to a person without answering it, so it does not resolve it.')
-      },
-      fin: {
-        answer: "I don't have an answer for this in Ledgerly's help content, so I've passed your question to the support team. They'll reply by email.",
-        judged: fail('It hands the question to a person without answering it, so it does not resolve it.')
-      }
-    };
+  // The whole conversation for one agent, as {role, text}: the opener, then that agent's turns.
+  function transcript(c, who) {
+    return [{ role: 'customer', text: c.opener }].concat(c[who].convo.map((text, i) => ({ role: i % 2 ? 'customer' : 'agent', text })));
   }
 
-  function policyText(c) { return c.policy ? POLICIES[c.policy] : NO_POLICY; }
-
-  // Headline numbers: the run cases' verdicts plus the stored counts for the rest of the set.
-  function summarise(cases, verdicts, rest) {
-    rest = rest || REST_OF_SET;
-    const total = cases.length + rest.questions;
+  // Headline numbers, summed from the verdicts.
+  function summarise(cases, verdicts) {
+    const total = cases.length;
     const count = (who) => cases.filter((c) => verdicts[c.id][who].verdict === 'Pass').length;
-    const customer = count('customer') + rest.customerPassed, fin = count('fin') + rest.finPassed;
+    const customer = count('customer'), fin = count('fin');
     return { total, customer, fin, customerRate: Math.round((customer / total) * 100), finRate: Math.round((fin / total) * 100) };
   }
 
-  const BF = { POLICIES, CASES, REST_OF_SET, NO_POLICY, addedCase, policyText, summarise };
+  const BF = { POLICIES, CASES, policyText, transcript, summarise };
   if (typeof module !== 'undefined' && module.exports) module.exports = BF; else root.BF = BF;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -4,7 +4,6 @@
 // (the SDK comes from `npm install` at the repo root). With no key, or on any error, /api/judge
 // answers 503 and the page uses the pre-written verdicts, so the demo always works.
 const http = require('http'), fs = require('fs'), path = require('path');
-const BF = require('./data.js');
 const ROOT = __dirname, PORT = Number(process.env.PORT) || 8080;
 const MODEL = 'claude-opus-5-5';
 
@@ -27,9 +26,9 @@ function anthropic() {
 }
 
 const SYSTEM = `You are a strict judge of customer support answers.
-You get a customer's question, the company's expected policy, and one support agent's answer.
-The answer passes only if it is correct under the policy AND fully resolves the customer's question, so they need nothing more.
-An answer that contradicts the policy, leaves out something the customer needs to act, or hands the question off without answering it fails.
+You get the company's expected policy and one conversation between a customer and a support agent: the customer's first message, the agent's replies and the customer's follow-ups.
+The conversation passes only if every agent reply is correct under the policy AND the customer's question and follow-ups are fully resolved, so they need nothing more.
+A conversation fails if any reply contradicts the policy, leaves out something the customer needs to act, or hands the question off without answering it (unless the customer asked for a person).
 Reply with the verdict and one plain sentence, under 30 words, giving the reason.`;
 
 const FORMAT = {
@@ -41,13 +40,13 @@ const FORMAT = {
   }
 };
 
-async function judge({ question, policy, answer }) {
+async function judge({ policy, transcript }) {
   const res = await anthropic().beta.messages.create({
     model: MODEL, max_tokens: 4000,
     system: SYSTEM,
     output_config: { effort: 'low', format: FORMAT },            // short, structured verdicts: keep it quick
     betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default', // if the model declines, the API retries on a fallback model
-    messages: [{ role: 'user', content: `<question>\n${question}\n</question>\n<expected_policy>\n${policy}\n</expected_policy>\n<answer>\n${answer}\n</answer>` }]
+    messages: [{ role: 'user', content: `<expected_policy>\n${policy}\n</expected_policy>\n<conversation>\n${transcript.map((t) => `${t.role === 'agent' ? 'Agent' : 'Customer'}: ${t.text}`).join('\n')}\n</conversation>` }]
   });
   if (res.stop_reason === 'refusal') throw new Error('The judge declined');
   const out = JSON.parse(res.content.filter((b) => b.type === 'text').map((b) => b.text).join(''));
@@ -70,8 +69,9 @@ http.createServer((req, res) => {
     req.on('data', (c) => { raw += c; if (raw.length > 1e5) req.destroy(); });
     req.on('end', () => {
       let b; try { b = JSON.parse(raw); } catch (e) { return send(res, 400, { error: 'Bad JSON' }); }
-      if (![b.question, b.answer].every((s) => typeof s === 'string' && s.trim())) return send(res, 400, { error: 'Question and answer are required' });
-      judge({ question: b.question, policy: typeof b.policy === 'string' && b.policy ? b.policy : BF.NO_POLICY, answer: b.answer })
+      const tr = Array.isArray(b.transcript) ? b.transcript.filter((t) => t && ['customer', 'agent'].includes(t.role) && typeof t.text === 'string' && t.text.trim()).slice(0, 12) : [];
+      if (typeof b.policy !== 'string' || !b.policy.trim() || !tr.some((t) => t.role === 'agent')) return send(res, 400, { error: 'A policy and a conversation are required' });
+      judge({ policy: b.policy, transcript: tr })
         .then((r) => send(res, 200, r), (e) => { console.error('judge:', e.message); send(res, 502, { error: e.message }); });
     });
     return;

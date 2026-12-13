@@ -11,12 +11,20 @@ A clickable prototype that lets a customer test their own support AI agent again
 >
 > Follow-ups: "use skills 4 then skills 5". "use Fin color scheme, and use modern interface design". "Rename the prototype from "Beat Fin" to "Benchmark your AI agent".. Change nothing else."
 
-## Decisions
+## Round 2 changes (asked 13 Dec 2026)
+Tab and header label "Benchmark your agent"; no stepper; Fin logo; "test conversations" everywhere; no spreadsheet upload; Connect screen with Endpoint URL and API key typing themselves in; connected bar with Disconnect; one Recommended test set; 50 full conversations; run screen cycles through Test 1 to 50; Results shows whole conversations.
+
+- **Fin logo:** `assets/fin-logo.svg` and `assets/fin-mark.svg`, traced as vector shapes from the logo image sent in chat (`assets/make_logo.py`). Swap in the official SVG files when you have them; the file names can stay.
+- **50 test conversations:** each is the customer's first message, then each agent's reply and the customer's follow-ups (1 or 2), which differ per agent because they respond to what that agent said. 30 policies, written first; every verdict follows from one. Split: 31 both pass, 14 only Fin passes, 2 only your agent passes (non-profit discount, bank transfer), 3 both fail (lost two-step device, base currency, restoring a deleted account). That gives 33 and 45 of 50.
+- **Removed:** the "45 more" sample counts (all 50 are real cases now), and "Add your own question" (taken as the "upload your own test questions" option).
+- **Judge:** scores the whole conversation for each agent; a conversation passes only if every reply is right and the customer needs nothing more. 100 judgements, 8 at a time; if they outlast the animation, the run screen says how many are left.
+
+## Decisions (round 1)
 - **Where it lives:** `beat-fin/`, its own folder like `repairs-triage/`. The active run in `CLAUDE.md` still points at Ordo; this run didn't change it.
 - **Name:** Benchmark your AI agent (was Beat Fin). The folder stays `beat-fin/`; the hero question "Think your agent can beat Fin?" is copy from the brief and stays.
 - **Design system:** Inter, Pass green and Fail red from the brief. Fin colour scheme replaces the brief's blue and orange: fin.ai couldn't be read from this session and there is no Figma, so the colours are from memory, agreed in chat and still to check: near-black `#0A0A0A` on warm off-white `#F6F5F1`, Fin orange `#FF5600` for Fin, violet `#6D5BF6` for the customer's agent. Modern look: pill buttons and stepper, 18px radii, soft shadows.
 - **Synthetic data:** the customer is a made-up invoicing product, **Ledgerly**. Its five policies are written first (`data.js`, `POLICIES`), and every answer and pre-written verdict is derived from them. Labelled on screen as sample data.
-- **50 questions, 5 shown:** the headline counts 50 questions. The 5 example questions are run and judged in the app; the other 45 are sample results stored as counts (`REST_OF_SET`), labelled on screen. Headline numbers are summed by code (`summarise()`), so a live judge that disagrees moves them.
+- **50 questions, 5 shown:** the headline counts 50 questions. The (Round 1 only: 5 examples plus 45 stored counts; replaced in round 2.) Headline numbers are summed by code (`summarise()`), so a live judge that disagrees moves them.
 - **Pre-written scores on the 5:** your agent passes 3 (fails refund and charged twice), Fin passes 4 (fails non-profit discount: it says the discount applies to the current invoice; the policy says from the next renewal). With the 45 others (your agent 30, Fin 41) that gives 33 of 50 and 45 of 50, 66% and 90%.
 - **Added questions:** both agents give a mock hand-off answer, with no policy on file. Pre-written verdict: Fail for both. They count in the total (51, 52 and so on).
 - **Judge:** `server.js` calls the Claude API when `ANTHROPIC_API_KEY` is set (in `beat-fin/.env` or the environment), one call per answer, JSON output `{verdict, reason}`. Without a key, or on any error, the page uses the pre-written verdicts and says so on the Results screen.
