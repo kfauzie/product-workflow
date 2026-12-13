@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Benchmark your AI agent</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111827'/%3E%3Cpath d='M9 22 16 9l7 13' stroke='%23fff' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Fin colour scheme (from memory, agreed in chat; to check against Fin's design system):
+   near-black and warm off-white base, Fin orange for Fin, violet for the customer's agent. */
+:root{
+  --bg:#f6f5f1; --panel:#eeece6; --card:#fff; --line:rgba(10,10,10,.08); --line-2:rgba(10,10,10,.16);
+  --text:#0a0a0a; --body:#3a3935; --muted:#77756e;
+  --fin:#ff5600; --fin-ink:#c2410c; --fin-tint:#fff3ec; --fin-line:#ffd2bb;
+  --you:#6d5bf6; --you-ink:#5541e0; --you-tint:#f3f1fe; --you-line:#d6d0fd;
+  --pass:#15803d; --pass-tint:#effaf2; --pass-line:#bde5c8;
+  --fail:#b91c1c; --fail-tint:#fdf0f0; --fail-line:#f5c9c9;
+  --primary:#0a0a0a;
+  --font:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --r:18px;
+  --shadow:0 1px 2px rgba(10,10,10,.04),0 8px 24px -12px rgba(10,10,10,.12);
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{font-family:var(--font);background:var(--bg);color:var(--body);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+h1,h2,h3{color:var(--text);margin:0;letter-spacing:-.015em}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--fin);outline-offset:2px}
+
+/* Header and stepper */
+header{position:sticky;top:0;z-index:5;background:rgba(246,245,241,.8);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
+.bar{max-width:1240px;margin:0 auto;padding:14px 28px;display:grid;grid-template-columns:260px 1fr 260px;align-items:center}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--text);font-size:15px;letter-spacing:-.01em;white-space:nowrap}
+.mark{width:28px;height:28px;border-radius:9px;background:var(--primary);display:grid;place-items:center}
+.stepper{display:flex;justify-content:center;align-items:center;gap:2px;list-style:none;margin:0 auto;padding:4px;background:var(--panel);border-radius:999px;width:max-content}
+.stepper li{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:500;color:var(--muted);padding:6px 14px 6px 8px;border-radius:999px;transition:background .25s,color .25s}
+.stepper .num{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:600;background:rgba(10,10,10,.06);transition:all .25s}
+.stepper li.now{color:var(--text);background:var(--card);box-shadow:var(--shadow)}
+.stepper li.now .num{background:var(--primary);color:#fff}
+.stepper li.done{color:var(--text)}
+.stepper li.done .num{background:var(--primary);color:#fff}
+.stepper .sep{display:none}
+
+main{max-width:1240px;margin:0 auto;padding:40px 28px 56px}
+.screen{display:none}
+.screen.on{display:block;animation:in .35s ease both}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 20px;border-radius:999px;border:1px solid transparent;font-weight:500;font-size:14.5px;letter-spacing:-.005em;transition:background .15s,transform .15s,border-color .15s,box-shadow .15s}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--primary);color:#fff}
+.btn.primary:hover{background:#262522;transform:translateY(-1px);box-shadow:0 6px 16px -6px rgba(10,10,10,.4)}
+.btn.secondary{background:var(--card);color:var(--text);border-color:var(--line-2)}
+.btn.secondary:hover{border-color:rgba(10,10,10,.32)}
+.btn.big{height:52px;padding:0 28px;font-size:15.5px}
+.link{background:none;border:0;padding:0;color:var(--muted);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.link:hover{color:var(--text)}
+
+/* Shared bits */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.panel{background:var(--panel);border-radius:var(--r)}
+.label{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}
+.dot.you{background:var(--you)} .dot.fin{background:var(--fin)}
+.pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;font-size:12.5px;font-weight:600;border:1px solid;white-space:nowrap}
+.pill.Pass{color:var(--pass);background:var(--pass-tint);border-color:var(--pass-line)}
+.pill.Fail{color:var(--fail);background:var(--fail-tint);border-color:var(--fail-line)}
+.pill svg{width:12px;height:12px}
+.tag{display:inline-block;font-size:12px;font-weight:500;color:var(--body);background:var(--panel);border-radius:999px;padding:3px 10px}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--line-2);border-top-color:var(--text);animation:spin .7s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:24px}
+
+/* 1. Connect */
+.hero{max-width:720px;margin:56px auto 0;text-align:center}
+.hero h1{text-wrap:balance;font-size:56px;line-height:1.04;font-weight:600;letter-spacing:-.045em}
+.hero p.sub{font-size:18px;color:var(--muted);margin:14px 0 36px}
+.versus{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:36px}
+.side{display:flex;align-items:center;gap:8px;font-weight:500;color:var(--text);padding:9px 16px;border-radius:999px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
+.vs{font-size:13px;font-weight:600;color:var(--muted)}
+.connect-box{display:flex;flex-direction:column;align-items:center;gap:18px}
+.connected{display:flex;align-items:center;gap:14px;padding:16px 22px;text-align:left;border-color:var(--pass-line);background:var(--pass-tint);animation:in .35s ease both}
+.connected .ok{width:34px;height:34px;border-radius:50%;background:var(--pass);display:grid;place-items:center;flex:none}
+.connected b{color:var(--text);display:block}
+.connected span{font-size:14px;color:var(--muted)}
+
+/* Modal */
+.scrim{position:fixed;inset:0;background:rgba(10,10,10,.28);backdrop-filter:blur(4px);display:none;place-items:center;z-index:20}
+.scrim.on{display:grid;animation:fade .2s ease both}
+@keyframes fade{from{opacity:0}}
+.modal{width:420px;background:var(--card);border-radius:24px;box-shadow:0 24px 80px -12px rgba(10,10,10,.3);padding:30px;animation:pop .25s ease both}
+@keyframes pop{from{opacity:0;transform:scale(.97) translateY(6px)}}
+.modal .apps{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:20px}
+.appicon{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-weight:700;color:#fff}
+.appicon.fin{background:var(--fin)} .appicon.you{background:var(--you)}
+.modal .dots{display:flex;gap:4px}.modal .dots i{width:4px;height:4px;border-radius:50%;background:var(--line-2)}
+.modal h2{text-wrap:balance;font-size:19px;text-align:center;line-height:1.35}
+.modal .acct{margin:14px 0 6px;text-align:center;font-size:14px;color:var(--muted)}
+.modal ul{margin:16px 0 22px;padding:14px 16px 14px 34px;background:var(--panel);border-radius:14px;font-size:14px}
+.modal li{margin:3px 0}
+.modal .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modal .wait{display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px 0 6px;color:var(--muted);font-size:14px}
+.modal .wait .spin{width:22px;height:22px;border-width:2.5px}
+
+/* Toast */
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--text);color:#fff;padding:11px 20px;border-radius:999px;box-shadow:0 12px 32px -8px rgba(10,10,10,.4);font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:30}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(-4px)}
+
+/* 2. Test set */
+.narrow{max-width:780px;margin:0 auto}
+.narrow h1{font-size:32px;font-weight:600;letter-spacing:-.035em}
+.narrow > p.sub{color:var(--muted);margin:6px 0 24px}
+.option{display:flex;gap:14px;padding:18px 20px;border:1.5px solid var(--primary);border-radius:var(--r);background:var(--card);box-shadow:var(--shadow)}
+.radio{width:20px;height:20px;border-radius:50%;border:6px solid var(--primary);flex:none;margin-top:2px}
+.option b{color:var(--text);font-size:16px}
+.option .meta{display:flex;gap:8px;align-items:center;margin-left:auto;align-self:flex-start}
+.option p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.qlist{list-style:none;margin:16px 0 0;padding:0}
+.qlist li{display:flex;align-items:center;gap:14px;padding:13px 16px;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;color:var(--text)}
+.qlist li.new{animation:in .3s ease both}
+.qlist .n{width:24px;height:24px;border-radius:999px;background:var(--panel);display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--muted);flex:none}
+.qlist .q{flex:1}
+.qlist .rm{background:none;border:0;color:var(--muted);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.more{color:var(--muted);font-size:14px;padding:6px 16px 0}
+.adder{display:flex;gap:8px;margin-top:14px}
+.adder input{flex:1;height:42px;border:1px solid var(--line-2);border-radius:999px;padding:0 18px !important;padding:0 14px;font:inherit;color:var(--text);background:var(--card)}
+.adder input:focus{outline:none;border-color:var(--text);box-shadow:0 0 0 4px rgba(10,10,10,.06)}
+.hint{font-size:13px;color:var(--fail);margin-top:6px;min-height:1em}
+
+/* 3. Run */
+.progress{height:6px;background:var(--line);border-radius:999px;overflow:hidden;margin:18px 0 6px}
+.progress i{display:block;height:100%;width:0;background:var(--primary);border-radius:999px;transition:width .3s linear}
+.count{font-size:13px;color:var(--muted);display:flex;justify-content:space-between}
+.runlist{list-style:none;margin:22px 0 0;padding:0}
+.runlist li{padding:14px 18px;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;transition:border-color .2s,opacity .2s}
+.runlist li.wait{opacity:.55}
+.runlist li.active{border-color:rgba(10,10,10,.5);box-shadow:var(--shadow)}
+.runlist .q{color:var(--text);font-weight:500}
+.stages{display:flex;gap:18px;margin-top:8px;font-size:13px;color:var(--muted)}
+.stage{display:flex;align-items:center;gap:7px}
+.stage .tick{width:14px;height:14px;border-radius:50%;background:var(--text);display:grid;place-items:center;flex:none}
+.stage .idle{width:14px;height:14px;border-radius:50%;border:2px solid var(--line-2);flex:none}
+.stage.done{color:var(--text)}
+
+/* 4. Results */
+.res-top{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:24px}
+.res-top h1{font-size:34px;line-height:1.15;font-weight:600;letter-spacing:-.04em}
+.res-top .sub{color:var(--muted);margin-top:6px;font-size:14px}
+.rates{display:flex;gap:12px;margin-left:auto}
+.rate{min-width:160px;padding:14px 18px}
+.rate .who{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--muted)}
+.rate .pct{font-size:34px;font-weight:600;letter-spacing:-.04em;line-height:1.15;margin-top:2px}
+.rate.you .pct{color:var(--you-ink)} .rate.fin .pct{color:var(--fin-ink)}
+.rate .meter{height:5px;background:var(--line);border-radius:999px;margin-top:8px;overflow:hidden}
+.rate .meter i{display:block;height:100%;border-radius:999px;width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.rate.you .meter i{background:var(--you)} .rate.fin .meter i{background:var(--fin)}
+.res-grid{display:grid;grid-template-columns:300px minmax(0,1fr) 320px;gap:20px;align-items:start}
+.cases{padding:8px}
+.cases .head{padding:8px 10px 10px;display:flex;justify-content:space-between}
+.case{display:block;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:14px;padding:11px 12px;margin-bottom:2px;color:var(--text)}
+.case:hover{background:rgba(255,255,255,.6)}
+.case.open{background:var(--card);border-color:var(--line);box-shadow:var(--shadow)}
+.case .q{font-size:14px;font-weight:500;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.case .vs{display:flex;gap:10px;margin-top:8px}
+.case .v{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.case .pill{height:20px;font-size:11.5px;padding:0 7px}
+.hint-line{font-size:12.5px;color:var(--muted);padding:0 10px 8px;margin-top:-4px}
+.rest{font-size:12.5px;color:var(--muted);padding:12px 12px 8px;border-top:1px solid var(--line);margin-top:6px;line-height:1.5}
+.detail{padding:26px 28px}
+.qbubble{background:var(--panel);border-radius:18px 18px 18px 6px;padding:14px 16px;color:var(--text);font-size:16px;margin-top:8px}
+.policy{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.5}
+.policy b{color:var(--body);font-weight:600}
+.ans-head{display:flex;align-items:center;justify-content:space-between;margin:26px 0 10px}
+.ans-head .who{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--text)}
+.answer{font-size:19px;line-height:1.6;letter-spacing:-.01em;color:var(--text);padding:18px 22px;border:1px solid var(--you-line);background:var(--you-tint);border-radius:18px}
+.reason{display:flex;gap:10px;margin-top:14px;padding:12px 16px;border-radius:14px;font-size:14px;border:1px solid var(--line);background:var(--card)}
+.reason .label{flex:none;padding-top:1px}
+.finpanel{padding:20px}
+.finpanel .ans-head{margin:0 0 10px}
+.finpanel .answer{font-size:14.5px;line-height:1.6;letter-spacing:0;border-color:var(--fin-line);background:var(--fin-tint);padding:14px 16px}
+.finpanel .reason{font-size:13px;flex-direction:column;gap:4px}
+.note{font-size:12.5px;color:var(--muted);margin-top:18px;display:flex;gap:18px;flex-wrap:wrap}
+.note span{display:inline-flex;align-items:center;gap:6px}
+.swap{animation:in .25s ease both}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand"><span class="mark"><svg width="14" height="14" viewBox="0 0 32 32"><path d="M6 25 16 7l10 18" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Benchmark your AI agent</div>
+    <ol class="stepper" id="stepper"></ol>
+    <div></div>
+  </div>
+</header>
+
+<main>
+  <!-- 1. Connect -->
+  <section class="screen" id="s-connect">
+    <div class="hero">
+      <h1>Think your agent can beat Fin?</h1>
+      <p class="sub">Run your agent and Fin on the same questions, scored by the same judge.</p>
+      <div class="versus" aria-hidden="true">
+        <span class="side"><span class="dot you"></span>Your agent</span><span class="vs">vs</span><span class="side"><span class="dot fin"></span>Fin</span>
+      </div>
+      <div class="connect-box" id="connectBox">
+        <button class="btn primary big" id="connectBtn">Connect your agent</button>
+        <p class="sub" style="font-size:14px;margin:-6px 0 0">Takes about a minute. Nothing in your agent changes.</p>
+        <button class="link" id="uploadBtn">Can't connect it? Upload your agent's answers as a spreadsheet</button>
+      </div>
+      <div class="connect-box" id="connectedBox" hidden>
+        <div class="card connected" id="connected">
+          <span class="ok"><svg width="16" height="16" viewBox="0 0 16 16"><path d="m3.5 8.5 3 3 6-7" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <div><b>Your agent is connected</b><span>Ledgerly Support Assistant will answer Fin's test questions.</span></div>
+        </div>
+        <button class="btn primary big" id="toTestSet">Next</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Test set -->
+  <section class="screen" id="s-testset">
+    <div class="narrow">
+      <h1>Test set</h1>
+      <p class="sub">Your agent and Fin answer the same questions. A judge then checks each answer against your own policy.</p>
+      <div class="option" role="radio" aria-checked="true">
+        <span class="radio"></span>
+        <div><b>Fin's test set</b><p>Questions generated from your past conversations</p></div>
+        <div class="meta"><span class="tag">Default</span><span class="tag" id="qCount"></span></div>
+      </div>
+      <ol class="qlist" id="qlist"></ol>
+      <div class="more" id="moreLine"></div>
+      <div id="adderWrap">
+        <div class="adder" id="adder" hidden>
+          <input id="newQ" maxlength="240" placeholder="Type a question a customer might ask" aria-label="Your question">
+          <button class="btn primary" id="addQ">Add</button>
+          <button class="btn secondary" id="cancelQ">Cancel</button>
+        </div>
+        <div class="hint" id="hint"></div>
+        <button class="btn secondary" id="showAdder">+ Add your own question</button>
+      </div>
+      <div class="foot">
+        <button class="btn secondary" id="backConnect">Back</button>
+        <button class="btn primary" id="runBtn">Run test</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Run -->
+  <section class="screen" id="s-run">
+    <div class="narrow">
+      <h1 id="runTitle">Running the test</h1>
+      <p class="sub" style="color:var(--muted);margin:6px 0 0">This takes a few seconds. Your results open on their own.</p>
+      <div class="progress"><i id="bar"></i></div>
+      <div class="count"><span id="countTxt"></span><span id="judgeTxt"></span></div>
+      <ol class="runlist" id="runlist"></ol>
+    </div>
+  </section>
+
+  <!-- 4. Results -->
+  <section class="screen" id="s-results">
+    <div class="res-top">
+      <div>
+        <h1 id="headline"></h1>
+        <div class="sub" id="headSub"></div>
+      </div>
+      <div class="rates">
+        <div class="card rate you"><div class="who"><span class="dot you"></span>Your agent</div><div class="pct" id="youPct"></div><div class="meter"><i id="youMeter"></i></div></div>
+        <div class="card rate fin"><div class="who"><span class="dot fin"></span>Fin</div><div class="pct" id="finPct"></div><div class="meter"><i id="finMeter"></i></div></div>
+      </div>
+      <button class="btn primary" id="runAgain">Run again</button>
+    </div>
+    <div class="res-grid">
+      <nav class="panel cases" aria-label="Test cases">
+        <div class="head"><span class="label">Questions</span><span class="label" id="caseCount"></span></div>
+        <div class="hint-line">Click a question to see both answers.</div>
+        <div id="caseList"></div>
+        <div class="rest" id="restLine"></div>
+      </nav>
+      <article class="card detail" id="detail"></article>
+      <aside class="panel finpanel" id="finPanel"></aside>
+    </div>
+    <div class="note" id="note"></div>
+  </section>
+</main>
+
+<div class="scrim" id="scrim">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle" id="modal"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="data.js"></script>
+<script>
+const FAST = new URLSearchParams(location.search).has('fast');
+const T = (ms) => FAST ? Math.min(ms, 30) : ms;
+const sleep = (ms) => new Promise((r) => setTimeout(r, T(ms)));
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const STEPS = ['Connect', 'Test set', 'Run', 'Results'], IDS = ['s-connect', 's-testset', 's-run', 's-results'];
+const state = { step: 0, connected: false, cases: BF.CASES.slice(), added: 0, verdicts: null, source: null, open: 0, runId: 0 };
+window.app = state;
+
+const ICON = {
+  Pass: '<svg viewBox="0 0 12 12"><path d="m2.5 6.5 2.2 2.2 4.8-5.4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  Fail: '<svg viewBox="0 0 12 12"><path d="m3 3 6 6M9 3 3 9" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>'
+};
+const pill = (v) => `<span class="pill ${v}">${ICON[v]}${v}</span>`;
+
+function go(step) {
+  state.step = step;
+  IDS.forEach((id, i) => $('#' + id).classList.toggle('on', i === step));
+  $('#stepper').innerHTML = STEPS.map((s, i) => `${i ? '<span class="sep"></span>' : ''}<li class="${i < step ? 'done' : i === step ? 'now' : ''}"${i === step ? ' aria-current="step"' : ''}><span class="num">${i < step ? '✓' : i + 1}</span>${s}</li>`).join('');
+  window.scrollTo(0, 0);
+}
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600);
+}
+
+/* 1. Connect */
+function openModal() {
+  $('#modal').innerHTML = `
+    <div class="apps"><span class="appicon fin">F</span><span class="dots"><i></i><i></i><i></i></span><span class="appicon you">L</span></div>
+    <h2 id="mTitle">Allow Fin to send test questions to your agent?</h2>
+    <div class="acct">Ledgerly Support Assistant</div>
+    <ul><li>Ask your agent the test questions</li><li>Read its answers so they can be scored</li><li>Nothing in your agent is changed</li></ul>
+    <div class="actions"><button class="btn secondary" id="mCancel">Cancel</button><button class="btn primary" id="mAllow">Allow</button></div>`;
+  $('#scrim').classList.add('on');
+  $('#mAllow').focus();
+  $('#mCancel').onclick = closeModal;
+  $('#mAllow').onclick = async () => {
+    $('#modal').innerHTML = `<h2 id="mTitle">Connecting your agent</h2><div class="wait"><span class="spin"></span>Saying hello to your agent</div>`;
+    await sleep(1100);
+    closeModal();
+    state.connected = true;
+    $('#connectBox').hidden = true; $('#connectedBox').hidden = false;
+    $('#toTestSet').focus();
+  };
+}
+function closeModal() { $('#scrim').classList.remove('on'); }
+$('#connectBtn').onclick = openModal;
+$('#scrim').onclick = (e) => { if (e.target.id === 'scrim' && $('#mCancel')) closeModal(); };
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#scrim').classList.contains('on') && $('#mCancel')) closeModal(); });
+$('#uploadBtn').onclick = () => toast("Spreadsheet upload isn't part of this demo. Connect your agent instead.");
+$('#toTestSet').onclick = () => { renderTestSet(); go(1); };
+
+/* 2. Test set */
+const totalQuestions = () => state.cases.length + BF.REST_OF_SET.questions;
+function renderTestSet(newId) {
+  $('#qlist').innerHTML = state.cases.map((c, i) => `<li class="${c.id === newId ? 'new' : ''}"><span class="n">${i + 1}</span><span class="q">${esc(c.question)}</span>${c.added ? `<span class="tag">Added by you</span><button class="rm" data-rm="${c.id}">Remove</button>` : ''}</li>`).join('');
+  $('#qCount').textContent = totalQuestions() + ' questions';
+  $('#moreLine').textContent = `and ${BF.REST_OF_SET.questions} more questions from your past conversations`;
+  document.querySelectorAll('[data-rm]').forEach((b) => b.onclick = () => { state.cases = state.cases.filter((c) => c.id !== b.dataset.rm); renderTestSet(); });
+}
+function showAdder(on) {
+  $('#adder').hidden = !on; $('#showAdder').hidden = on; $('#hint').textContent = '';
+  if (on) { $('#newQ').value = ''; $('#newQ').focus(); }
+}
+function addQuestion() {
+  const q = $('#newQ').value.trim();
+  if (!q) { $('#hint').textContent = 'Type a question first.'; $('#newQ').focus(); return; }
+  const c = BF.addedCase(q, ++state.added);
+  state.cases.push(c); showAdder(false); renderTestSet(c.id);
+  toast('Question added to the test set.');
+}
+$('#showAdder').onclick = () => showAdder(true);
+$('#cancelQ').onclick = () => showAdder(false);
+$('#addQ').onclick = addQuestion;
+$('#newQ').onkeydown = (e) => { if (e.key === 'Enter') addQuestion(); if (e.key === 'Escape') showAdder(false); };
+$('#backConnect').onclick = () => go(0);
+$('#runBtn').onclick = run;
+
+/* 3. Run */
+let live = null;
+async function judgeLive(c, who) {
+  const r = await fetch('api/judge', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ question: c.question, policy: BF.policyText(c), answer: c[who].answer }) });
+  if (!r.ok) throw new Error('judge ' + r.status);
+  const v = await r.json();
+  if (!['Pass', 'Fail'].includes(v.verdict) || !v.reason) throw new Error('bad verdict');
+  return { verdict: v.verdict, reason: v.reason, live: true };
+}
+function judgeOne(c, who) {
+  const fallback = Object.assign({ live: false }, c[who].judged);
+  return live ? judgeLive(c, who).catch(() => fallback) : Promise.resolve(fallback);
+}
+
+const stageHtml = (label, s) => `<span class="stage ${s === 2 ? 'done' : ''}">${s === 2 ? '<span class="tick"><svg width="8" height="8" viewBox="0 0 12 12"><path d="m2.5 6.5 2.2 2.2 4.8-5.4" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' : s === 1 ? '<span class="spin"></span>' : '<span class="idle"></span>'}${label}</span>`;
+function renderRunRow(i, st) {
+  const li = $('#runlist').children[i];
+  li.className = st.every((s) => s === 2) ? '' : st.some((s) => s) ? 'active' : 'wait';
+  li.querySelector('.stages').innerHTML = [
+    stageHtml(st[0] === 2 ? 'Your agent answered' : st[0] ? 'Your agent is answering' : 'Your agent', st[0]),
+    stageHtml(st[1] === 2 ? 'Fin answered' : st[1] ? 'Fin is answering' : 'Fin', st[1]),
+    stageHtml(st[2] === 2 ? 'Scored' : st[2] ? 'Scoring' : 'Score', st[2])].join('');
+}
+
+async function run() {
+  const id = ++state.runId;
+  go(2);
+  const cases = state.cases.slice(), total = totalQuestions(), n = cases.length;
+  $('#runTitle').textContent = `Running ${total} questions`;
+  $('#runlist').innerHTML = cases.map((c) => `<li class="wait"><div class="q">${esc(c.question)}</div><div class="stages"></div></li>`).join('');
+  cases.forEach((c, i) => renderRunRow(i, [0, 0, 0]));
+  const setProgress = (done) => { const k = Math.min(total, Math.round(done * total)); $('#bar').style.width = (done * 100) + '%'; $('#countTxt').textContent = `${k} of ${total} questions`; };
+  setProgress(0);
+  if (live === null) { try { live = (await (await fetch('api/status')).json()).live === true; } catch (e) { live = false; } }
+  $('#judgeTxt').textContent = live ? 'Scored by an AI judge' : 'Demo scores';
+  // Start every judgement now so the live judge runs while the screen animates.
+  const pending = cases.map((c) => ({ customer: judgeOne(c, 'customer'), fin: judgeOne(c, 'fin') }));
+  const verdicts = {};
+  for (let i = 0; i < n; i++) {
+    if (id !== state.runId) return;
+    const st = [1, 1, 0]; renderRunRow(i, st);
+    await sleep(380); st[0] = 2; renderRunRow(i, st);
+    await sleep(220); st[1] = 2; st[2] = 1; renderRunRow(i, st);
+    const c = cases[i];
+    verdicts[c.id] = { customer: await pending[i].customer, fin: await pending[i].fin };
+    await sleep(260); st[2] = 2; renderRunRow(i, st);
+    setProgress((i + 1) / n);
+  }
+  await sleep(450);
+  if (id !== state.runId) return;
+  const all = Object.values(verdicts).flatMap((v) => [v.customer, v.fin]);
+  state.source = all.every((v) => v.live) ? 'live' : all.some((v) => v.live) ? 'mixed' : 'prewritten';
+  state.verdicts = verdicts; state.ran = cases; state.open = 0;
+  renderResults(); go(3);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const s = BF.summarise(state.ran, state.verdicts);
+    $('#youMeter').style.width = s.customerRate + '%'; $('#finMeter').style.width = s.finRate + '%';
+  }));
+}
+
+/* 4. Results */
+function renderResults() {
+  const s = BF.summarise(state.ran, state.verdicts);
+  window.summary = s;
+  $('#headline').textContent = `Your agent passed ${s.customer} of ${s.total}. Fin passed ${s.fin}.`;
+  const gap = s.fin - s.customer;
+  $('#headSub').textContent = gap > 0 ? `Fin passed ${gap} more ${gap === 1 ? 'question' : 'questions'} on the same test set.` : gap < 0 ? `Your agent passed ${-gap} more ${gap === -1 ? 'question' : 'questions'} than Fin.` : 'Your agent and Fin passed the same number of questions.';
+  $('#youPct').textContent = s.customerRate + '%'; $('#finPct').textContent = s.finRate + '%';
+  $('#youMeter').style.width = '0'; $('#finMeter').style.width = '0';
+  $('#caseCount').textContent = state.ran.length + ' shown';
+  $('#caseList').innerHTML = state.ran.map((c, i) => { const v = state.verdicts[c.id];
+    return `<button class="case" data-i="${i}"><div class="q">${esc(c.question)}</div><div class="vs"><span class="v"><span class="dot you"></span>${pill(v.customer.verdict)}</span><span class="v"><span class="dot fin"></span>${pill(v.fin.verdict)}</span></div></button>`; }).join('');
+  document.querySelectorAll('.case').forEach((b) => b.onclick = () => openCase(+b.dataset.i));
+  const r = BF.REST_OF_SET;
+  $('#restLine').innerHTML = `Plus ${r.questions} more questions in the test set: your agent ${r.customerPassed} Pass, Fin ${r.finPassed} Pass. Sample results, not shown one by one.`;
+  const src = { live: 'Each answer was scored by an AI judge (Claude).', mixed: "Scored by an AI judge (Claude). A few scores were prepared in advance because the judge didn't reply.", prewritten: 'Demo mode: these scores were prepared in advance.' }[state.source];
+  $('#note').innerHTML = `<span>${esc(src)}</span><span>Sample data: Ledgerly, its policies and both agents' answers are made up for this demo.</span>`;
+  openCase(state.open);
+}
+function openCase(i) {
+  state.open = i;
+  const c = state.ran[i], v = state.verdicts[c.id];
+  document.querySelectorAll('.case').forEach((b) => b.classList.toggle('open', +b.dataset.i === i));
+  $('#detail').innerHTML = `<div class="swap">
+    <div class="label">Customer's question</div>
+    <div class="qbubble">${esc(c.question)}</div>
+    <div class="policy"><b>What your policy says:</b> ${esc(BF.policyText(c))}</div>
+    <div class="ans-head"><span class="who"><span class="dot you"></span>Your agent's answer</span>${pill(v.customer.verdict)}</div>
+    <div class="answer">${esc(c.customer.answer)}</div>
+    <div class="reason"><span class="label">Why</span><span>${esc(v.customer.reason)}</span></div></div>`;
+  $('#finPanel').innerHTML = `<div class="swap">
+    <div class="ans-head"><span class="who"><span class="dot fin"></span>Fin's answer</span>${pill(v.fin.verdict)}</div>
+    <div class="answer">${esc(c.fin.answer)}</div>
+    <div class="reason"><span class="label">Why</span><span>${esc(v.fin.reason)}</span></div></div>`;
+}
+$('#runAgain').onclick = run;
+
+go(0);
+document.body.dataset.ready = '1';
+</script>
+</body>
+</html>
