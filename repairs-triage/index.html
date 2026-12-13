@@ -22,62 +22,63 @@ body { background:#F4F5F7; }
 .side { display:flex; flex-direction:column; gap:16px; }
 .side .card { padding:18px; display:flex; flex-direction:column; gap:10px; box-shadow:none; }
 .side h3 { font-size:14px; color:var(--ink); }
-.side dl { margin:0; display:grid; grid-template-columns: 78px minmax(0,1fr); gap:5px 10px; font-size:13.5px; }
+.side dl { margin:0; display:grid; grid-template-columns: 78px minmax(0,1fr); gap:5px 10px; font-size:14px; }
 .side dt { color:var(--muted); } .side dd { margin:0; }
 .emerg { border-color:#FECDCA !important; background:#FFFBFA !important; }
-.emerg b.n { font-size:20px; color:var(--red); }
+.emerg b.n { font-size:22px; color:var(--red); }
 .who { display:flex; gap:12px; align-items:center; }
 .avatar { width:44px; height:44px; border-radius:50%; background:#DCE6F2; color:#1E3A5F; font-weight:700; display:grid; place-items:center; flex:none; }
 .vuln { display:flex; flex-wrap:wrap; gap:4px; }
-.hist { display:flex; flex-direction:column; gap:6px; font-size:13px; }
+.hist { display:flex; flex-direction:column; gap:6px; font-size:14px; }
 .hist div { padding:8px 10px; border-radius:8px; background:var(--bg); }
 /* Conversation */
 .chat { display:flex; flex-direction:column; height:640px; overflow:hidden; position:relative; }
 .chathead { flex:none; display:flex; align-items:center; gap:10px; padding:14px 20px; border-bottom:1px solid var(--line); }
-.chathead b { font-size:15px; }
+.chathead b { font-size:16px; }
 .live { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:var(--red); }
 .live::before { content:''; width:8px; height:8px; border-radius:50%; background:var(--red); animation: blink 1.4s infinite; }
 @keyframes blink { 50% { opacity:.3; } }
 .convo { flex:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:12px; scroll-behavior:smooth; }
-.msg { max-width:72%; padding:11px 14px; border-radius:16px; font-size:15px; line-height:1.5; }
+.msg { max-width:72%; padding:11px 14px; border-radius:16px; font-size:16px; line-height:1.5; }
 .new { animation: rise .3s ease-out; }
 @keyframes rise { from { opacity:0; transform: translateY(6px); } to { opacity:1; transform:none; } }
 .msg.me { align-self:flex-end; background:#1E3A5F; color:#fff; border-bottom-right-radius:4px; }
 .msg.me.agent { background:var(--ink2); }
 .msg.ai { align-self:flex-start; background:var(--bg); border:1px solid var(--line); border-bottom-left-radius:4px; }
-.msg .by { display:flex; align-items:center; gap:5px; font-size:11.5px; font-weight:600; color:var(--accent-ink); margin-bottom:3px; }
+.msg .by { display:flex; align-items:center; gap:5px; font-size:12px; font-weight:600; color:var(--accent-ink); margin-bottom:3px; }
 .msg .by svg { width:12px; height:12px; }
 .msg.me .by { color:#BFD2EA; }
-.msg .path { font-size:13px; color:var(--muted); }
+.msg .path { font-size:14px; color:var(--muted); }
 .msg .photo { margin-top:8px; width:200px; border-radius:12px; overflow:hidden; display:block; }
 .msg .photo svg, .msg .photo img { display:block; width:100%; height:auto; }
-.note { align-self:center; font-size:13px; color:var(--muted); background:var(--surface); border:1px solid var(--line); border-radius:999px; padding:4px 14px; text-align:center; }
-.dots { display:inline-flex; gap:4px; } .dots i { width:7px; height:7px; border-radius:50%; background:var(--muted); animation: bob 1s infinite; } .dots i:nth-child(2) { animation-delay:.15s; } .dots i:nth-child(3) { animation-delay:.3s; }
-@keyframes bob { 50% { transform: translateY(-3px); opacity:.5; } }
+.note { align-self:center; font-size:14px; color:var(--muted); background:var(--surface); border:1px solid var(--line); border-radius:999px; padding:4px 14px; text-align:center; }
+.spin { width:18px; height:18px; border-radius:50%; border:2px solid var(--accent-tint); border-top-color:var(--accent); animation: spin .8s linear infinite; flex:none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration:2.4s; } }
 .composer { flex:none; border-top:1px solid var(--line); padding:16px 20px 20px; display:flex; flex-direction:column; gap:12px; background:var(--surface); }
-.composer label.l { font-size:13px; font-weight:600; color:var(--ink2); }
+.composer label.l { font-size:14px; font-weight:600; color:var(--ink2); }
 .composer textarea { width:100%; min-height:96px; font-size:16px; border-radius:12px; padding:12px 14px; }
 .composer .row { display:flex; gap:10px; align-items:center; }
 .attach { display:inline-flex; align-items:center; gap:6px; min-height:42px; padding:0 14px; border-radius:10px; border:1px dashed var(--line2); background:var(--surface); color:var(--ink2); font-weight:500; font-size:14px; cursor:pointer; }
 .attach svg { width:16px; height:16px; }
-.thumb { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); }
+.thumb { display:flex; align-items:center; gap:8px; font-size:14px; color:var(--muted); }
 .thumb .t { width:44px; height:44px; border-radius:8px; overflow:hidden; flex:none; } .thumb .t svg, .thumb .t img { width:100%; height:100%; object-fit:cover; display:block; }
-.qcard .q { font-weight:600; font-size:17px; }
+.qcard .q { font-weight:600; font-size:18px; }
 .opts { display:flex; flex-wrap:wrap; gap:8px; }
-.opt { min-height:44px; padding:0 18px; border-radius:999px; border:1px solid var(--line2); background:var(--surface); font-weight:500; font-size:15px; transition: background .15s, border-color .15s, transform .1s; }
+.opt { min-height:44px; padding:0 18px; border-radius:999px; border:1px solid var(--line2); background:var(--surface); font-weight:500; font-size:16px; transition: background .15s, border-color .15s, transform .1s; }
 .opt:hover { border-color:var(--accent); }
 .opt.dk { color:var(--muted); border-style:dashed; }
 .pressed { background:var(--accent) !important; color:#fff !important; border-color:var(--accent) !important; transform: scale(.97); }
 .free { display:flex; gap:8px; } .free input { flex:1; font-size:16px; border-radius:10px; min-height:44px; }
 .sumcard { border:1px solid var(--line); border-radius:12px; overflow:hidden; }
 .sumcard .h { padding:12px 14px; background:var(--bg); display:flex; flex-direction:column; gap:2px; }
-.sumcard .h b { font-size:17px; }
+.sumcard .h b { font-size:18px; }
 .sumcard dl { margin:0; padding:12px 14px; display:grid; grid-template-columns: minmax(0,1fr) auto; gap:6px 14px; font-size:14px; }
 .sumcard dt { color:var(--muted); } .sumcard dd { margin:0; font-weight:600; text-align:right; }
 .confirmrow { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
-.change { display:flex; gap:8px; align-items:center; font-size:13px; color:var(--muted); flex:1; } .change select { min-height:40px; font-size:14px; max-width:260px; }
+.change { display:flex; gap:8px; align-items:center; font-size:14px; color:var(--muted); flex:1; } .change select { min-height:40px; font-size:14px; max-width:260px; }
 .safety { border:1px solid #FECDCA; background:var(--red-tint); border-radius:12px; padding:14px 16px; display:flex; flex-direction:column; gap:6px; color:#7A271A; }
-.safety b { color:var(--red); font-size:17px; display:flex; gap:8px; align-items:center; } .safety b svg { width:20px; height:20px; }
+.safety b { color:var(--red); font-size:18px; display:flex; gap:8px; align-items:center; } .safety b svg { width:20px; height:20px; }
 .safety ol { margin:0; padding-left:20px; font-size:14px; }
 .safety .phone-no { font-size:24px; font-weight:700; color:var(--red); }
 .done { display:flex; flex-direction:column; gap:10px; }
@@ -86,18 +87,20 @@ body { background:#F4F5F7; }
 .modal.new { animation: fade .25s; } .modal.new .sheet { animation: up .3s ease-out; }
 @keyframes fade { from { opacity:0; } } @keyframes up { from { transform: translateY(16px); opacity:.6; } }
 .sheet { background:var(--surface); width:min(560px, 100%); border-radius:16px; padding:26px; display:flex; flex-direction:column; gap:14px; box-shadow: 0 24px 60px rgba(11,18,32,.3); }
-.sheet h2 { font-size:20px; }
-.sheet ol { margin:0; padding-left:20px; display:flex; flex-direction:column; gap:8px; font-size:15px; }
+.sheet h2 { font-size:22px; }
+.sheet ol { margin:0; padding-left:20px; display:flex; flex-direction:column; gap:8px; font-size:16px; }
 .sheet .btns { display:flex; gap:10px; } .sheet .btns .btn { flex:1; min-height:46px; }
 .auto .composer, .auto .opt, .auto .btn, .auto .free, .auto select { pointer-events:none; }
 /* Sample scenarios: subtle, in the page's own grey */
 .scenwrap { padding-top:20px; }
-.scenbar { display:flex; flex-direction:column; gap:6px; }
-.scenbar label { font-size:13px; font-weight:600; color:var(--muted); }
-.scenrow { display:flex; gap:8px; }
-.scenrow select { flex:1; min-height:42px; font-size:14px; color:var(--ink2); background:var(--surface); border:1px solid var(--line2); border-radius:10px; padding:0 12px; }
-.scenrow .btn { min-width:96px; }
-.scenbar .edited { font-size:12.5px; color:var(--amber); }
+.scenbar { display:flex; flex-direction:column; gap:8px; background:var(--accent-tint); border:1px solid #BDEBDA; border-radius:14px; padding:16px 18px; }
+.scenbar label { display:flex; align-items:center; gap:8px; font-size:14px; font-weight:600; color:var(--accent-ink); }
+.scenbar label svg { width:18px; height:18px; }
+.scenrow { display:flex; gap:8px; align-items:center; }
+.scenrow select { flex:1; min-width:0; min-height:44px; font-size:16px; color:var(--ink); background:var(--surface); border:1px solid #9FDCC6; border-radius:10px; padding:0 12px; }
+.scenrow .btn { min-width:104px; min-height:44px; }
+.playing { display:flex; align-items:center; gap:8px; font-size:14px; color:var(--accent-ink); font-weight:600; }
+.scenbar .edited { font-size:12px; color:var(--amber); }
 .linkbtn { border:0; background:none; padding:0; color:inherit; text-decoration:underline; font-size:inherit; }
 /* Agent tabs and calls */
 .subtabs { display:flex; gap:2px; border-bottom:1px solid var(--line); }
@@ -108,8 +111,8 @@ body { background:#F4F5F7; }
 .calls th { text-align:left; font-size:12px; font-weight:600; color:var(--muted); padding:10px 14px; border-bottom:1px solid var(--line); background:var(--bg); white-space:nowrap; }
 .calls td { padding:12px 14px; border-bottom:1px solid var(--line); vertical-align:top; }
 .calls tr.callrow { cursor:pointer; } .calls tr.callrow:hover td, .calls tr.callrow:focus td { background:var(--accent-tint); outline:none; }
-.calls .justnow { font-size:11px; font-weight:600; color:var(--accent-ink); background:var(--accent-tint); border-radius:999px; padding:1px 8px; margin-left:6px; }
-.calls .sub { font-size:12.5px; color:var(--muted); }
+.calls .justnow { font-size:12px; font-weight:600; color:var(--accent-ink); background:var(--accent-tint); border-radius:999px; padding:1px 8px; margin-left:6px; }
+.calls .sub { font-size:12px; color:var(--muted); }
 .back { align-self:flex-start; border:0; background:none; padding:0; color:var(--accent-ink); font-weight:600; font-size:14px; }
 .cols.calld { grid-template-columns: minmax(0,1fr) minmax(0,1.35fr); }
 .calld .card.pad { padding:18px 20px; display:flex; flex-direction:column; gap:10px; box-shadow:none; }
@@ -129,14 +132,14 @@ body { background:#F4F5F7; }
 .escal > b { display:flex; gap:6px; align-items:center; } .escal > b svg { width:16px; height:16px; }
 .escal ul { margin:0; padding-left:18px; font-size:14px; }
 .wogrid { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
-.wogrid > div { padding:16px 24px; border-bottom:1px solid var(--line); display:flex; flex-direction:column; gap:4px; font-size:14.5px; }
+.wogrid > div { padding:16px 24px; border-bottom:1px solid var(--line); display:flex; flex-direction:column; gap:4px; font-size:14px; }
 .wogrid > div:nth-child(odd) { border-right:1px solid var(--line); }
 .wogrid .wide { grid-column: 1 / -1; border-right:0 !important; }
 .wogrid label { font-size:12px; font-weight:600; color:var(--muted); }
 .prov { font-size:12px; color:var(--muted); white-space:nowrap; }
 .details { display:flex; flex-direction:column; gap:5px; }
 .details div { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; }
-.empty { padding:48px 24px; text-align:center; color:var(--muted); font-size:15px; }
+.empty { padding:48px 24px; text-align:center; color:var(--muted); font-size:16px; }
 @media (max-width: 960px) {
   .cols.res, .cols.agt, .cols.calld { grid-template-columns: minmax(0,1fr); }
   .calls .hide-s { display:none; }
@@ -155,8 +158,9 @@ body { background:#F4F5F7; }
 <body>
 <header class="appbar" id="appbar"></header>
 <div class="wrap scenwrap"><div class="scenbar">
-  <label for="scenario">Play a sample scenario</label>
-  <div class="scenrow"><select id="scenario"></select><button class="btn ghost" id="playBtn">Play</button><button class="btn ghost" id="stopBtn" hidden>Stop</button></div>
+  <label for="scenario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M10 8l6 4-6 4z" fill="currentColor"/></svg>Play a sample scenario</label>
+  <div class="scenrow"><select id="scenario"></select><button class="btn" id="playBtn">Play</button><button class="btn ghost" id="stopBtn" hidden>Stop</button></div>
+  <span class="playing" id="playing" hidden><span class="spin" aria-hidden="true"></span><span id="playingText">Playing</span></span>
   <span class="edited" id="edited" hidden>The client setup has been edited. <button class="linkbtn" id="resetAll">Restore the original setup</button></span>
 </div></div>
 <main class="wrap page" id="page"></main>
@@ -177,14 +181,14 @@ const S = window.S = { view: 'resident', agentTab: 'new', callId: null, sc: null
 
 // Every pause in a played scenario goes through wait(), so Stop or a new choice cancels it.
 function wait(ms) { const tok = S.token; return new Promise((res, rej) => { setTimeout(() => tok !== S.token ? rej(CANCEL) : res(), ms * S.speed); }); }
-async function press(sel) { const el = document.querySelector(sel); if (el) { el.classList.add('pressed'); el.scrollIntoView({ block: 'nearest' }); } await wait(800); }
-async function typeInto(el, text) { if (!S.speed) { el.value = text; return; } for (let i = 1; i <= text.length; i++) { el.value = text.slice(0, i); await wait(45); } }
+async function press(sel) { const el = document.querySelector(sel); if (el) { el.classList.add('pressed'); el.scrollIntoView({ block: 'nearest' }); } await wait(450); }
+async function typeInto(el, text) { if (!S.speed) { el.value = text; return; } for (let i = 1; i <= text.length; i++) { el.value = text.slice(0, i); await wait(20); } }
 
 // ---------- Sample scenarios ----------
 function scenarioOptions() {
   $('#scenario').innerHTML = '<option value="">Choose a scenario</option>' + SCENARIOS.map(sc => `<option value="${sc.id}">${esc(sc.title)}</option>`).join('');
 }
-function playState() { $('#playBtn').hidden = S.playing; $('#stopBtn').hidden = !S.playing; $('#scenario').disabled = S.playing; }
+function playState() { $('#playBtn').hidden = S.playing; $('#stopBtn').hidden = !S.playing; $('#scenario').disabled = S.playing; $('#playing').hidden = !S.playing; if (S.playing && S.sc) $('#playingText').textContent = 'Playing: ' + S.sc.title; }
 
 // ---------- Conversation ----------
 function photoHtml(p) { return p ? (p.svg || `<img src="${esc(p.url)}" alt="${esc(p.name)}">`) : ''; }
@@ -202,7 +206,7 @@ function activeHtml() {
     <textarea id="desc" placeholder="${agent ? 'Type as the resident talks' : 'For example: my kitchen tap is dripping and the handle is stiff'}">${esc(S.desc)}</textarea>
     <div class="row">${S.photo ? `<span class="thumb"><span class="t">${photoHtml(S.photo)}</span>${esc(S.photo.name)}</span>` : `<label class="attach" for="photoFile">${I('camera')}Add a photo</label><input type="file" id="photoFile" accept="image/*" hidden>`}
       <span style="flex:1"></span><button class="btn" id="go">Continue</button></div></div>`;
-  if (a.t === 'thinking') return `<div class="composer"><span class="muted" style="display:flex;gap:10px;align-items:center"><span class="dots"><i></i><i></i><i></i></span>One moment</span></div>`;
+  if (a.t === 'thinking') return `<div class="composer"><span class="muted" style="display:flex;gap:10px;align-items:center"><span class="spin" aria-hidden="true"></span>One moment</span></div>`;
   if (a.t === 'ask') {
     const q = a.act.q, hint = a.act.kind === 'detail' && q.why ? `<div class="muted">${esc(q.why)}</div>` : '';
     const opts = q.free ? `<div class="free"><input type="text" id="freeText" placeholder="Type your answer" aria-label="Your answer"><button class="btn" id="sendFree">Send</button></div><div class="opts"><button class="opt dk" data-v="Don't know">Don't know</button></div>`
@@ -404,21 +408,21 @@ function hooks(auto) {
   const ask = () => new Promise(res => { S.pending = res; });
   let prev = null;
   return {
-    thinking: async () => { S.active = { t: 'thinking' }; render(); await wait(auto ? 2000 : 400); },
-    turn: async (job, act) => { afterTurn(job, act, prev); prev = job.reading; render(); await wait(auto ? 2400 : 0); },
-    safety: async () => { S.active = { t: 'safety' }; render(); if (!auto) return ask(); await wait(3000); await press('#safeBtn'); },
+    thinking: async () => { S.active = { t: 'thinking' }; render(); await wait(auto ? 1100 : 400); },
+    turn: async (job, act) => { afterTurn(job, act, prev); prev = job.reading; render(); await wait(auto ? 1300 : 0); },
+    safety: async () => { S.active = { t: 'safety' }; render(); if (!auto) return ask(); await wait(1600); await press('#safeBtn'); },
     answer: async (job, act) => {
       S.active = { t: 'ask', act }; render();
       let v; if (!auto) v = await ask(); else {
-        v = sh.answer(job, act); await wait(2600);
-        if (act.q.free && !/^don'?t know/i.test(v)) { await typeInto($('#freeText'), v); await wait(600); await press('#sendFree'); }
+        v = sh.answer(job, act); await wait(1400);
+        if (act.q.free && !/^don'?t know/i.test(v)) { await typeInto($('#freeText'), v); await wait(300); await press('#sendFree'); }
         else await press(`.opt[data-v="${CSS.escape(v)}"]`);
       }
       S.log.push({ t: 'ai', html: esc(act.q.text) }, { t: 'me', text: v }); return v;
     },
-    confirm: async () => { S.active = { t: 'confirm' }; render(); if (!auto) return ask(); await wait(3000); await press('#confirmBtn');
+    confirm: async () => { S.active = { t: 'confirm' }; render(); if (!auto) return ask(); await wait(1600); await press('#confirmBtn');
       S.log.push({ t: 'me', text: S.view === 'agent' ? 'Resident confirmed' : "Yes, that's right" }); return null; },
-    diy: async (job, act) => { S.active = { t: 'diy', diy: act.diy }; render(); if (!auto) return ask(); await wait(3000); const f = sh.diy(); await press(f ? '#diyFixed' : '#diyNot');
+    diy: async (job, act) => { S.active = { t: 'diy', diy: act.diy }; render(); if (!auto) return ask(); await wait(1600); const f = sh.diy(); await press(f ? '#diyFixed' : '#diyNot');
       S.log.push({ t: 'me', text: f ? 'That fixed it' : 'I still need a repair' }); return f; }
   };
 }
@@ -443,10 +447,10 @@ function reset(view) { S.token++; S.job = null; S.lastCall = null; S.log = []; S
 async function play(sc, vi) {
   reset(); S.agentTab = 'new'; S.callId = null; S.sc = sc; S.vi = vi; S.playing = true; render(); window.scrollTo({ top: 0 });
   try {
-    await wait(1500);
+    await wait(600);
     await typeInto($('#desc'), sc.text); S.desc = sc.text;
-    if (sc.photo) { await wait(1500); S.photo = PHOTOS[sc.photo]; render(); await wait(1800); }
-    await wait(1500); await press('#go');
+    if (sc.photo) { await wait(700); S.photo = PHOTOS[sc.photo]; render(); await wait(1000); }
+    await wait(700); await press('#go');
     await begin(true);
   } catch (e) { if (e !== CANCEL) console.error(e); }
 }

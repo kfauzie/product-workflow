@@ -68,7 +68,7 @@ let fails = 0; const t = (label, ok, info) => { console.log((ok ? 'PASS ' : 'FAI
   // ---------- 2. The sample scenario dropdown ----------
   { const p = await open('index.html');
     const s = await p.evaluate(() => ({ label: document.querySelector('label[for="scenario"]').innerText, opts: [...document.querySelectorAll('#scenario option')].map(o => o.text),
-      wide: document.querySelector('#scenario').getBoundingClientRect().width / document.querySelector('#page').getBoundingClientRect().width,
+      wide: document.querySelector('.scenbar').getBoundingClientRect().width / document.querySelector('#page').getBoundingClientRect().width,
       font: getComputedStyle(document.querySelector('#scenario')).fontFamily === getComputedStyle(document.body).fontFamily, play: !!document.querySelector('#playBtn') }));
     t('dropdown labelled "Play a sample scenario", with a Play button', s.label === 'Play a sample scenario' && s.play);
     t('dropdown lists all 12 scenarios by short, plain names', s.opts.length === 13 && s.opts.slice(1).every(o => o.length <= 40 && !/^\d/.test(o)), s.opts.join(' | '));
@@ -118,34 +118,37 @@ let fails = 0; const t = (label, ok, info) => { console.log((ok ? 'PASS ' : 'FAI
     const head = await p.$$eval('.calls th', th => th.map(x => x.innerText));
     t('Calls: resident, address, repair category, priority, status and time', JSON.stringify(head) === JSON.stringify(['Resident', 'Address', 'Repair category', 'Priority', 'Status', 'Time']), head.join(','));
     await shot(p, 'calls');
+    let fromCall = 0;
     for (let i = 0; i < n; i++) {
       await p.click(`tr[data-call]:nth-child(${i + 1})`);
       const d = await p.textContent('#page'), raised = !/No work order raised/.test(d);
       const parts = ['AI summary', 'Follow-up questions', 'Hazards'].concat(raised ? ['Work order WO-5799', 'Repair category', 'Priority and due date', 'attend by', 'SOR code', 'Operative trade', 'Access', 'Parts and tools'] : ['self-help steps']);
       const missing = parts.filter(x => !d.includes(x));
       t(`call ${i + 1}: summary, answers, hazards and the work order`, !missing.length, missing.join(', '));
+      t(`call ${i + 1}: no "Agent asked" label`, !/Agent asked/.test(d)); if (/From the call/.test(d)) fromCall++;
       await noInternals(p, `call ${i + 1}`);
       if (i === 0) await shot(p, 'call-detail');
       await p.click('#backCalls');
     }
+    t('answers given on a call are marked From the call', fromCall >= 8, fromCall);
     await p.click('#newCall'); t('Calls: New call starts the new repair flow', await p.isVisible('#desc') && await p.evaluate(() => S.agentTab === 'new'));
     await words(p, 'calls'); t('no errors: calls', !p.errs.length, p.errs.join(' | ')); await p.close(); }
 
   // ---------- 5. Stop, and pacing at normal speed ----------
   { const p = await open('index.html');
-    await p.selectOption('#scenario', 's1'); await p.click('#playBtn'); await p.waitForTimeout(2500);
-    t('Stop shows while a scenario plays', await p.isVisible('#stopBtn') && !(await p.isVisible('#playBtn')));
+    await p.selectOption('#scenario', 's1'); await p.click('#playBtn'); await p.waitForTimeout(1200);
+    t('Stop and a loading spinner show while a scenario plays', await p.isVisible('#stopBtn') && !(await p.isVisible('#playBtn')) && await p.isVisible('#playing .spin') && /Playing: Dripping kitchen tap/.test(await p.textContent('#playing')));
     await p.click('#stopBtn'); const k = await p.evaluate(() => S.log.length); await p.waitForTimeout(3000);
     t('Stop ends the scenario and clears the report', await p.evaluate(k => !S.playing && S.log.length === k && S.log.length === 0 && document.querySelector('#desc').value === '', k) && await p.isVisible('#playBtn'));
     await p.selectOption('#scenario', 's12'); await p.click('#playBtn');
     await p.waitForFunction(() => document.querySelector('#desc') && document.querySelector('#desc').value.length > 0, null, { timeout: 5000 });
     const t0 = Date.now(); await p.waitForTimeout(1000); const typed = await p.evaluate(() => document.querySelector('#desc').value.length);
-    t('typing is readable: about 20 characters a second', typed >= 12 && typed <= 30, typed + ' characters in 1 second');
+    t('typing is quick but readable: about 45 characters a second', typed >= 30 && typed <= 60, typed + ' characters in 1 second');
     const seen = []; let last = '';
     while (Date.now() - t0 < 40000 && !(await p.evaluate(() => document.body.dataset.done === '1'))) {
       const k2 = await p.evaluate(() => S.active.t + ':' + S.log.length); if (k2 !== last) { seen.push([Date.now(), k2]); last = k2; } await p.waitForTimeout(100); }
     const gaps = seen.slice(1).map((x, i) => x[0] - seen[i][0]);
-    t('each step stays on screen for 2 to 3 seconds or more', gaps.length >= 3 && Math.min(...gaps) >= 1900, gaps.join(', '));
+    t('each step stays on screen for about a second or two', gaps.length >= 3 && Math.min(...gaps) >= 800 && Math.max(...gaps) <= 2500, gaps.join(', '));
     t('played journey ends on the booked repair', /Your repair is booked/.test(await p.textContent('#page')));
     t('no errors: stop and pacing', !p.errs.length, p.errs.join(' | ')); await p.close(); }
 

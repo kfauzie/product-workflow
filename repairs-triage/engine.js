@@ -109,7 +109,7 @@ var ENGINE = (function () {
   function detailLines(job) {
     var out = [], ex = job.reading.extracted || {};
     Object.keys(ex).forEach(function (f) { var q = questionByField(f, null, job.client, job.platform); if (q) out.push({ field: f, label: q.text, value: ex[f], from: job.reading.photo && f === 'make' ? 'Read from photo' : 'Read from description' }); });
-    job.history.forEach(function (h) { if (!h.unknown && h.field !== 'clarify') out.push({ field: h.field, label: h.text, value: h.value, from: job.portal === 'agent' ? 'Agent asked' : 'Resident answered' }); });
+    job.history.forEach(function (h) { if (!h.unknown && h.field !== 'clarify') out.push({ field: h.field, label: h.text, value: h.value, from: job.portal === 'agent' ? 'From the call' : 'Resident answered' }); });
     return out;
   }
 

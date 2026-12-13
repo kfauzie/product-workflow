@@ -8,7 +8,7 @@ Every view shares one header: Smart Triage on the left and the role switcher on 
 
 ## Pages
 - `index.html`: the resident view and the call-centre agent view.
-  - "Play a sample scenario" at the top runs one of the 12 scenarios from start to finish, with a pause of 2 to 3 seconds between steps. Stop ends it. You can also type your own report.
+  - "Play a sample scenario" at the top runs one of the 12 scenarios from start to finish, with a short pause (about 1 to 2 seconds) between steps and a spinner while it plays. Stop ends it. You can also type your own report.
   - The agent view opens on a new repair call. Its Calls tab has a New call button and the recent calls: the 12 scenarios as past calls, with every scenario played in this browser session on top. Each call opens to an AI summary, the follow-up questions and answers, any hazards and the work order.
 - `admin.html`: Client admin, in tabs: Repair categories (with DIY modals), AI model, Follow-up questions, Priority rules and Review rules (which rules are on).
 - `superadmin.html`: Super admin. The model prompt (editable, with a preview), the review limits (confidence cut-off, 80%, and how many times a missing detail is asked, 2), the response format, the model connection and the platform default questions.
