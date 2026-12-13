@@ -33,9 +33,10 @@ var MODEL = (function () {
         dis = { field: d.field, text: d.text, why: d.why, options: Object.keys(d.options), between: [cat.id, alts[0].id] };
     });
     var hazards = (r.hazards || []).slice();
-    questionsFor(cat.id, c, p).forEach(function (q) { if (q.hazard && known[q.field] === q.hazard.equals) hazards.push({ text: q.hazard.text, safety: false }); });
+    questionsFor(cat.id, c, p).forEach(function (q) { if (q.hazard && q.hazard.equals && known[q.field] === q.hazard.equals) hazards.push({ text: q.hazard.text || q.text.replace(/\?$/, ''), safety: false }); });
     var missing = requiredFields(cat.id, c, p).filter(function (f) { return !(f in known); });
-    if (r.category.confidence < p.limits.confidence && !dis && !cat.safety) missing.unshift('clarify');
+    // Unclear, or no repair category fits: ask the resident to say more before passing it on (the engine stops at the ask limit).
+    if ((r.category.confidence < p.limits.confidence || cat.other) && !dis && !cat.safety) missing.unshift('clarify');
     return { category: { id: cat.id, confidence: r.category.confidence }, alternatives: alts, disambiguation: dis, hazards: hazards,
       safety: hazards.some(function (h) { return h.safety; }), extracted: r.extracted || {}, photo: r.photo || null, missing: missing };
   }
@@ -78,7 +79,9 @@ var MODEL = (function () {
       if (/\b(son|daughter|baby|child|kids?|toddler|asthma|copd|pregnan\w*)\b/.test(t)) ex.health = 'Yes';
       if (/top.floor/.test(t)) ex.flat_above = 'No'; else if (/upstairs|flat above|neighbou?r above/.test(t)) ex.flat_above = 'Yes';
       if (/bulg\w*|near (the |a )?light/.test(t)) ex.bulging = 'Yes';
-      ['Bristan', 'Grohe', 'Franke'].forEach(function (m) { if (t.indexOf(m.toLowerCase()) > -1) ex.make = m; });
+      if (/communal|stair\w*|corridor|\blifts?\b|entrance|bin store|car park|\bblock\b|intercom/.test(t)) ex.location = 'Communal area';
+      else if (/\b(my|our)\b/.test(t) || ex.room) ex.location = 'Inside my home';
+      if (/no (heating (or|and) )?hot water/.test(t)) ex.hot_water = 'No';
       // A disambiguation answer settles its pair.
       req.platform.disambiguation.forEach(function (d) { var a = req.answers && req.answers[d.field] || ex[d.field];
         if (a && d.options[a] && scored[0] && d.pair.indexOf(scored[0].id) > -1) scored = [{ id: d.options[a], s: 8 }]; });

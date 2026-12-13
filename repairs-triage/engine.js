@@ -27,7 +27,7 @@ var ENGINE = (function () {
   function lowConfidence(job) { return job.reading.category.confidence < job.platform.limits.confidence || job.gaps.indexOf('clarify') > -1 || job.gaps.some(isDisambiguation(job)); }
   function isDisambiguation(job) { return function (f) { return job.platform.disambiguation.some(function (d) { return d.field === f; }); }; }
 
-  // What happens next, decided by code from the model's response and the client's escalation settings.
+  // What happens next, decided by code from the model's response and the platform's review limits.
   function next(job) {
     var r = job.reading, max = job.platform.limits.maxAsks;
     if (r.safety) return job.safetyAck ? { type: 'confirm' } : { type: 'safety' };
@@ -66,23 +66,30 @@ var ENGINE = (function () {
     return { type: 'resolved' };
   }
 
-  // The client's existing rules, in code. The highest priority that applies wins.
+  // The client's three priority rules, in code. The highest priority that applies wins.
+  //   Category default: the repair category's own priority (off: every job starts as the lowest level).
+  //   Hazard: an answer marked as a hazard on its question, or a hazard the model reports (such as gas), raises to the set level.
+  //   Vulnerable resident: a vulnerability on the resident record raises the priority by the set number of levels.
   function priorityFor(job) {
-    var c = cat(job), P = job.client.priorities, known = Object.assign({}, job.reading.extracted, job.answers);
-    var prio = c.priority, rule = { id: 'P1', text: 'Default priority for ' + c.name }, fired = [];
-    job.client.rules.forEach(function (r) {
-      if (r.kind === 'default' || !r.enabled || (r.categories && r.categories.indexOf(c.id) < 0)) return;
-      var hit = r.field ? known[r.field] === r.equals : r.record === 'vulnerable' ? !!(job.record && job.record.vulnerabilities.length) : false;
-      if (!hit) return;
-      fired.push(r);
-      if (P[r.priority].rank > P[prio].rank) { prio = r.priority; rule = r; }
-    });
+    var c = cat(job), P = job.client.priorities, R = job.client.priorityRules;
+    var levels = Object.keys(P).sort(function (a, b) { return P[a].rank - P[b].rank; });
+    var rank = function (x) { return P[x].rank; };
+    var prio = R.categoryDefault.on ? c.priority : levels[0];
+    var rule = { id: 'default', kind: 'default', text: R.categoryDefault.on ? 'Default priority for ' + c.name : 'Lowest priority' }, fired = [];
+    var hz = job.reading.hazards || [];
+    if (R.hazard.on && hz.length && rank(R.hazard.priority) > rank(prio)) {
+      prio = R.hazard.priority; rule = { id: 'hazard', text: 'Hazard: ' + hz.map(function (h) { return h.text; }).join('; ') }; fired.push(rule);
+    }
+    if (R.vulnerable.on && job.record && job.record.vulnerabilities.length) {
+      var to = levels[Math.min(levels.length - 1, levels.indexOf(prio) + (+R.vulnerable.levels || 1))];
+      if (rank(to) > rank(prio)) { prio = to; rule = { id: 'vulnerable', text: 'Vulnerable resident', record: true, flag: 'Vulnerable resident' }; fired.push(rule); }
+    }
     return { priority: prio, rule: rule, fired: fired };
   }
 
   function raise(job) {
     var c = cat(job), r = job.reading, esc = {}, flags = [], reasons = [];
-    job.client.escalation.rules.forEach(function (e) { esc[e.id] = e; });
+    job.platform.review.rules.forEach(function (e) { esc[e.id] = e; });
     function flag(id, why) { if (esc[id] && esc[id].enabled) { flags.push(esc[id].flag); reasons.push({ flag: esc[id].flag, why: why, action: esc[id].action }); } }
     var pr = priorityFor(job);
     var gaps = job.gaps.filter(function (f) { return f !== 'clarify' && !isDisambiguation(job)(f); });
@@ -108,7 +115,7 @@ var ENGINE = (function () {
   // What the operative learns: every detail, and where it came from.
   function detailLines(job) {
     var out = [], ex = job.reading.extracted || {};
-    Object.keys(ex).forEach(function (f) { var q = questionByField(f, null, job.client, job.platform); if (q) out.push({ field: f, label: q.text, value: ex[f], from: job.reading.photo && f === 'make' ? 'Read from photo' : 'Read from description' }); });
+    Object.keys(ex).forEach(function (f) { var q = questionByField(f, null, job.client, job.platform); if (q) out.push({ field: f, label: q.text, value: ex[f], from: 'Read from description' }); });
     job.history.forEach(function (h) { if (!h.unknown && h.field !== 'clarify') out.push({ field: h.field, label: h.text, value: h.value, from: job.portal === 'agent' ? 'From the call' : 'Resident answered' }); });
     return out;
   }

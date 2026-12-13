@@ -1,10 +1,10 @@
 // Smart Triage: the client's configuration and the platform defaults.
-// SYNTHETIC: an invented diagnostic tree, SOR codes and rules for the client. Plain data, so Client admin and Superadmin can edit and save it.
-var CONFIG_VERSION = 5;
+// SYNTHETIC: an invented diagnostic tree, SOR codes and rules for the client. Plain data, so Client admin and Super admin can edit and save it.
+var CONFIG_VERSION = 6;
 
 var DEFAULT_CLIENT = {
   name: 'Peabody',
-  // Existing setup, carried over unchanged: priorities and SLAs.
+  // Priority levels and their target times (SLAs), in hours.
   priorities: {
     Routine:   { rank: 0, hours: 672 },
     Urgent:    { rank: 1, hours: 168 },
@@ -22,68 +22,66 @@ var DEFAULT_CLIENT = {
   categories: [
     { id: 'tap_dripping', name: 'Tap dripping', path: ['Tap', 'Mixer tap', 'Tap dripping'], service: 'Tap installation', category: 'Plumbing', trade: 'Plumber',
       sor: { code: '631011', text: 'Rewasher or renew cartridge to mixer tap' }, priority: 'Routine',
-      diy: { on: true, title: 'Try this before we book an operative', steps: ['Turn the tap off firmly, without forcing the handle.', 'Find the small valve on the pipe under the sink and turn the slot a quarter turn to stop the water to the tap.', 'This stops the drip until the plumber visits. It does not fix the tap.'] } },
+      diy: { on: true, title: 'Try this before we book an operative', steps: ['Turn the tap off firmly, without forcing the handle.', 'Find the small valve on the pipe under the sink and turn the slot a quarter turn to stop the water to the tap.', 'If you cannot find it, turn off the water at the stopcock. This stops the drip until the plumber visits.'] } },
     { id: 'extractor_fan', name: 'Extractor fan not working', path: ['Bathroom', 'Extractor fan', 'Fan not working'], service: 'Ventilation', category: 'Electrical', trade: 'Electrician',
       sor: { code: '703417', text: 'Repair or renew bathroom extractor fan, up to 150 mm' }, priority: 'Routine',
       diy: { on: true, title: 'Try this before we book an operative', steps: ['Check the fan isolator switch, a small switch near the bathroom door frame, is on.', 'If the fan runs with the light, switch the light on and wait one minute.'] } },
     { id: 'roof_leak', name: 'Roof leak', path: ['Roof', 'Leak', 'Water coming through ceiling'], service: 'Roof repairs', category: 'Roofing', trade: 'Roofer',
-      sor: { code: '205113', text: 'Trace and repair roof leak, pitched roof, up to 2 m²' }, priority: 'Urgent' },
+      sor: { code: '205113', text: 'Trace and repair roof leak, pitched roof, up to 2 m²' }, priority: 'Urgent',
+      diy: { on: false, title: 'While you wait for the roofer', steps: ['Put a bucket or towels under the drip and move anything valuable away.', 'Keep away from any light fittings near the water.'] } },
     { id: 'leak_above', name: 'Leak from flat above', path: ['Walls and ceilings', 'Leak', 'Leak from flat above'], service: 'Leak investigation', category: 'Plumbing', trade: 'Plumber',
-      sor: { code: '631302', text: 'Trace leak from flat above and make safe' }, priority: 'Urgent' },
+      sor: { code: '631302', text: 'Trace leak from flat above and make safe' }, priority: 'Urgent',
+      diy: { on: false, title: 'Try this before we book an operative', steps: ['Knock on the door of the flat above: they may be able to turn their water off.', 'If water is coming in fast, turn off the water at your stopcock.'] } },
     { id: 'damp_mould', name: 'Damp and mould', path: ['Walls and ceilings', 'Damp or mould', 'Mould on walls or ceiling'], service: 'Damp and mould', category: 'Damp and mould', trade: 'Damp and mould team',
-      sor: { code: '490012', text: 'Damp and mould inspection by surveyor' }, priority: 'Urgent', compliance: "Awaab's Law" },
+      sor: { code: '490012', text: 'Damp and mould inspection by surveyor' }, priority: 'Urgent', compliance: "Awaab's Law",
+      diy: { on: false, title: 'While you wait for the damp and mould team', steps: ['Wipe small patches with a damp cloth, then dry the area.', 'Open a window for a while after cooking, showering or drying clothes.'] } },
     { id: 'no_heating', name: 'No heating or hot water', path: ['Heating', 'Boiler', 'No heating or hot water'], service: 'Boiler and heating', category: 'Gas', trade: 'Gas engineer',
-      sor: { code: '812044', text: 'Gas boiler breakdown: diagnose and repair' }, priority: 'Urgent' },
+      sor: { code: '812044', text: 'Gas boiler breakdown: diagnose and repair' }, priority: 'Urgent',
+      diy: { on: false, title: 'Try this before we book an engineer', steps: ['Check the boiler display for a fault code, then press the reset button once.', 'Check the pressure gauge on the boiler: it should be between 1 and 1.5.', 'Check the heating is switched on at the thermostat and the timer.'] } },
     { id: 'gas_smell', name: 'Smell of gas', path: ['Heating', 'Gas', 'Smell of gas'], service: 'Gas safety', category: 'Gas', trade: 'Gas engineer',
       sor: { code: '812007', text: 'Attend reported gas escape, make safe and test' }, priority: 'Emergency', safety: true },
     { id: 'toilet_running', name: 'Toilet keeps running', path: ['Toilet', 'Cistern', 'Keeps running after flush'], service: 'Toilet and cistern', category: 'Plumbing', trade: 'Plumber',
-      sor: { code: '631118', text: 'Renew fill valve or flush valve to cistern' }, priority: 'Routine' },
+      sor: { code: '631118', text: 'Renew fill valve or flush valve to cistern' }, priority: 'Routine',
+      diy: { on: false, title: 'Try this before we book an operative', steps: ['Lift the cistern lid and check the float is not stuck against the side.', 'Turn the small valve on the pipe into the cistern a quarter turn to stop the water.'] } },
     { id: 'power_trip', name: 'No power to some sockets or lights', path: ['Electrics', 'Power', 'Some sockets or lights off'], service: 'Electrical faults', category: 'Electrical', trade: 'Electrician',
       sor: { code: '703102', text: 'Trace and repair electrical fault, one circuit' }, priority: 'Urgent',
       diy: { on: true, title: 'Try this before we book an operative', steps: ['Find your fuse box, also called the consumer unit, usually near the front door.', 'Look for a switch pointing down. Unplug everything on that circuit, then push the switch back up.', 'If it stays up, plug things back in one at a time. If it trips again, stop and tell us.'] } },
     { id: 'other', name: 'Other', path: ['Other', 'Not in the diagnostic tree'], service: 'Repairs team triage', category: 'Other', trade: 'Repairs team',
       sor: null, priority: 'Routine', other: true }
   ],
-  // The client's own follow-up questions, on top of the platform defaults. Scope: 'general' or a list of repair categories.
+  // The client's own follow-up questions, asked after the Plentific defaults. Scope: 'general' or a list of repair categories.
   questions: [
-    { field: 'access', scope: 'general', text: 'When can an operative get in?', why: 'So the job is booked when someone is home', options: ['Weekday mornings', 'Weekday afternoons', 'Any time'] },
-    { field: 'make', scope: ['tap_dripping'], text: 'What make is the tap?', why: 'So the plumber brings the right cartridge', options: ['Bristan', 'Grohe', 'Franke', 'Other'] },
-    { field: 'fan_noise', scope: ['extractor_fan'], text: 'Does the fan make any sound when it should be on?', why: 'Tells the electrician whether to bring a new motor', options: ['Yes, a hum or rattle', 'No sound at all'] },
-    { field: 'boiler_code', scope: ['no_heating'], text: 'Is there a code or a red light on the boiler?', why: 'So the engineer brings the right part', options: ['Yes', 'No', "Can't see the boiler"] }
+    { field: 'location', scope: 'general', text: 'Is the problem inside your home, or in a communal area?', why: 'Communal areas are repaired by the estate team', options: ['Inside my home', 'Communal area'] },
+    { field: 'entry', scope: 'general', text: 'How will the operative get in?', why: 'So the visit is not wasted', options: ['Someone will be home', 'Key safe', 'Concierge desk', 'Intercom'] },
+    { field: 'pets', scope: 'general', text: 'Are there any pets in the home?', why: 'So the operative knows before arriving', options: ['No pets', 'Dog', 'Cat', 'Other pet'] }
   ],
-  // Priority rules: the client's existing rules, run by code after the model. The highest priority that applies wins.
-  rules: [
-    { id: 'P1', kind: 'default', text: 'Default priority for the repair category', enabled: true },
-    { id: 'P2', text: 'Water leaking onto the floor', categories: ['tap_dripping'], field: 'leak_floor', equals: 'Yes', priority: 'Urgent', enabled: true },
-    { id: 'P3', text: 'Ceiling bulging or water near a light', categories: ['roof_leak', 'leak_above'], field: 'bulging', equals: 'Yes', priority: 'Emergency', enabled: true },
-    { id: 'P4', text: "Damp or mould affecting a child or someone with a health condition (Awaab's Law)", categories: ['damp_mould'], field: 'health', equals: 'Yes', priority: 'Emergency', enabled: true },
-    { id: 'P5', text: 'No heating or hot water and the resident record shows a vulnerability', categories: ['no_heating'], record: 'vulnerable', priority: 'Emergency', flag: 'Vulnerable resident', enabled: true }
-  ],
-  // Review by the client's repairs team: which review rules are on. The job is always raised; the resident is never blocked.
-  // The confidence cut-off and the ask limit are platform settings (DEFAULT_PLATFORM.limits), edited only in Super admin.
-  escalation: {
-    rules: [
-      { id: 'E1', flag: 'Hazard', text: 'A possible hazard is reported', action: 'Repairs team reviews the job', enabled: true },
-      { id: 'E2', flag: 'Low confidence', text: 'The repair category is unclear, below the confidence threshold', action: 'Raised on the best match; repairs team checks the category', enabled: true },
-      { id: 'E3', flag: 'Missing details', text: 'A required detail is still missing after asking the maximum number of times', action: 'Raised with the gaps flagged; repairs team follows up', enabled: true },
-      { id: 'E4', flag: 'Other', text: 'No repair category fits', action: 'Logged as Other; repairs team sets the category', enabled: true },
-      { id: 'E5', flag: 'Gas safety', text: 'Safety-critical: smell of gas', action: 'Safety advice shown at once; repairs team alerted', enabled: true }
-    ]
+  // Priority: three general rules. The highest priority that applies wins. Which answers count as a hazard is set on the questions.
+  priorityRules: {
+    categoryDefault: { on: true },
+    hazard: { on: true, priority: 'Emergency' },
+    vulnerable: { on: true, levels: 1 }
   }
 };
 
 var DEFAULT_PLATFORM = {
-  // Platform default questions. Scope: 'general' or a list of repair categories. A hazard marks an answer the model reports as a hazard signal.
+  // Plentific's default follow-up questions, asked for every client before the client's own.
+  // Scope: 'general' or a list of repair categories. hazard.equals marks the answer that counts as a hazard.
   questions: [
-    { field: 'clarify', scope: 'general', free: true, optional: true, text: 'Can you tell me a bit more? What can you see, hear or smell?', why: 'Asked when the repair category is unclear' },
+    { field: 'clarify', scope: 'general', free: true, optional: true, text: 'Can you tell me a bit more? What can you see, hear or smell?', why: 'Asked when the repair is unclear or nothing in the repair list fits' },
     { field: 'room', scope: ['tap_dripping', 'roof_leak', 'leak_above', 'damp_mould'], text: 'Which room is it in?', why: 'So the operative goes to the right place', options: ['Kitchen', 'Bathroom', 'Bedroom', 'Living room', 'Hallway'] },
     { field: 'leak_floor', scope: ['tap_dripping'], text: 'Is water leaking onto the floor or into a cupboard?', why: 'Can change how soon someone comes', options: ['Yes', 'No'] },
     { field: 'bulging', scope: ['roof_leak', 'leak_above'], text: 'Is the ceiling bulging, or is water near a light?', why: 'A safety check for any leak through a ceiling', options: ['Yes', 'No'],
       hazard: { equals: 'Yes', text: 'Ceiling bulging or water near a light' } },
+    { field: 'still_leaking', scope: ['roof_leak', 'leak_above'], text: 'Is water still coming in now?', why: 'Tells the operative how fast to act', options: ['Yes', 'Only when it rains', 'No, it has stopped'] },
     { field: 'health', scope: ['damp_mould'], text: 'Is a child, or anyone with a health condition, affected?', why: "Awaab's Law: changes how soon the client must act", options: ['Yes', 'No'],
       hazard: { equals: 'Yes', text: 'Damp or mould affecting a child or someone with a health condition' } },
+    { field: 'mould_size', scope: ['damp_mould'], text: 'How big is the area of mould?', why: 'So the right team and materials are sent', options: ['Smaller than a plate', 'Up to the size of a door', 'Bigger than a door'] },
+    { field: 'hot_water', scope: ['no_heating'], text: 'Do you have any hot water?', why: 'Tells the engineer which part may have failed', options: ['Yes', 'No'] },
+    { field: 'boiler_code', scope: ['no_heating'], text: 'Is there a fault code or a red light on the boiler?', why: 'So the engineer brings the right part', options: ['Yes', 'No', "Can't see the boiler"] },
+    { field: 'fan_noise', scope: ['extractor_fan'], text: 'Does the fan make any sound when it should be on?', why: 'Tells the electrician whether to bring a new motor', options: ['Yes, a hum or rattle', 'No sound at all'] },
     { field: 'overflow', scope: ['toilet_running'], text: 'Is water running out of an overflow pipe outside?', why: 'Tells the plumber which valve to bring', options: ['Yes', 'No'] },
-    { field: 'whole_home', scope: ['power_trip'], text: 'Is the power off in the whole home, or only part of it?', why: 'Whole-home outages go to the network operator', options: ['Whole home', 'Only part of it'] }
+    { field: 'whole_home', scope: ['power_trip'], text: 'Is the power off in the whole home, or only part of it?', why: 'Whole-home outages go to the network operator', options: ['Whole home', 'Only part of it'] },
+    { field: 'access', scope: 'general', text: 'When can an operative get in?', why: 'So the job is booked when someone is home', options: ['Weekday mornings', 'Weekday afternoons', 'Any time'] }
   ],
   // One question that tells two close repair categories apart.
   disambiguation: [
@@ -92,6 +90,16 @@ var DEFAULT_PLATFORM = {
   // Review limits, set by the platform for every client: below this confidence the category counts as unclear,
   // and a missing detail is asked at most this many times before the job is raised with the gap flagged.
   limits: { confidence: 0.8, maxAsks: 2 },
+  // Review rules, the same for every client: jobs are always booked, and when a rule applies the work order is flagged for the client's repairs team.
+  review: {
+    rules: [
+      { id: 'E1', flag: 'Hazard', text: 'A possible hazard is reported', action: 'Repairs team reviews the job', enabled: true },
+      { id: 'E2', flag: 'Low confidence', text: 'The repair category is unclear, below the confidence cut-off', action: 'Raised on the best match; repairs team checks the category', enabled: true },
+      { id: 'E3', flag: 'Missing details', text: 'A required detail is still missing after asking the maximum number of times', action: 'Raised with the gaps flagged; repairs team follows up', enabled: true },
+      { id: 'E4', flag: 'Other', text: 'No repair category fits', action: 'Logged as Other; repairs team sets the category', enabled: true },
+      { id: 'E5', flag: 'Gas safety', text: 'Safety-critical: smell of gas', action: 'Safety advice shown at once; repairs team alerted', enabled: true }
+    ]
+  },
   // Used only when the server holds an API key (see server.js). Without one, typed reports go to the rule-based matcher.
   model: { endpoint: 'api/triage', modelId: 'claude-opus-5-5' },
   prompt: [
@@ -125,6 +133,9 @@ var DEFAULT_PLATFORM = {
 };
 
 // The interface every model answers to: scripted responses, the keyword stand-in and a live LLM.
+// Every platform question carries a hazard setting, so Super admin can edit it; an empty value means no answer is a hazard.
+DEFAULT_PLATFORM.questions.forEach(function (q) { if (!q.hazard) q.hazard = { equals: '', text: '' }; });
+
 var RESPONSE_SCHEMA = {
   category: { id: 'repair category id, or "other"', confidence: '0 to 1' },
   alternatives: [{ id: 'repair category id', confidence: '0 to 1' }],
@@ -169,4 +180,4 @@ function addHours(d, h) { return new Date(d.getTime() + h * 3600 * 1000); }
 var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 function pad2(n) { return (n < 10 ? '0' : '') + n; }
 function fmtDate(d, withTime) { var s = DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(); return withTime ? s + ', ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) : s; }
-function fmtHours(h) { return h % 24 === 0 ? (h / 24 === 1 ? '24 hours' : h / 24 + ' days') : h + ' hours'; }
+function fmtHours(h) { if (!(h > 0)) return 'Not set'; return h % 24 === 0 ? (h / 24 === 1 ? '24 hours' : h / 24 + ' days') : h + ' hours'; }

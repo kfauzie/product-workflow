@@ -25,9 +25,10 @@ var UI = (function () {
   function flag(f) { return '<span class="flag' + (HOT[f] ? ' hot' : f === 'Vulnerable resident' ? ' info' : '') + '">' + esc(f) + '</span>'; }
   function pct(x) { return Math.round(x * 100) + '%'; }
   // The one header for every view: Smart Triage on the left, the role switcher on the right. Only the active role differs.
+  // The logo goes back to the start: the resident view, with any demo stopped.
   var ROLES = [['resident', 'Resident', 'index.html'], ['agent', 'Call-centre agent', 'index.html?view=agent'], ['admin', 'Client admin', 'admin.html'], ['super', 'Super admin', 'superadmin.html']];
   function header(active) {
-    return '<div class="appbar-in"><span class="appbrand"><img src="assets/logo.png" alt=""><b>Smart Triage</b><span class="appclient">Peabody · synthetic data</span></span>' +
+    return '<div class="appbar-in"><a class="appbrand" href="index.html" title="Back to the start"><img src="assets/logo.png" alt=""><b>Smart Triage</b><span class="appclient">Peabody · synthetic data</span></a>' +
       '<nav class="roles" aria-label="Switch role">' + ROLES.map(function (r) {
         return '<a href="' + r[2] + '" data-role="' + r[0] + '"' + (r[0] === active ? ' class="on" aria-current="page"' : '') + '>' + r[1] + '</a>'; }).join('') + '</nav></div>';
   }
