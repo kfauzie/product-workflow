@@ -66,3 +66,42 @@ function benchHtml(cases) {
   }).join('');
 }
 function legendHtml() { return Object.keys(R.TRADES).map(trade).join(''); }
+
+// ---------- Automated test bench ----------
+// Every case with an expected result runs through the real screens with its sample answers, one after another,
+// and the result is checked against the expected one. runOne(id) drives one case and returns its outcome, or 'stuck'.
+var BENCH = { run: 0, busy: false };
+function benchRowsHtml(cases, inputOf) {
+  return cases.filter(function (c) { return c.expected !== null; }).map(function (c) {
+    var risk = c.expected !== 'person' && c.expected.some(function (j) { return j.priority === 'Emergency'; });
+    return '<tr data-row="' + c.id + '"><td data-l="Case"><div class="cname"><span class="ctype">' + (risk ? '<span class="risk-badge">HIGH RISK</span>' : esc(c.type)) + '</span><b>' + c.title + '</b></div></td>' +
+      '<td data-l="Input" class="input">' + inputOf(c) + '</td><td data-l="Expected"><div class="out">' + outcomeHtml(c.expected) + '</div></td>' +
+      '<td data-l="Actual" class="act"><span class="muted">Not run yet</span></td><td data-l="Result" class="res"><span class="verdict wait">Waiting</span></td></tr>';
+  }).join('');
+}
+function runBench(cases, runOne, done) {
+  var token = ++BENCH.run, list = cases.filter(function (c) { return c.expected !== null; }), i = 0, pass = 0;
+  var sum = document.getElementById('benchSummary'), btn = document.getElementById('runAll');
+  document.querySelectorAll('#autorows tr').forEach(function (r) { r.querySelector('.act').innerHTML = '<span class="muted">Not run yet</span>'; r.querySelector('.res').innerHTML = '<span class="verdict wait">Waiting</span>'; });
+  BENCH.busy = true; btn.disabled = true; sum.className = 'bsum'; delete sum.dataset.done;
+  sum.textContent = 'Running test 1 of ' + list.length;
+  function next() {
+    if (token !== BENCH.run) return;
+    if (i === list.length) {
+      BENCH.busy = false; btn.disabled = false; done();
+      sum.className = 'bsum ' + (pass === list.length ? 'pass' : 'diff'); sum.dataset.done = '1';
+      sum.innerHTML = (pass === list.length ? '&#10003; All ' + list.length + ' tests pass' : pass + ' of ' + list.length + ' tests pass. ' + (list.length - pass) + ' differ from the expected result.');
+      return;
+    }
+    var c = list[i++], row = document.querySelector('#autorows tr[data-row="' + c.id + '"]'), act = runOne(c.id), same = JSON.stringify(c.expected) === JSON.stringify(act);
+    if (same) pass++;
+    row.querySelector('.act').innerHTML = act === 'stuck' ? '<span class="flag">Stopped before the end</span>' : '<div class="out">' + outcomeHtml(act) + '</div>';
+    row.querySelector('.res').innerHTML = same ? '<span class="verdict pass">&#10003; Pass</span>' : '<span class="verdict diff">Differs</span>';
+    if (i < list.length) sum.textContent = 'Running test ' + (i + 1) + ' of ' + list.length;
+    setTimeout(next, 120);
+  }
+  setTimeout(next, 120);
+}
+// Stops a run part way. Returns true if one was running.
+function stopBench() { BENCH.run++; var was = BENCH.busy; BENCH.busy = false; var b = document.getElementById('runAll'); if (b) b.disabled = false; return was; }
+function clickEl(sel) { var e = document.querySelector(sel); if (e) e.click(); return !!e; }

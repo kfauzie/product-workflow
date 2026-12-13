@@ -9,12 +9,13 @@
 <style>
 /* UICSS START */
 /* Shared by both prototypes: test bench, trade and priority labels, admin view. */
-.page { display:grid; grid-template-columns: 330px minmax(0, 1fr); min-height:100vh; }
+.page { min-height:100vh; }
 .tabs { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
 .tabs button { font:inherit; font-size:14px; border:1px solid var(--line); background:#fff; color:var(--navy); border-radius:999px; padding:6px 14px; cursor:pointer; }
 .tabs button.on { background:var(--navy); color:#fff; border-color:var(--navy); }
 .tabs button:disabled { opacity:.45; cursor:default; }
 .tabs .note { margin-left:auto; }
+.tabs #tabBench { margin-left:auto; }
 .note { font-size:12px; color:var(--muted); }
 .synthetic { font-size:12px; background:var(--grey); border-radius:6px; padding:4px 8px; color:var(--muted); }
 .muted { color:var(--muted); font-size:13px; }
@@ -23,18 +24,39 @@
 .facts dt { color:var(--muted); }
 .facts dd { margin:0; font-weight:600; min-width:0; }
 .flag { color:var(--red); font-weight:600; }
-/* Test bench */
-.bench { background:var(--grey); padding:18px 16px; display:flex; flex-direction:column; gap:10px; border-right:1px solid var(--line); }
-.bench h1 { font-size:17px; margin:0; }
-.bench .tag { font-size:12px; color:var(--muted); }
+/* Test bench: automated tests first, manual testing beside them */
+.benchview { display:grid; grid-template-columns: minmax(0, 1fr) 320px; gap:20px; align-items:start; animation: in .18s ease-out; }
+.benchview h2 { font-size:18px; margin:0; }
+.benchview h3 { font-size:13px; margin:6px 0 0; }
+.auto { display:flex; flex-direction:column; gap:12px; min-width:0; }
+.bhead { display:flex; gap:12px; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; }
+.bhead > div { display:flex; flex-direction:column; gap:4px; max-width:680px; }
+.runall { font:inherit; font-size:14px; font-weight:600; border:2px solid var(--navy); background:#fff; color:var(--navy); border-radius:10px; padding:7px 14px; cursor:pointer; }
+.runall:disabled { opacity:.4; cursor:default; }
+.bsum { border-radius:12px; padding:10px 14px; font-weight:700; background:var(--grey); }
+.bsum.pass { background:var(--tint); }
+.bsum.diff { background:var(--amber); }
+table.autotests { width:100%; border-collapse:collapse; font-size:13px; }
+table.autotests th { text-align:left; font-size:12px; color:var(--muted); font-weight:600; background:var(--grey); padding:8px; }
+table.autotests td { padding:10px 8px; border-bottom:1px solid var(--grey); vertical-align:top; }
+table.autotests .cname { display:flex; flex-direction:column; gap:3px; }
+table.autotests .ctype { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+table.autotests .input { color:var(--muted); }
+table.autotests .out { display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
+.verdict { display:inline-block; font-size:12px; font-weight:700; border-radius:6px; padding:2px 8px; white-space:nowrap; }
+.verdict.wait { background:var(--grey); color:var(--muted); }
+.verdict.pass { background:var(--tint); box-shadow: inset 0 0 0 1px var(--green); }
+.verdict.diff { background:var(--amber); }
+.manual { background:var(--grey); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:10px; }
+.manual .cases { display:flex; flex-direction:column; gap:8px; }
+.manual .tag { font-size:13px; color:var(--muted); }
+.legend { display:flex; flex-wrap:wrap; gap:6px; }
 .case { text-align:left; font:inherit; color:var(--navy); background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 12px; cursor:pointer; display:flex; flex-direction:column; gap:4px; width:100%; }
 .case.on { border:2px solid var(--navy); padding:9px 11px; }
 .case.risk { border-left:4px solid var(--red); }
 .case .type { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
 .case .title { font-weight:600; }
 .case .exp { display:flex; flex-wrap:wrap; gap:4px; align-items:center; font-size:12px; color:var(--muted); }
-.legend { display:flex; flex-wrap:wrap; gap:6px; }
-.bench h2 { font-size:13px; margin:8px 0 0; }
 /* Shared pieces */
 .trade { display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:600; border:1px solid var(--c); background: color-mix(in srgb, var(--c) 12%, white); color:var(--navy); border-radius:999px; padding:2px 8px 2px 6px; white-space:nowrap; }
 .prio { display:inline-block; font-size:12px; font-weight:700; border-radius:6px; padding:1px 8px; background:var(--grey); }
@@ -76,9 +98,8 @@ table.types th { text-align:left; font-size:12px; color:var(--muted); font-weigh
 table.types td { padding:8px; border-bottom:1px solid var(--grey); vertical-align:top; }
 .tablewrap { overflow-x:auto; }
 @media (max-width: 1100px) {
-  .page { grid-template-columns: 1fr; }
-  .bench { border-right:0; border-bottom:1px solid var(--line); }
-  .cases { display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap:8px; }
+  .benchview { grid-template-columns: 1fr; }
+  .manual .cases { display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 }
 @media (max-width: 700px) {
   .fstep { grid-template-columns: 30px minmax(0, 1fr); }
@@ -86,8 +107,13 @@ table.types td { padding:8px; border-bottom:1px solid var(--grey); vertical-alig
   .fstep .what { grid-column: 2; }
   .jobs { grid-template-columns: 1fr; }
   .case .exp { display:none; }
-  .cases { grid-template-columns: 1fr 1fr; }
+  .manual .cases { grid-template-columns: 1fr 1fr; }
   .trade { white-space:normal; max-width:100%; }
+  table.autotests thead { display:none; }
+  table.autotests, table.autotests tbody, table.autotests tr, table.autotests td { display:block; }
+  table.autotests tr { border:1px solid var(--line); border-radius:12px; padding:6px; margin-bottom:8px; }
+  table.autotests td { border:0; padding:4px 6px; }
+  table.autotests td[data-l]::before { content: attr(data-l); display:block; font-size:11px; font-weight:600; color:var(--muted); }
 }
 /* UICSS END */
 :root { --navy:#1B2A4A; --green:#7FBF9A; --tint:#E6F2EA; --grey:#F0F1F3; --line:#DADDE2; --muted:#5B6578; --red:#C62828; --redtint:#FDECEC; --amber:#FFF4D6; }
@@ -155,18 +181,12 @@ label.lab { font-weight:600; font-size:14px; }
 </head>
 <body>
 <div class="page">
-  <aside class="bench">
-    <h1>Test bench</h1>
-    <span class="tag">Pick a case. The description starts empty: type your own, or use the sample answer at each step. Then step out to see the admin view.</span>
-    <div class="cases" id="cases"></div>
-    <h2>Who can come</h2>
-    <div class="legend" id="legend"></div>
-  </aside>
   <main>
     <div class="tabs">
       <button id="tabTenant" class="on">1. Tenant app</button>
       <button id="tabAdmin" disabled>2. Admin view</button>
       <span class="synthetic">Synthetic data. Mock AI: keyword matching stands in for a language model.</span>
+      <button id="tabBench">Test bench</button>
     </div>
     <div class="stage" id="tenantView">
       <div class="phone">
@@ -178,6 +198,22 @@ label.lab { font-weight:600; font-size:14px; }
       <span class="note" id="stepoutNote">Finish the report to see what the landlord's repairs team sees.</span>
     </div>
     <div id="adminView" hidden></div>
+    <div id="benchView" hidden>
+      <div class="benchview">
+        <section class="auto">
+          <div class="bhead"><div><h2>Test bench: automated tests</h2><p class="note">Each case runs through the tenant app on its own, with its sample answers. The result is checked against the expected result, written by hand from the landlord's rules.</p></div><button class="runall" id="runAll">Run all tests again</button></div>
+          <div class="bsum" id="benchSummary"></div>
+          <div class="tablewrap"><table class="autotests"><thead><tr><th>Case</th><th>What the tenant wrote</th><th>Expected</th><th>Actual</th><th>Result</th></tr></thead><tbody id="autorows"></tbody></table></div>
+        </section>
+        <aside class="manual">
+          <h2>Manual testing</h2>
+          <span class="tag">Pick a case to run it yourself in the tenant app. Type your own answers, or use the sample answer at each step. Then step out to see the admin view.</span>
+          <div class="cases" id="cases"></div>
+          <h3>Who can come</h3>
+          <div class="legend" id="legend"></div>
+        </aside>
+      </div>
+    </div>
   </main>
 </div>
 
@@ -434,6 +470,45 @@ function benchHtml(cases) {
   }).join('');
 }
 function legendHtml() { return Object.keys(R.TRADES).map(trade).join(''); }
+
+// ---------- Automated test bench ----------
+// Every case with an expected result runs through the real screens with its sample answers, one after another,
+// and the result is checked against the expected one. runOne(id) drives one case and returns its outcome, or 'stuck'.
+var BENCH = { run: 0, busy: false };
+function benchRowsHtml(cases, inputOf) {
+  return cases.filter(function (c) { return c.expected !== null; }).map(function (c) {
+    var risk = c.expected !== 'person' && c.expected.some(function (j) { return j.priority === 'Emergency'; });
+    return '<tr data-row="' + c.id + '"><td data-l="Case"><div class="cname"><span class="ctype">' + (risk ? '<span class="risk-badge">HIGH RISK</span>' : esc(c.type)) + '</span><b>' + c.title + '</b></div></td>' +
+      '<td data-l="Input" class="input">' + inputOf(c) + '</td><td data-l="Expected"><div class="out">' + outcomeHtml(c.expected) + '</div></td>' +
+      '<td data-l="Actual" class="act"><span class="muted">Not run yet</span></td><td data-l="Result" class="res"><span class="verdict wait">Waiting</span></td></tr>';
+  }).join('');
+}
+function runBench(cases, runOne, done) {
+  var token = ++BENCH.run, list = cases.filter(function (c) { return c.expected !== null; }), i = 0, pass = 0;
+  var sum = document.getElementById('benchSummary'), btn = document.getElementById('runAll');
+  document.querySelectorAll('#autorows tr').forEach(function (r) { r.querySelector('.act').innerHTML = '<span class="muted">Not run yet</span>'; r.querySelector('.res').innerHTML = '<span class="verdict wait">Waiting</span>'; });
+  BENCH.busy = true; btn.disabled = true; sum.className = 'bsum'; delete sum.dataset.done;
+  sum.textContent = 'Running test 1 of ' + list.length;
+  function next() {
+    if (token !== BENCH.run) return;
+    if (i === list.length) {
+      BENCH.busy = false; btn.disabled = false; done();
+      sum.className = 'bsum ' + (pass === list.length ? 'pass' : 'diff'); sum.dataset.done = '1';
+      sum.innerHTML = (pass === list.length ? '&#10003; All ' + list.length + ' tests pass' : pass + ' of ' + list.length + ' tests pass. ' + (list.length - pass) + ' differ from the expected result.');
+      return;
+    }
+    var c = list[i++], row = document.querySelector('#autorows tr[data-row="' + c.id + '"]'), act = runOne(c.id), same = JSON.stringify(c.expected) === JSON.stringify(act);
+    if (same) pass++;
+    row.querySelector('.act').innerHTML = act === 'stuck' ? '<span class="flag">Stopped before the end</span>' : '<div class="out">' + outcomeHtml(act) + '</div>';
+    row.querySelector('.res').innerHTML = same ? '<span class="verdict pass">&#10003; Pass</span>' : '<span class="verdict diff">Differs</span>';
+    if (i < list.length) sum.textContent = 'Running test ' + (i + 1) + ' of ' + list.length;
+    setTimeout(next, 120);
+  }
+  setTimeout(next, 120);
+}
+// Stops a run part way. Returns true if one was running.
+function stopBench() { BENCH.run++; var was = BENCH.busy; BENCH.busy = false; var b = document.getElementById('runAll'); if (b) b.disabled = false; return was; }
+function clickEl(sel) { var e = document.querySelector(sel); if (e) e.click(); return !!e; }
 /* UI END */
 </script>
 <script>
@@ -473,10 +548,10 @@ function expectedTrades(c) { return c.expected === 'person' ? 'person' : c.expec
 
 function load(id) {
   S = { c: caseById(id), text: '', extra: '', askedMore: false, photo: null, screen: 'report', stack: [], deciders: {}, problems: [], answers: {}, prefilled: {},
-        days: {}, ampm: {}, access: '', notes: '', summaries: {}, outcome: null, results: [], mode: 'tenant' };
-  document.querySelectorAll('.case').forEach(function (b) { b.classList.toggle('on', b.dataset.id === id); });
-  render();
+        days: {}, ampm: {}, access: '', notes: '', summaries: {}, outcome: null, results: [] };
+  markCase(); render();
 }
+function markCase() { document.querySelectorAll('.case').forEach(function (b) { b.classList.toggle('on', b.dataset.id === S.c.id); }); }
 function fullText() { return S.text + (S.extra ? '. ' + S.extra : ''); }
 function m() { return R.match(fullText(), S.deciders); }
 function go(screen) { S.stack.push(S.screen); S.screen = screen; render(); }
@@ -706,14 +781,17 @@ function render() {
   var done = finished();
   document.getElementById('stepout').disabled = !done; document.getElementById('tabAdmin').disabled = !done;
   document.getElementById('stepoutNote').textContent = done ? 'See what the landlord\'s repairs team sees, and how it decided.' : 'Finish the report to see what the landlord\'s repairs team sees.';
-  setMode(S.mode);
+  setMode(MODE);
   wire(el);
 }
+var MODE = 'tenant';
 function setMode(mode) {
-  S.mode = mode;
+  MODE = mode;
   document.getElementById('tenantView').hidden = mode !== 'tenant';
   var a = document.getElementById('adminView'); a.hidden = mode !== 'admin'; a.innerHTML = mode === 'admin' ? adminHtml() : '';
+  document.getElementById('benchView').hidden = mode !== 'bench';
   document.getElementById('tabTenant').classList.toggle('on', mode === 'tenant'); document.getElementById('tabAdmin').classList.toggle('on', mode === 'admin');
+  document.getElementById('tabBench').classList.toggle('on', mode === 'bench');
 }
 function on(id, fn) { var e = document.getElementById(id); if (e) e.onclick = fn; }
 function wire(el) {
@@ -750,12 +828,36 @@ function wire(el) {
   on('submit', submit);
   on('sendperson', function () { finish('person'); });
 }
+// ---------- Test bench ----------
+// Automated: the same clicks a person makes, with the case's sample answers at each step.
+var BENCH_STEPS = { report: ['#sampleDesc', '#next'], more: ['#sampleMore', '#next'], decide: ['#sampleDecide'], match: ['#screen .tile.best'], multiple: ['#next'],
+  diy: ['#still'], questions: ['#sampleQ', '#next'], access: ['#sampleAccess', '#next'], summary: ['#submit'], safety: ['#safe'], person: ['#sendperson'] };
+function runOne(id) {
+  load(id);
+  for (var i = 0; i < 15 && !finished(); i++) (BENCH_STEPS[S.screen] || []).forEach(clickEl);
+  return finished() ? actualOutcome() : 'stuck';
+}
+function inputOf(c) { return '"' + esc(c.text) + '"' + (c.more ? '<br>Then added: "' + esc(c.more) + '"' : ''); }
+var saved = null;
+// Opening the test bench runs every case; afterwards the tenant app is back where you left it.
+function openBench() {
+  setMode('bench'); window.scrollTo(0, 0);
+  if (BENCH.busy) return;
+  saved = S; runBench(CASES, runOne, restore);
+}
+function restore() { if (saved) { S = saved; saved = null; markCase(); render(); } }
+function leaveBench(mode) { if (stopBench()) restore(); setMode(mode); }
+function pick(id) { stopBench(); saved = null; load(id); setMode('tenant'); window.scrollTo(0, 0); }
+
 document.getElementById('back').onclick = back;
 document.getElementById('stepout').onclick = function () { setMode('admin'); window.scrollTo(0, 0); };
-document.getElementById('tabAdmin').onclick = function () { setMode('admin'); };
-document.getElementById('tabTenant').onclick = function () { setMode('tenant'); };
+document.getElementById('tabAdmin').onclick = function () { leaveBench('admin'); };
+document.getElementById('tabTenant').onclick = function () { leaveBench('tenant'); };
+document.getElementById('tabBench').onclick = openBench;
+document.getElementById('runAll').onclick = openBench;
+document.getElementById('autorows').innerHTML = benchRowsHtml(CASES, inputOf);
 document.getElementById('cases').innerHTML = benchHtml(CASES);
-document.querySelectorAll('.case').forEach(function (b) { b.onclick = function () { load(b.dataset.id); }; });
+document.querySelectorAll('.case').forEach(function (b) { b.onclick = function () { pick(b.dataset.id); }; });
 document.getElementById('legend').innerHTML = legendHtml();
 load('happy');
 document.body.dataset.ready = '1';
