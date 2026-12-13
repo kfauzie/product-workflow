@@ -696,11 +696,11 @@ var VIEWS = {
       (sample ? sampleBtn('sampleDecide') : '') + '<div class="spacer"></div>';
   },
   match: function () {
-    var r = m().ranked;
+    var res = m(), r = res.state === 'unsure' ? res.ranked : res.ranked.slice(0, 1);
     return '<h2>Is this the problem?</h2><div class="said">' + highlight(fullText(), hitsOf(r.slice(0, 1))) + '</div>' +
       r.map(function (x, i) { var p = R.byId(x.id); return '<button class="tile' + (i === 0 ? ' best' : '') + '" data-id="' + p.id + '">' +
         (i === 0 ? '<span class="pill">Best match</span>' : '') + '<span class="name">' + p.name + '</span><span class="path">' + p.path.join(' &rsaquo; ') + '</span>' +
-        '<span>' + trade(p.trade) + '</span><span class="why">Matched on: ' + x.hits.map(esc).join(', ') + '</span></button>'; }).join('') +
+        '<span>' + trade(p.trade) + '</span>' + (x.why ? '<span class="why">' + esc(x.why) + '</span>' : '') + '</button>'; }).join('') +
       '<button class="btn link" id="nonefit">None of these</button>';
   },
   multiple: function () {
@@ -711,7 +711,7 @@ var VIEWS = {
       '<p class="muted">We\'ll raise a separate job for each, so the right person comes for each one. Tap one to leave it out.</p>' +
       issues.map(function (x) { var p = R.byId(x.id); return '<button class="tile best' + (S.picked[x.id] ? '' : ' off') + '" data-pick="' + p.id + '">' +
         '<span class="name">' + p.name + '</span><span class="path">' + p.path.join(' &rsaquo; ') + '</span><span>' + trade(p.trade) + '</span>' +
-        '<span class="why">Matched on: ' + x.hits.map(esc).join(', ') + '</span></button>'; }).join('') +
+        (x.why ? '<span class="why">' + esc(x.why) + '</span>' : '') + '</button>'; }).join('') +
       '<div class="spacer"></div><button class="btn" id="next" ' + (n ? '' : 'disabled') + '>Report ' + (n === 1 ? '1 repair' : n + ' repairs') + '</button>' +
       '<button class="btn link" id="nonefit">None of these</button>';
   },
@@ -931,7 +931,7 @@ var AI_SCHEMA = (function () {
   var ids = R.PROBLEMS.map(function (p) { return p.id; });
   return { type: 'object', additionalProperties: false, required: ['state', 'matches', 'decider', 'answers', 'hazards', 'reason'], properties: {
     state: { type: 'string', enum: ['confident', 'unsure', 'multiple', 'vague', 'none', 'safety'] },
-    matches: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'evidence'], properties: { id: { type: 'string', enum: ids }, evidence: { type: 'array', items: { type: 'string' } } } } },
+    matches: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'why', 'evidence'], properties: { id: { type: 'string', enum: ids }, why: { type: 'string' }, evidence: { type: 'array', items: { type: 'string' } } } } },
     decider: { type: 'string', enum: R.DECIDERS.map(function (d) { return d.id; }).concat(['']) },
     answers: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['problem', 'question', 'answer', 'source'], properties: {
       problem: { type: 'string', enum: ids }, question: { type: 'string' }, answer: { type: 'string' }, source: { type: 'string', enum: ['description', 'photo'] } } } },
@@ -948,7 +948,7 @@ function aiSystem() {
     .concat(R.DECIDERS.map(function (d) { return '- ' + d.id + ': "' + d.text + '" separates ' + d.pair.join(' and '); }))
     .concat(['', 'Return:',
       '- state: "safety" if it may be a gas leak or other immediate danger matching a SAFETY repair type; "confident" if one repair type clearly fits; "unsure" if two repair types that a deciding question separates both fit (set decider to that question\'s id); "multiple" if two or more separate problems are described (one match each); "vague" if it is too short or unclear to match; "none" if it is clear but no repair type fits. When unsure between types no deciding question separates, list both and use "unsure".',
-      '- matches: best first, at most 3. evidence: short phrases copied word for word from the description that point to it, or "photo: ..." for what the photo shows.',
+      '- matches: best first, at most 3. Add a second only when you are genuinely unsure between them. why: one short plain sentence the tenant will see, as an experienced tradesperson would put it (for example "A dripping mixer tap with a stiff handle: usually a worn cartridge, one plumber visit."). evidence: short phrases copied word for word from the description that point to it, or "photo: ..." for what the photo shows.',
       '- answers: only where the description, the photo or the tenant record clearly answers one of the landlord\'s questions for a matched repair type. Use the exact option text. A person checks every answer.',
       '- hazards: possible safety or health risks you notice, in plain words (for example a ceiling bulging near a light, or a child with asthma near mould). These go to the landlord\'s repairs team for review; they do not set the priority.',
       '- reason: one plain sentence on why.',
@@ -983,7 +983,7 @@ function aiAnalyse(text) {
 // Check the model's answer against the landlord's set-up: unknown ids and options are dropped, never trusted.
 function fromAi(j) {
   var seen = {}, ranked = (j.matches || []).filter(function (x) { var ok = R.byId(x.id) && !seen[x.id]; seen[x.id] = 1; return ok; }).slice(0, 3)
-    .map(function (x, i) { return { id: x.id, hits: (x.evidence || []).map(String).filter(Boolean).slice(0, 5), score: 10 - i }; });
+    .map(function (x, i) { return { id: x.id, why: String(x.why || ''), hits: (x.evidence || []).map(String).filter(Boolean).slice(0, 5), score: 10 - i }; });
   var state = j.state;
   if (!ranked.length && ['vague', 'none'].indexOf(state) < 0) state = 'none';
   var safe = ranked.filter(function (x) { return R.byId(x.id).safety; })[0];
