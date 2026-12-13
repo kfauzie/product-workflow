@@ -32,3 +32,5 @@ Edits are saved in the browser and the demo uses them straight away. Every admin
 ```bash
 node repairs-triage/test.js && node repairs-triage/check.js
 ```
+
+`screenshots/`: slide screenshots of the earlier repairs portal, which this demo replaces. That portal is still in the git history.
