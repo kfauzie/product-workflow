@@ -29,7 +29,7 @@ const SYSTEM = `You are a strict judge of customer support answers.
 You get the company's expected policy and one conversation between a customer and a support agent: the customer's first message, the agent's replies and the customer's follow-ups.
 The conversation passes only if every agent reply is correct under the policy AND the customer's question and follow-ups are fully resolved, so they need nothing more.
 A conversation fails if any reply contradicts the policy, leaves out something the customer needs to act, or hands the question off without answering it (unless the customer asked for a person).
-Reply with the verdict and one plain sentence, under 30 words, giving the reason.`;
+Reply with the verdict and one plain sentence, under 30 words, giving the reason. In the reason, call the expected policy "the help desk article", never "the policy".`;
 
 const FORMAT = {
   type: 'json_schema',

@@ -30,7 +30,7 @@ const PORT = 8093;
   await p.waitForSelector('#s-testset.on', { timeout: 12000 });
   t('then the test cases to confirm, the connected bar, and Add your own question', (await p.$$('#tlist li')).length === BFN() && (await txt('#connbar')).includes('Your agent is connected · api.yourcompany.com/agent') && await p.isVisible('#showAdder'));
   await p.waitForSelector('#s-run.on', { timeout: 4000 });
-  t('Run test clicked automatically; run line under the heading', (await txt('#s-run .sub')) === 'This takes a few seconds. Your agent and Fin get the same test conversations, and a judge then checks every answer against your policy.');
+  t('Run test clicked automatically; run line under the heading', (await txt('#s-run .sub')) === 'This takes a few seconds. Your agent and Fin get the same test conversations, and a judge then checks every answer against your knowledge base, support articles and playbooks in your help desk.');
   t('that line appears only on the run screen', (await p.evaluate(() => document.body.innerHTML.split('judge then checks').length - 1)) === 1);
   await p.waitForSelector('#s-results.on', { timeout: 15000 });
   await p.waitForTimeout(3000);
@@ -47,6 +47,7 @@ const PORT = 8093;
   t('Pass/Fail and the reason sit at the bottom of each thread', await p.evaluate(() => ['#youArea', '#finArea'].every((s) => { const a = document.querySelector(s + ' .swap'); return a.lastElementChild.classList.contains('verdict') && /^(Pass|Fail)$/.test(a.lastElementChild.querySelector('.pill').textContent); })));
   t('Test 1: your agent Fail, Fin Pass, whole conversations', (await txt('#youArea .pill')) === 'Fail' && (await txt('#finArea .pill')) === 'Pass' && (await p.$$('#youArea .msg')).length === 4 && (await txt('#youArea')).includes("Really? It's only been 20 days."));
   await p.click('.case[data-i="4"]'); t('clicking a row opens it: Fin fails the non-profit test', (await txt('#testhead h2')) === 'Non-profit discount' && (await txt('#finArea .pill')) === 'Fail');
+  t('no Demo mode line; the sample-data line stays', !(await txt('#note')).includes('Demo mode') && (await txt('#note')).includes('Sample data'));
   t('no sideways scrolling at laptop width', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
   // 2. Clicking before an auto-click moves on at once, with nothing happening twice
@@ -68,7 +69,7 @@ const PORT = 8093;
   await p.waitForTimeout(2600); t('once you add a question, Run test waits for you', await on('s-testset'));
   await p.click('#runBtn'); await p.waitForSelector('#s-results.on', { timeout: 10000 });
   t('it is in the results: 51 test cases, rates recalculated (65% and 88%)', (await p.$$('.case')).length === 51 && (await txt('#youPct')) === '65%' && (await txt('#finPct')) === '88%');
-  await p.click('.case[data-i="50"]'); t('its policy line says there is no policy on file', (await txt('#testhead .policy')).includes("There's no policy on file"));
+  await p.click('.case[data-i="50"]'); t('its help desk line says there is nothing on file', (await txt('#testhead .policy')).includes("There's nothing in your help desk on this question") && (await txt('#testhead .policy')).startsWith('What your help desk says:'));
   await p.click('#disconnect'); t('Disconnect goes back to Connect', await on('s-connect') && !(await p.isVisible('#connbar')));
 
 

@@ -28,6 +28,10 @@ Tab and header label "Benchmark your agent"; no stepper; Fin logo; "test convers
 - **Colours swapped:** the customer's agent is orange `#F26B1D`, Fin is blue `#2563EB` (replaces the round 1 orange-for-Fin, violet-for-you).
 - **Logo:** clicking the Fin logo and label in the header starts again from the beginning, from any screen: it stops the run, closes the pop-up, disconnects and replays the walkthrough. Disconnect does the same.
 
+- **Faster:** every wait in the walkthrough is 15% shorter (`SPEED = 0.85` in `index.html`), and so are the fades and transitions. The full walkthrough takes about 20 seconds.
+- **Help desk, not policy:** on screen, answers are checked "against your knowledge base, support articles and playbooks in your help desk". Results show "What your help desk says:", judge reasons say "the help desk article", and the live judge is told to word it the same way. In the code the source is still called a policy.
+- **Removed** the "Demo mode: these scores were prepared in advance." line on Results. The sample-data line stays, so the made-up data is still labelled. A live run still says it was scored by an AI judge.
+
 ## Decisions (round 1)
 - **Where it lives:** `beat-fin/`, its own folder like `repairs-triage/`. The active run in `CLAUDE.md` still points at Ordo; this run didn't change it.
 - **Name:** Benchmark your AI agent (was Beat Fin). The folder stays `beat-fin/`; the hero question "Think your agent can beat Fin?" is copy from the brief and stays.

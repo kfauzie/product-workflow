@@ -35,11 +35,11 @@ header{position:sticky;top:0;z-index:5;background:rgba(246,245,241,.82);backdrop
 .bar{max-width:1280px;margin:0 auto;padding:16px 28px;display:flex;align-items:center;gap:14px}
 .brand{display:flex;align-items:center;gap:14px;color:var(--text);font-weight:600;font-size:15px;letter-spacing:-.01em}
 .brand img{height:22px;display:block}
-a.brand{text-decoration:none;cursor:pointer;border-radius:8px;padding:4px 6px;margin:-4px -6px;transition:background .15s}
+a.brand{text-decoration:none;cursor:pointer;border-radius:8px;padding:4px 6px;margin:-4px -6px;transition:background .128s}
 a.brand:hover{background:rgba(0,0,0,.05)}
 a.brand:focus-visible{outline:2px solid var(--fin);outline-offset:2px}
 .brand .div{width:1px;height:20px;background:var(--line-2)}
-.connbar{border-top:1px solid var(--line);background:var(--pass-tint);animation:fade .3s ease both}
+.connbar{border-top:1px solid var(--line);background:var(--pass-tint);animation:fade .255s ease both}
 .connbar .in{max-width:1280px;margin:0 auto;padding:9px 28px;display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--text)}
 .connbar .live{width:8px;height:8px;border-radius:50%;background:var(--pass);box-shadow:0 0 0 3px rgba(21,128,61,.15)}
 .connbar .url{color:var(--muted)}
@@ -47,12 +47,12 @@ a.brand:focus-visible{outline:2px solid var(--fin);outline-offset:2px}
 
 main{max-width:1280px;margin:0 auto;padding:40px 28px 56px}
 .screen{display:none}
-.screen.on{display:block;animation:in .35s ease both}
+.screen.on{display:block;animation:in .297s ease both}
 @keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes fade{from{opacity:0}}
 
 /* Buttons */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 22px;border-radius:999px;border:1px solid transparent;font-weight:500;font-size:14.5px;letter-spacing:-.005em;transition:background .2s,transform .15s,box-shadow .15s,color .2s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 22px;border-radius:999px;border:1px solid transparent;font-weight:500;font-size:14.5px;letter-spacing:-.005em;transition:background .17s,transform .128s,box-shadow .128s,color .17s}
 .btn:active,.btn.pressing{transform:scale(.97)}
 .btn.primary{background:var(--primary);color:#fff}
 .btn.primary:hover{background:#262522;box-shadow:0 6px 16px -6px rgba(10,10,10,.4)}
@@ -75,7 +75,7 @@ main{max-width:1280px;margin:0 auto;padding:40px 28px 56px}
 .pill.Fail{color:var(--fail);background:var(--fail-tint);border-color:var(--fail-line)}
 .pill svg{width:12px;height:12px}
 .tag{display:inline-block;font-size:12px;font-weight:500;color:var(--body);background:var(--panel);border-radius:999px;padding:3px 10px;white-space:nowrap}
-.spin{width:15px;height:15px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:spin .7s linear infinite;flex:none}
+.spin{width:15px;height:15px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:spin .595s linear infinite;flex:none}
 .spin.dark{border-color:var(--line-2);border-top-color:var(--text)}
 @keyframes spin{to{transform:rotate(360deg)}}
 
@@ -95,8 +95,8 @@ main{max-width:1280px;margin:0 auto;padding:40px 28px 56px}
 
 /* Modal */
 .scrim{position:fixed;inset:0;background:rgba(10,10,10,.28);backdrop-filter:blur(4px);display:none;place-items:center;z-index:20}
-.scrim.on{display:grid;animation:fade .2s ease both}
-.modal{position:relative;width:440px;background:var(--card);border-radius:24px;box-shadow:0 24px 80px -12px rgba(10,10,10,.3);padding:32px 30px 28px;animation:pop .25s ease both;text-align:center}
+.scrim.on{display:grid;animation:fade .17s ease both}
+.modal{position:relative;width:440px;background:var(--card);border-radius:24px;box-shadow:0 24px 80px -12px rgba(10,10,10,.3);padding:32px 30px 28px;animation:pop .212s ease both;text-align:center}
 @keyframes pop{from{opacity:0;transform:scale(.97) translateY(6px)}}
 .modal .apps{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:20px}
 .appicon{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;border:1px solid var(--line)}
@@ -117,7 +117,7 @@ main{max-width:1280px;margin:0 auto;padding:40px 28px 56px}
 .tlist{list-style:none;margin:0;padding:6px;max-height:520px;overflow:auto;border-radius:var(--r);background:var(--panel);scroll-behavior:smooth}
 .tlist li{display:grid;grid-template-columns:64px 1fr auto;gap:2px 12px;align-items:start;padding:11px 14px;border-radius:12px}
 .tlist li:nth-child(odd){background:rgba(255,255,255,.55)}
-.tlist li.new{animation:in .3s ease both}
+.tlist li.new{animation:in .255s ease both}
 .tlist .n{font-size:12.5px;font-weight:600;color:var(--muted);padding-top:1px}
 .tlist .t{color:var(--text);font-weight:500;font-size:14px}
 .tlist .o{grid-column:2;color:var(--muted);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -142,7 +142,7 @@ main{max-width:1280px;margin:0 auto;padding:40px 28px 56px}
 .runcols .a{border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.55;color:var(--text);min-height:92px}
 .runcols .a.you{background:var(--you-tint);border:1px solid var(--you-line)}
 .runcols .a.fin{background:var(--fin-tint);border:1px solid var(--fin-line)}
-.flip{animation:flip .22s ease both}
+.flip{animation:flip .187s ease both}
 @keyframes flip{from{opacity:0;transform:translateY(5px)}}
 .waitline{margin-top:14px;color:var(--muted);font-size:13.5px;min-height:1.5em}
 
@@ -153,7 +153,7 @@ main{max-width:1280px;margin:0 auto;padding:40px 28px 56px}
 .rate .who img{height:20px}
 .rate .pct{font-size:56px;font-weight:600;letter-spacing:-.05em;line-height:1}
 .rate .meter{flex:1;height:8px;background:var(--line);border-radius:999px;overflow:hidden}
-.rate .meter i{display:block;height:100%;border-radius:999px;width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.rate .meter i{display:block;height:100%;border-radius:999px;width:0;transition:width .765s cubic-bezier(.2,.8,.2,1)}
 .rate.you{border-color:var(--you-line)} .rate.you .pct{color:var(--you)} .rate.you .meter i{background:var(--you)}
 .rate.fin{border-color:var(--fin-line)} .rate.fin .pct{color:var(--fin)} .rate.fin .meter i{background:var(--fin)}
 .res-grid{display:grid;grid-template-columns:290px minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
@@ -188,7 +188,7 @@ main{max-width:1280px;margin:0 auto;padding:40px 28px 56px}
 .verdict{border-top:1px solid var(--line);padding:14px 18px 16px;display:flex;flex-direction:column;gap:6px;font-size:14px}
 .verdict .row{display:flex;align-items:center;gap:10px}
 .note{font-size:12.5px;color:var(--muted);margin-top:18px;display:flex;gap:18px;flex-wrap:wrap}
-.swap{animation:in .25s ease both}
+.swap{animation:in .212s ease both}
 </style>
 </head>
 <body>
@@ -248,7 +248,7 @@ main{max-width:1280px;margin:0 auto;padding:40px 28px 56px}
   <section class="screen" id="s-run">
     <div class="narrow">
       <h1>Running your test bench</h1>
-      <p class="sub">This takes a few seconds. Your agent and Fin get the same test conversations, and a judge then checks every answer against your policy.</p>
+      <p class="sub">This takes a few seconds. Your agent and Fin get the same test conversations, and a judge then checks every answer against your knowledge base, support articles and playbooks in your help desk.</p>
       <div class="card runcard" id="runcard"></div>
       <div class="waitline" id="waitline"></div>
     </div>
@@ -496,8 +496,8 @@ function renderResults() {
   $('#caseList').innerHTML = state.ran.map((c, i) => { const v = state.verdicts[c.id];
     return `<button class="case" data-i="${i}"><div class="n">Test ${i + 1}</div><div class="q">${esc(c.title)}</div><div class="vs"><span class="v"><span class="dot you"></span>${pill(v.customer.verdict)}</span><span class="v"><span class="dot fin"></span>${pill(v.fin.verdict)}</span></div></button>`; }).join('');
   document.querySelectorAll('.case').forEach((b) => b.onclick = () => openCase(+b.dataset.i));
-  const src = { live: 'Each conversation was scored by an AI judge (Claude).', mixed: "Scored by an AI judge (Claude). A few scores were prepared in advance because the judge didn't reply.", prewritten: 'Demo mode: these scores were prepared in advance.' }[state.source];
-  $('#note').innerHTML = `<span>${esc(src)}</span><span>Sample data: Ledgerly, its policies and both agents' conversations are made up for this demo.</span>`;
+  const src = { live: 'Each conversation was scored by an AI judge (Claude).', mixed: "Scored by an AI judge (Claude). A few scores were prepared in advance because the judge didn't reply.", prewritten: '' }[state.source]; // demo scores carry no line of their own; the sample-data line stays
+  $('#note').innerHTML = `${src ? `<span>${esc(src)}</span>` : ''}<span>Sample data: Ledgerly, its help desk content and both agents' conversations are made up for this demo.</span>`;
   openCase(state.open);
 }
 function thread(c, who, agentName) {
@@ -508,7 +508,7 @@ function openCase(i) {
   state.open = i;
   const c = state.ran[i], v = state.verdicts[c.id];
   document.querySelectorAll('.case').forEach((b) => b.classList.toggle('open', +b.dataset.i === i));
-  $('#testhead').innerHTML = `<div class="swap"><div class="label">Test ${i + 1}</div><h2>${esc(c.title)}</h2><div class="policy"><b>What your policy says:</b> ${esc(BF.policyText(c))}</div></div>`;
+  $('#testhead').innerHTML = `<div class="swap"><div class="label">Test ${i + 1}</div><h2>${esc(c.title)}</h2><div class="policy"><b>What your help desk says:</b> ${esc(BF.policyText(c))}</div></div>`;
   $('#youArea').innerHTML = `<div class="ch">Your agent</div><div class="swap">${thread(c, 'customer', 'Your agent')}${verdictBlock(v.customer)}</div>`;
   $('#finArea').innerHTML = `<div class="ch"><img src="assets/fin-logo-white.svg" alt="Fin"></div><div class="swap">${thread(c, 'fin', 'Fin')}${verdictBlock(v.fin)}</div>`;
 }
