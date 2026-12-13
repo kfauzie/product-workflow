@@ -49,7 +49,7 @@ let fails = 0; const t = (label, ok, info) => { console.log((ok ? 'PASS ' : 'FAI
       t(`${role}: browser tab says Smart Triage`, h.title === 'Smart Triage');
       const txt = await text(p);
       t(`${role}: no duplicate role names`, !/Superadmin|Plentific super admin|\(Plentific\)|Call-centre Agent/.test(txt));
-      t(`${role}: client is Peabody, never Northgate`, /Peabody/.test(txt) && !/Northgate/.test(txt));
+      t(`${role}: header is just Smart Triage and the roles, no client label`, !/Northgate/.test(txt) && h.brand === 'Smart Triage');
       t(`${role}: no dead tabs`, !/\b(My repairs|Rent|Contact us|Dashboard|Operatives)\b/.test(txt));
       const links = await p.evaluate(() => [...document.querySelectorAll('a')].map(a => a.getAttribute('href')));
       const okLinks = await Promise.all(links.map(async l => !l ? false : l.startsWith('#') ? p.evaluate(id => !!document.getElementById(id), l.slice(1)) : (await (await fetch(base + l.split('?')[0])).status) === 200));

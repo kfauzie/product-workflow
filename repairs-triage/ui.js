@@ -13,7 +13,11 @@ var UI = (function () {
     check: '<path d="M5 12l5 5L20 7"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>',
     play: '<path d="M7 4l13 8-13 8z"/>', pause: '<path d="M7 4h3v16H7zM14 4h3v16h-3z"/>',
     camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
-    alert: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17.5v.5"/>'
+    alert: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17.5v.5"/>',
+    home: '<path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/>',
+    phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    send: '<path d="M5 12h14M13 6l6 6-6 6"/>'
   };
   function icon(name, cls) { return '<svg class="' + (cls || 'ic') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || '') + '</svg>'; }
   function trade(client, name) {
@@ -28,7 +32,7 @@ var UI = (function () {
   // The logo goes back to the start: the resident view, with any demo stopped.
   var ROLES = [['resident', 'Resident', 'index.html'], ['agent', 'Call-centre agent', 'index.html?view=agent'], ['admin', 'Client admin', 'admin.html'], ['super', 'Super admin', 'superadmin.html']];
   function header(active) {
-    return '<div class="appbar-in"><a class="appbrand" href="index.html" title="Back to the start"><img src="assets/logo.png" alt=""><b>Smart Triage</b><span class="appclient">Peabody · synthetic data</span></a>' +
+    return '<div class="appbar-in"><a class="appbrand" href="index.html" title="Back to the start"><img src="assets/logo.png" alt=""><b>Smart Triage</b></a>' +
       '<nav class="roles" aria-label="Switch role">' + ROLES.map(function (r) {
         return '<a href="' + r[2] + '" data-role="' + r[0] + '"' + (r[0] === active ? ' class="on" aria-current="page"' : '') + '>' + r[1] + '</a>'; }).join('') + '</nav></div>';
   }

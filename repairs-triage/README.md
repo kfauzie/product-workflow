@@ -2,7 +2,7 @@
 
 AI triage on top of the client's existing diagnostic tree. A resident, or a call-centre agent acting for them, describes the repair. The assistant suggests the repair category, asks follow-ups until nothing required is missing, and the resident confirms. The client's own rules then set the SOR code, SLA and priority, the same as today. The AI never sets priority.
 
-The client is Peabody, with synthetic data throughout; the header says so.
+The client is Peabody, with synthetic data throughout. The header shows only Smart Triage and the roles.
 
 Every view shares one header: Smart Triage on the left and the role switcher on the right (Resident, Call-centre agent, Client admin, Super admin). The Smart Triage logo goes back to the start: it stops any demo and opens the resident view.
 
