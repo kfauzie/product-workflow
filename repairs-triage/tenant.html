@@ -365,7 +365,7 @@ var REPAIRS = (function () {
       options: ['Yes', 'No'], effects: { Yes: { damp_mould: 4 }, No: { damp_mould: -10 } } }
   ];
 
-  // Vulnerability: a vulnerability on the tenant record feeds a code rule that can only raise the priority. The cues are what to listen for.
+  // Vulnerability: the AI spots cues, the agent asks, the answers feed a code rule.
   var VULNERABILITY = {
     cues: [['blanket', "Said they're managing with a blanket"], ["i'm alright|i'm fine|don't want to be a bother", 'Plays the problem down'],
            ['on my own|by myself|live alone', 'Mentions living alone'], ['\\bcold\\b|freezing', 'Says it is cold']],
@@ -679,7 +679,7 @@ function buildSummary(pid) {
   return parts.join(' ');
 }
 function submit() {
-  S.results = S.problems.map(function (pid) { var t = R.triage(pid, S.answers[pid], vulnerableOnRecord(), REPORTED_AT); t.summary = S.summaries[pid] || buildSummary(pid); return t; });
+  S.results = S.problems.map(function (pid) { var t = R.triage(pid, S.answers[pid], false, REPORTED_AT); t.summary = S.summaries[pid] || buildSummary(pid); return t; });
   S.outcome = 'jobs'; go('done');
 }
 function finish(outcome) { S.outcome = outcome; go(outcome === 'person' ? 'sentperson' : 'fixed'); }
@@ -709,8 +709,7 @@ var VIEWS = {
   },
   decide: function () {
     var d = m().decider, sample = S.c.deciders && S.c.deciders[d.id];
-    return '<div class="said">' + esc(fullText()) + '</div><h2>' + esc(d.text) + '</h2>' +
-      '<p class="muted">It could be ' + d.pair.map(function (id) { var p = R.byId(id); return '<b>' + p.name.toLowerCase() + '</b> (' + p.trade.toLowerCase() + ')'; }).join(' or ') + '. This tells us who to send.</p>' +
+    return '<h2>' + esc(d.text) + '</h2><p class="muted">This tells us who to send.</p>' +
       '<div class="chips" id="dchips">' + d.options.map(function (o) { return '<button class="chip" data-a="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div>' +
       (sample ? sampleBtn('sampleDecide') : '') + '<div class="spacer"></div>';
   },
@@ -856,8 +855,6 @@ function flowHtml() {
   else if (S.outcome === 'person') html += step(++n, 'Person', '<b>A repairs advisor reads it</b><span>And contacts the tenant by ' + R.fmtDate(R.addWorkingDays(REPORTED_AT, R.NO_MATCH_DAYS)) + '.</span>', 'decides', 'Decides who comes');
   return html + '</div>';
 }
-// The landlord's vulnerability rule reads the tenant record: anything recorded counts. It can only raise a priority.
-function vulnerableOnRecord() { return !/^None/.test(who().vulnerability || 'None'); }
 // ---------- Render and wiring ----------
 function finished() { return ['done', 'sentperson', 'fixed'].indexOf(S.screen) > -1; }
 function render() {

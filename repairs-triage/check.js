@@ -115,16 +115,6 @@ let fails = 0; const t = (label, ok) => { console.log((ok ? 'PASS ' : 'FAIL ') +
     t(tag + ': automated tests pass as an agent too', (await txt('#benchSummary')).includes('All 8 tests pass'));
     await p.click('.case[data-id="mould"]'); await p.evaluate(() => runOne('mould')); await p.click('#stepout');
     t(tag + ': admin view: logged by a call centre agent for Arthur Penn', (await txt('.admin')).includes('by a call centre agent in the portal') && (await txt('.admin')).includes('Arthur Penn') && (await txt('#flow')).includes('Call centre agent'));
-    // The vulnerability on the tenant record raises no heating from Urgent to Emergency; with none recorded it stays Urgent.
-    for (const [tid, want] of [['t5', 'Emergency'], ['t2', 'Urgent']]) {
-      await p.selectOption('#forTenant', tid);
-      await p.evaluate(() => { load('own'); S.text = "The heating's gone off and there's no hot water"; return route(); });
-      await p.click('.tile.best'); if (await p.$('#still')) await p.click('#still');
-      await p.click('[data-q="error"][data-a="No"]'); await p.click('#next'); await p.click('[data-day="Mon"]'); await p.click('#next'); await p.click('#submit');
-      t(`${tag}: no heating for ${tid === 't5' ? 'Arthur Penn (aged 81, lives alone)' : 'Sam Reid (none recorded)'}: ${want}`, (await txt('.status .prio')) === want &&
-        ((await txt('.screen')).includes('Raised from Urgent') === (want === 'Emergency')));
-    }
-    await p.selectOption('#forTenant', 't5');
     await p.click('#tabTenant'); await p.selectOption('#loginAs', 'tenant');
     t(tag + ': back to tenant: list hidden, tenant wording', !(await p.isVisible('#forTenant')) && (await txt('.screen h2')) === "What's wrong?");
     t(tag + ': no errors', p.errs.length === 0); if (p.errs.length) console.log(p.errs); await p.close();

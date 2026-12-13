@@ -99,7 +99,7 @@ var REPAIRS = (function () {
       options: ['Yes', 'No'], effects: { Yes: { damp_mould: 4 }, No: { damp_mould: -10 } } }
   ];
 
-  // Vulnerability: a vulnerability on the tenant record feeds a code rule that can only raise the priority. The cues are what to listen for.
+  // Vulnerability: the AI spots cues, the agent asks, the answers feed a code rule.
   var VULNERABILITY = {
     cues: [['blanket', "Said they're managing with a blanket"], ["i'm alright|i'm fine|don't want to be a bother", 'Plays the problem down'],
            ['on my own|by myself|live alone', 'Mentions living alone'], ['\\bcold\\b|freezing', 'Says it is cold']],
